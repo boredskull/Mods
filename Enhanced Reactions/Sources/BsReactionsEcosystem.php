@@ -1,5 +1,5 @@
 <?php
-/** Optional Enhanced Reactions extension API, 1.0.10. ISC. */
+/** Optional Enhanced Reactions extension API, 1.0.11. ISC. */
 if (!defined('SMF')) die('No direct access');
 /**
  * Companion mods may register a target with an access callback.

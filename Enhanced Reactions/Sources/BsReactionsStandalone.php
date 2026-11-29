@@ -1,6 +1,6 @@
 <?php
 /**
- * Enhanced Reactions 1.0.10: independent post reactions.
+ * Enhanced Reactions 1.0.11: independent post reactions.
  * Copyright (c) 2026 BoredSkull. ISC licensed.
  */
 if (!defined('SMF')) die('No direct access');
