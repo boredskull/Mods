@@ -55,6 +55,7 @@ $txt['bd_int_events'] = 'Link matching accessible Event Manager events';
 
 $txt['permissiongroup_boarddownloads'] = 'Board Downloads';
 $txt['permissiongroup_simple_boarddownloads'] = 'Board Downloads';
+$txt['cannot_bd_view'] = 'You do not have permission to view the Downloads catalogue.';
 $txt['permissionname_bd_view'] = 'View Downloads catalogue';
 $txt['group_perms_name_bd_view'] = 'View Downloads catalogue';
 $txt['bd_permissions_help'] = 'Control who can browse Downloads under Admin > Members > Permissions > General Permissions, including guests. Existing board and attachment permissions continue to apply.';

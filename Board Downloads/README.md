@@ -1,10 +1,10 @@
-# Board Downloads 1.3.0
+# Board Downloads 1.3.1
 
 Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Use forum topics and attachments in Board mode or manage a separate catalogue in Traditional mode.
 
 ## Setup / upgrade
 
-- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. If you already have the 1.3.0 or 1.3.1 test package installed, uninstall it with data retention before installing the final 1.3.0 package.
+- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. Use Upgrade Package for the public 1.3.0 release. For a private test build already labelled 1.3.1, uninstall with data retention before installing this package.
 - Open **Admin > Configuration > Modification Settings > Board Downloads** (`?action=admin;area=modsettings;sa=boarddownloads`). The old `?action=boarddownloads;sa=settings` URL redirects to the authenticated admin area.
 - Select **Board mode** (default, including existing installations) or **Traditional mode**. Switching preserves both modes' records; their URLs and catalogue content are mode-specific. No migration between modes is performed.
 - In Traditional mode, create a dedicated writable storage directory **outside the web and forum document roots**, preferably permission 0700 and owned by the PHP user. Do not expose it through server aliases or symlinks. The extension rejects paths within the webroot, including symlinks resolving to the webroot. This application cannot detect every web server alias. Set its absolute path in settings. Back up the storage directory along with the database. Do not change storage paths without copying the files first.
@@ -13,6 +13,10 @@ Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Us
 - In the catalogue, administrators can create categories with explicit group IDs. Blank means administrators only; `*` means everyone with catalogue permission. `-1` is guests and `0` regular members. Category parent links organise the catalogue; ACLs are independent and not inherited.
 - Create a listing, upload one or more releases, and set status to Published (or choose a future UTC time) from the author/moderation dashboard. Admin approval is required for non-admin submissions and edits. Non-admin uploads or edits of a published listing move it to Pending; drafts stay drafts until explicitly submitted. Administrators can restore recycled entries via the dashboard. Recycle bin preserves files; it does not free disk space.
 - Download counters count initiated public transfers, not completed transfers. Owner/admin inspection downloads and HEAD requests do not count. SHA-256 is generated on upload; the current download path checks the stored byte size, not a repeated full hash. No automatic malware scanning is included.
+
+## Fixed in 1.3.1
+
+- Display a readable permission message when a member cannot view the Downloads catalogue. Existing membergroup settings are preserved.
 
 ## New in 1.3.0
 

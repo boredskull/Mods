@@ -1,5 +1,5 @@
 <?php
-/** Board Downloads 1.3.0 traditional catalogue. ISC licence. */
+/** Board Downloads 1.3.1 traditional catalogue. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 class BoredBDTraditional
 {
