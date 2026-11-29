@@ -1,11 +1,11 @@
-# Enhanced Reactions v1.0.10
+# Enhanced Reactions v1.0.11
 
 A **complete, standalone SMF 2.1.x modification** from BoredSkull, released under the ISC Licence.
 
 ## Fresh installation
 
 1. Back up forum files and database.
-2. Upload `EnhancedReactions_1.0.10.zip` in **Admin > Packages > Download Packages**.
+2. Upload `EnhancedReactions_1.0.11.zip` in **Admin > Packages > Download Packages**.
 3. Choose **Install Mod**. This package includes all files and creates the four necessary reaction tables.
 4. Visit **Admin > Configuration > Modification Settings > Enhanced Reactions**. Confirm that the mod is enabled.
 5. **Admin > Members > Permissions > General Permissions**: set **React to posts** for the desired groups. New installations grant this to the regular-member group (but not guests).
@@ -13,7 +13,7 @@ A **complete, standalone SMF 2.1.x modification** from BoredSkull, released unde
 
 ## Upgrading older Enhanced Reactions
 
-If any version from 1.0.6 to 1.0.9 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
+If any version from 1.0.6 to 1.0.10 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
 
 ## Behaviour
 
@@ -50,3 +50,7 @@ No live SMF/MySQL/bsmodern installation is present here. PHP/JS syntax, manifest
 - The CSS and JavaScript now load with a version seed, so browsers fetch the new files after an upgrade.
 - Added a credits line, and the readme and licence now show in the Package Manager.
 
+
+## Version 1.0.11
+
+- Centre the labels in the reaction buttons with even vertical padding and room for text to scale.

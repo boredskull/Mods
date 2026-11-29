@@ -1,6 +1,6 @@
 <?php
-/** Enhanced Reactions 1.0.10, BoredSkull. ISC licence. SMF 2.1.x. */
-if (!defined('BSR_VERSION')) define('BSR_VERSION', '1.0.10');
+/** Enhanced Reactions 1.0.11, BoredSkull. ISC licence. SMF 2.1.x. */
+if (!defined('BSR_VERSION')) define('BSR_VERSION', '1.0.11');
 if (!defined('SMF')) die('No direct access');
 require_once __DIR__ . '/BsReactionsEcosystem.php';
 require_once __DIR__ . '/BsReactionsStandalone.php';

@@ -2,7 +2,26 @@
 .bsr-reactions{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.45rem;position:relative}
 .bsr-picker{display:inline-flex;flex-wrap:wrap;gap:.25rem}
 .bsr-picker[hidden]{display:none!important}
-.bsr-picker button,.bsr-open,.bsr-view{cursor:pointer;border:1px solid var(--border,#aaa);background:var(--windowbg,#fff);border-radius:1rem;padding:.25rem .55rem;color:inherit}
+.bsr-reactions .bsr-open,
+.bsr-reactions .bsr-view,
+.bsr-reactions .bsr-picker button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: auto;
+    min-height: 2em;
+    margin: 0;
+    padding: .3em .8em;
+    font: inherit;
+    line-height: 1.25;
+    text-indent: 0;
+    cursor: pointer;
+    border: 1px solid var(--border, #aaa);
+    background: var(--windowbg, #fff);
+    border-radius: 1rem;
+    color: inherit;
+}
 .bsr-picker button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:1px}
 .bsr-picker button:focus-visible,.bsr-open:focus-visible,.bsr-view:focus-visible{outline:3px solid #477dc6;outline-offset:2px}
 .bsr-summary{font-size:.9em}.bsr-status{font-size:.85em}

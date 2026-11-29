@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
   <id>boredskull:enhanced-reactions</id>
   <name>Enhanced Reactions</name>
-  <version>1.0.10</version>
+  <version>1.0.11</version>
   <type>modification</type>
   <install for="2.1 - 2.1.99">
     <readme type="file" parsebbc="false">README.md</readme>
@@ -30,7 +30,7 @@
   </install>
   <!-- Adds every current hook (SMF skips any already registered), so upgrades
        from older versions also get the hooks added since they were installed. -->
-  <upgrade from="1.0.6 - 1.0.9" for="2.1 - 2.1.99">
+  <upgrade from="1.0.6 - 1.0.10" for="2.1 - 2.1.99">
     <readme type="file" parsebbc="false">README.md</readme>
     <require-file name="Sources/BsReactions.php" destination="$sourcedir" />
     <require-file name="Sources/BsReactionsStandalone.php" destination="$sourcedir" />
