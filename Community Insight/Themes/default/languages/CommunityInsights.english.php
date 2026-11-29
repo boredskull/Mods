@@ -4,11 +4,13 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.1.2
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
+$txt['scheduled_task_community_insights'] = 'Community Insights';
+$txt['scheduled_task_desc_community_insights'] = 'Capture board activity, send scheduled reports and check threshold alerts.';
 $txt['ci_title'] = 'Community Insights';
 $txt['ci_intro'] = 'Understand participation, response rates, and community trends. All reports respect your assigned permissions.';
 $txt['ci_settings'] = 'Community Insights Settings';

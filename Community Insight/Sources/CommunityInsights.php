@@ -7,14 +7,14 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.1.2
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 class CommunityInsights
 {
-	const VERSION = '1.1.1';
+	const VERSION = '1.1.2';
 
 	public static function enabled()
 	{

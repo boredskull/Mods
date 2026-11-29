@@ -1,4 +1,4 @@
-Community Insights 1.1.1 by BoredSkull
+Community Insights 1.1.2 by BoredSkull
 SMF 2.1.x | ISC licence | https://boredskull.net
 
 FEATURES
@@ -42,15 +42,15 @@ normal catbg/titlebg/windowbg classes rather than replacing theme templates.
 INSTALL / UPGRADE
 =================
 Upload this ZIP via Admin > Packages > Download Packages > Upload Package.
-SMF 2.1.x supported. Package includes a direct upgrade definition for 1.0.x and 1.1.0.
+SMF 2.1.x supported. Package includes a direct upgrade definition for 1.0.x, 1.1.0 and 1.1.1.
 Back up files and database before upgrading, especially on a live forum.
 The installer adds six new ci_ tables without dropping or changing ci_layouts:
  ci_layout_meta, ci_reports, ci_export_history, ci_schedules,
  ci_alert_rules, ci_snapshots.
 It installs a daily scheduled task named community_insights with the callable
- ci_run|$sourcedir/CI-Tasks.php
-(SMF's "function|file" format) and a source file separate from any companion
-modification. Upgrading from 1.1.0 repairs the callable automatically.
+ $sourcedir/CI-Tasks.php|ci_run
+(SMF's "file|function" format) and a source file separate from any companion
+modification. Upgrading from 1.1.1 repairs the callable automatically.
 
 PERMISSIONS / PRIVACY
 =====================
@@ -160,10 +160,15 @@ on a large forum. This package is not claimed to have been live-tested.
 
 CHANGELOG
 =========
+1.1.2:
+- Fixed the daily scheduled task registration for SMF 2.1. Upgrading repairs
+  the existing task in place and preserves its schedule and enabled state.
+- Added a readable task name and description in Scheduled Tasks.
+- Due reports are processed oldest first. Overdue schedules resume their original cadence.
+- Alert evaluation now includes rules beyond the first 200, honours an exact
+  24-hour cooldown, and skips percentage comparisons without a positive baseline.
 1.1.1:
-- Fixed the daily scheduled task never running. Its callable was stored as
-  file|function, but SMF reads function|file, so snapshots, emailed reports
-  and threshold alerts never happened. Upgrading repairs the stored callable.
+- Changed the daily scheduled task registration (corrected in 1.1.2).
 - Fixed the dashboard ignoring the saved widget order. Drag and arrow ordering
   now takes effect.
 - Fixed a chosen dashboard preset overwriting later manual widget changes.

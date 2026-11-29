@@ -1,6 +1,6 @@
 <?php
 /**
- * Community Insights v1.1.1 - data-preserving database installer.
+ * Community Insights v1.1.2 - data-preserving database installer.
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
@@ -111,9 +111,8 @@ $ciTables = array(
 foreach ($ciTables as $ciName => $ciSpec)
     $smcFunc['db_create_table']('{db_prefix}' . $ciName, $ciSpec['cols'], $ciSpec['indexes'], array(), 'ignore');
 
-// SMF reads a scheduled task callable as "function|file" (see load_file() in Subs.php).
-// Updating the existing row also repairs installs of 1.1.0, which stored it the wrong way round.
-$taskCallable = 'ci_run|$sourcedir/CI-Tasks.php';
+// SMF 2.1 expects the file before the function in a scheduled task callable.
+$taskCallable = '$sourcedir/CI-Tasks.php|ci_run';
 $request = $smcFunc['db_query']('', 'SELECT id_task FROM {db_prefix}scheduled_tasks WHERE task = {string:name}', array('name' => 'community_insights'));
 $taskExists = $smcFunc['db_num_rows']($request) > 0;
 $smcFunc['db_free_result']($request);

@@ -775,7 +775,7 @@ class CommunityInsightsAdvanced
         $schedules = CommunityInsights::read('SELECT s.id_schedule, s.id_member, s.id_report, s.frequency, s.next_send,
             r.title, r.report_type, r.options FROM {db_prefix}ci_schedules AS s JOIN {db_prefix}ci_reports AS r
             ON (r.id_report = s.id_report AND r.id_member = s.id_member)
-            WHERE s.enabled = {int:on} AND s.next_send <= {int:now} LIMIT 30',
+            WHERE s.enabled = {int:on} AND s.next_send <= {int:now} ORDER BY s.next_send, s.id_schedule LIMIT 30',
             array('on' => 1, 'now' => $now));
         foreach ($schedules as $s)
         {
@@ -795,7 +795,8 @@ class CommunityInsightsAdvanced
                 $sent = (bool) sendmail($member['email_address'], 'Community Insights: ' . $title, $body);
             }
             $step = $s['frequency'] === 'daily' ? 86400 : ($s['frequency'] === 'weekly' ? 604800 : 2592000);
-            $next = $member && !$sent ? $now + 3600 : max($now + 300, (int) $s['next_send'] + $step);
+            $due = (int) $s['next_send'];
+            $next = $member && !$sent ? $now + 3600 : $due + (intdiv($now - $due, $step) + 1) * $step;
             $smcFunc['db_query']('', 'UPDATE {db_prefix}ci_schedules SET next_send = {int:next} WHERE id_schedule = {int:id}',
                 array('next' => $next, 'id' => (int) $s['id_schedule']));
         }
@@ -835,31 +836,54 @@ class CommunityInsightsAdvanced
 
     private static function snapshotTotals($day)
     {
-        $r = CommunityInsights::first('SELECT COALESCE(SUM(posts),0) AS posts, COALESCE(SUM(topics),0) AS topics
+        $r = CommunityInsights::first('SELECT SUM(posts) AS posts, SUM(topics) AS topics
              FROM {db_prefix}ci_snapshots WHERE day_utc = {int:day}', array('day' => $day));
-        return array('posts' => (int) $r['posts'], 'topics' => (int) $r['topics']);
+        return isset($r['posts']) ? array('posts' => (int) $r['posts'], 'topics' => (int) $r['topics']) : null;
+    }
+
+    private static function enabledAlertRules()
+    {
+        $lastId = 0;
+        do
+        {
+            $rows = CommunityInsights::read('SELECT id_rule, id_member, metric, comparator, threshold, last_triggered
+                FROM {db_prefix}ci_alert_rules WHERE enabled = {int:on} AND id_rule > {int:last}
+                ORDER BY id_rule LIMIT 200', array('on' => 1, 'last' => $lastId));
+            foreach ($rows as $row)
+            {
+                $lastId = (int) $row['id_rule'];
+                yield $row;
+            }
+        } while (count($rows) === 200);
     }
 
     private static function runAlerts($now)
     {
         global $smcFunc;
-        $rules = CommunityInsights::read('SELECT id_rule, id_member, metric, comparator, threshold, last_triggered
-             FROM {db_prefix}ci_alert_rules WHERE enabled={int:on} LIMIT 200', array('on' => 1));
-        if (!$rules) return;
+        $rules = self::enabledAlertRules();
+        if (!$rules->valid()) return;
         $y = self::snapshotTotals((int) floor(($now - 86400) / 86400));
         $dayBefore = self::snapshotTotals((int) floor(($now - 172800) / 86400));
         $reported = CommunityInsights::first('SELECT COUNT(*) AS value FROM {db_prefix}log_reported WHERE closed={int:open}', array('open' => 0));
         $members = CommunityInsights::first('SELECT COUNT(*) AS value FROM {db_prefix}members WHERE date_registered BETWEEN {int:start} AND {int:end} AND is_activated = {int:active}',
             array('start' => (int) floor(($now - 86400) / 86400) * 86400, 'end' => (int) floor(($now - 86400) / 86400) * 86400 + 86399, 'active' => 1));
         $unansweredCount = self::currentUnansweredCount($now);
-        $metrics = array('posts_day' => $y['posts'], 'topics_day' => $y['topics'],
-            'posts_change_pct' => $dayBefore['posts'] ? round(abs($y['posts'] - $dayBefore['posts']) * 100 / $dayBefore['posts'], 2) : 0,
-            'posts_drop_pct' => $dayBefore['posts'] ? round(max(0, $dayBefore['posts'] - $y['posts']) * 100 / $dayBefore['posts'], 2) : 0,
-            'new_members_day' => (int) $members['value'], 'unanswered_topics' => $unansweredCount,
+        $metrics = array('new_members_day' => (int) $members['value'], 'unanswered_topics' => $unansweredCount,
             'open_reports' => (int) $reported['value']);
+        if ($y !== null)
+        {
+            $metrics['posts_day'] = $y['posts'];
+            $metrics['topics_day'] = $y['topics'];
+            if ($dayBefore !== null && $dayBefore['posts'] > 0)
+            {
+                $change = ($y['posts'] - $dayBefore['posts']) * 100 / $dayBefore['posts'];
+                $metrics['posts_change_pct'] = round(abs($change), 2);
+                $metrics['posts_drop_pct'] = round(max(0, -$change), 2);
+            }
+        }
         foreach ($rules as $rule)
         {
-            if ((int) $rule['last_triggered'] >= $now - 86400) continue;
+            if ((int) $rule['last_triggered'] > $now - 86400) continue;
             if (!isset($metrics[$rule['metric']])) continue;
             $value = $metrics[$rule['metric']]; $threshold = (float) $rule['threshold'];
             $trigger = $rule['comparator'] === 'gt' ? $value > $threshold : $value < $threshold;
