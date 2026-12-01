@@ -1,1 +1,0 @@
-This file tests commit descriptions in GitHub Integration 1.1.1.
