@@ -1,0 +1,9 @@
+/* BoredSkull Member Spotlight 1.1.0 | ISC licence */
+.bsms-awards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:1rem;margin:1rem 0}
+.bsms-award{--bsms-edge:#b87920;position:relative;overflow:hidden;border:1px solid var(--bsms-edge);border-radius:12px;padding:1rem;background:var(--windowbg,#fff);color:inherit;box-shadow:0 3px 16px rgba(0,0,0,.10)}
+.bsms-award:before{content:"";display:block;position:absolute;top:0;left:0;right:0;height:5px;background:var(--bsms-edge)}
+.bsms-month{--bsms-edge:#6e6fbd}.bsms-topline{display:flex;align-items:center;gap:.7rem;margin:.2rem 0 1rem}.bsms-kicker{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;opacity:.75}.bsms-topline h3{margin:.15rem 0;font-size:1.1rem}.bsms-emblem{font-size:1.75rem}
+.bsms-person{display:flex;align-items:center;gap:.8rem;margin:.7rem 0}.bsms-avatar{display:flex;justify-content:center;align-items:center;overflow:hidden;width:68px;height:68px;flex:0 0 68px;border-radius:50%;border:2px solid var(--bsms-edge);background:rgba(130,130,130,.14)}.bsms-avatar img{width:100%;height:100%;object-fit:cover}.bsms-placeholder{font-size:1.7rem}
+.bsms-member-name{font-size:1.12rem;font-weight:700;overflow-wrap:anywhere}.bsms-period{font-size:.8rem;opacity:.75}.bsms-reason{border-left:3px solid var(--bsms-edge);padding:.2rem .7rem;margin:1rem 0;background:rgba(125,125,125,.06)}.bsms-reason p{margin:.35rem 0;overflow-wrap:anywhere}.bsms-more{display:inline-block;margin-top:.6rem;font-weight:600}.bsms-fieldset{padding:.8rem;margin:1rem 0;border:1px solid rgba(125,125,125,.35);border-radius:6px}.bsms-textarea{max-width:100%;box-sizing:border-box}.bsms-empty{min-height:160px}
+@media(max-width:600px){.bsms-awards-grid{grid-template-columns:1fr}.bsms-award{padding:.85rem}}
+@media(prefers-reduced-motion:reduce){.bsms-award *{transition:none!important;animation:none!important}}
