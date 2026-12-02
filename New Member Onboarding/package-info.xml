@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info">
+<id>boredskull:new-member-onboarding</id><name>New Member Onboarding</name><version>1.0.4</version><type>modification</type><author>BoredSkull</author>
+<install for="2.1 - 2.1.99">
+<license type="file">LICENSE.txt</license>
+<require-file name="Sources/NewMemberOnboarding.php" destination="$sourcedir" />
+<require-file name="Themes/default/NewMemberOnboarding.template.php" destination="$themedir" />
+<require-file name="Themes/default/languages/NewMemberOnboarding.english.php" destination="$languagedir" />
+<database>install.php</database>
+<hook hook="integrate_actions" function="BSNO_actions" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_profile_areas" function="BSNO_profile_areas" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_modify_modifications" function="BSNO_modifications" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_theme_context" function="BSNO_theme_context" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_admin_areas" function="BSNO_admin_areas" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_credits" function="BSNO_credits" file="$sourcedir/NewMemberOnboarding.php" />
+<redirect url="?action=admin;area=modsettings;sa=bsno" timeout="2000" />
+</install>
+<upgrade from="1.0.2 - 1.0.3" for="2.1 - 2.1.99">
+<require-file name="Sources/NewMemberOnboarding.php" destination="$sourcedir" />
+<require-file name="Themes/default/NewMemberOnboarding.template.php" destination="$themedir" />
+<require-file name="Themes/default/languages/NewMemberOnboarding.english.php" destination="$languagedir" />
+<database>install.php</database>
+<hook hook="integrate_menu_buttons" function="BSNO_menu" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_theme_context" function="BSNO_theme_context" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_admin_areas" function="BSNO_admin_areas" file="$sourcedir/NewMemberOnboarding.php" />
+<hook hook="integrate_credits" function="BSNO_credits" file="$sourcedir/NewMemberOnboarding.php" />
+<redirect url="?action=admin;area=modsettings;sa=bsno" timeout="2000" />
+</upgrade>
+<uninstall for="2.1 - 2.1.99">
+<hook hook="integrate_actions" function="BSNO_actions" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_profile_areas" function="BSNO_profile_areas" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_modify_modifications" function="BSNO_modifications" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_theme_context" function="BSNO_theme_context" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_admin_areas" function="BSNO_admin_areas" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<hook hook="integrate_credits" function="BSNO_credits" file="$sourcedir/NewMemberOnboarding.php" reverse="true" />
+<remove-file name="$sourcedir/NewMemberOnboarding.php" />
+<remove-file name="$themedir/NewMemberOnboarding.template.php" />
+<remove-file name="$languagedir/NewMemberOnboarding.english.php" />
+</uninstall>
+</package-info>
