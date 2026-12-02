@@ -3,7 +3,7 @@ if (!defined('SMF')) die('No direct access');
 $txt['skullportal'] = 'Skull Portal';
 $txt['skullportal_admin'] = 'Skull Portal';
 $txt['skullportal_welcome'] = 'Welcome';
-$txt['skullportal_empty'] = 'There are no blocks in this column yet.';
+$txt['skullportal_empty'] = 'There are no blocks in this zone yet.';
 $txt['skullportal_blocks'] = 'Blocks';
 $txt['skullportal_add'] = 'Add block';
 $txt['skullportal_edit'] = 'Edit block';
@@ -12,7 +12,7 @@ $txt['skullportal_delete'] = 'Delete';
 $txt['skullportal_settings'] = 'Settings';
 $txt['skullportal_manage'] = 'Manage blocks';
 $txt['skullportal_type'] = 'Type';
-$txt['skullportal_position'] = 'Column';
+$txt['skullportal_position'] = 'Zone';
 $txt['skullportal_visibility'] = 'Visible to';
 $txt['skullportal_content'] = 'Content';
 $txt['skullportal_order'] = 'Order';
@@ -56,3 +56,6 @@ $txt['skullportal_invalid_colour'] = 'Enter a valid six-digit hex colour (#RRGGB
 
 $txt['skullportal_preview'] = 'Live preview';
 $txt['skullportal_arrange'] = 'Arrange blocks';
+
+$txt['skullportal_choose_audience'] = 'Choose a replacement audience';
+$txt['skullportal_invalid_audience'] = 'Select an available audience before saving this block.';

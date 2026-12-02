@@ -1,4 +1,4 @@
-# Skull Portal 1.0.0
+# Skull Portal 1.1.0
 
 A lightweight, standalone SMF 2.1.x portal by BoredSkull.
 
@@ -7,6 +7,21 @@ A lightweight, standalone SMF 2.1.x portal by BoredSkull.
 Back up your database and forum. Upload the ZIP in **Admin > Package Manager > Download Packages > Upload a Package**, then install. Requires SMF 2.1.x, MySQL/MariaDB, and a PHP version supported by your forum. **Do not install this alongside an existing portal which overrides the default action without checking its settings first.**
 
 Visit `index.php?action=admin;area=skullportal` to configure, and `index.php?action=portal` to view. Leave *Use portal as homepage* off until you have verified the portal loads correctly. Use `index.php?action=forum` to access the normal forum board index after enabling the homepage.
+
+## New in 1.1.0
+
+- Skull Portal displays its version and BoredSkull copyright under Modifications on the SMF Credits page.
+- Nine independently configurable zones: Top Left, Top, Top Right; Left, Centre, Right; Bottom Left, Bottom, Bottom Right.
+- Separate portal and forum positions, order, relative row widths, hidden zones and presets. Existing placements are copied into the forum fields once during upgrade.
+- Empty/hidden zones collapse; mobile stacks blocks. Two/three-column spans form bands, and competing blocks continue in the next band. In the forum middle row, spanning blocks are placed above the main forum content to keep the core template intact.
+- Drag and drop, keyboard move controls, a per-surface disabled holding area, and six presets. Global enabled state remains independent of the holding area. Presets move only built-in Welcome, Navigation and Statistics blocks and adjust widths; they never delete content or unpark blocks.
+- Optional block heading icon, validated clickable title, minimum body height and collapse control. Collapse preferences are saved in local browser storage per member and surface, not synchronised across devices. With JavaScript disabled, all block content stays visible.
+- Admin settings remain at Admin > Configuration > Skull Portal. Use the Portal homepage / Forum pages selector in the Layout Manager.
+- Existing extension hooks and visibility checks retained. No DreamPortal source code or external dependencies included.
+
+### Upgrade from 1.0.0
+
+Back up the database and forum files first. Upload the 1.1.0 ZIP and choose the upgrade option in SMF Package Manager. The migration adds nullable `forum_position` and `forum_sort_order` fields and copies existing positions and order only where the new fields are NULL. Re-running the migration does not overwrite saved layouts. Existing content, styling, visibility, homepage settings and registered hooks are retained. If the upgrade option is unavailable, do not delete existing block data. Test the upgrade on a staging installation first.
 
 ## Built-in blocks
 
@@ -17,7 +32,7 @@ Visit `index.php?action=admin;area=skullportal` to configure, and `index.php?act
 - Forum statistics
 - Navigation links
 
-Each block has a title, on/off toggle, column (left/centre/right/bottom), numeric sort position, title visibility, and guest/member/everyone visibility. Responsive CSS stacks columns on narrow screens. The administration area includes drag-and-drop block ordering with keyboard-friendly move controls.
+Each block has a title, on/off toggle, independent portal/forum zones and sort positions, title visibility, and guest/member/everyone visibility. Responsive CSS stacks columns on narrow screens. The administration area includes drag-and-drop block ordering with keyboard-friendly move controls.
 
 ## Ecosystem extension hook
 
@@ -75,7 +90,8 @@ Both are optional; integrations must register their own callbacks and be
 absent when the provider mod is not installed. Skull Portal also uses SMF's
 `integrate_pre_load`, `integrate_actions`, `integrate_menu_buttons`,
 `integrate_current_action`, `integrate_theme_context` and
-`integrate_admin_areas` hooks for standalone operation.
+`integrate_admin_areas` hooks for standalone operation. The package also registers
+`integrate_credits` for SMF’s Credits page.
 
 ## Security and maintenance
 
@@ -88,7 +104,7 @@ absent when the provider mod is not installed. Skull Portal also uses SMF's
 
 ## Limitations
 
-This 1.0.0 package has been statically audited and syntax checked. There is no
+This 1.1.0 package has been syntax checked and exercised using isolated PHP fixtures. There is no
 permission-aware per-block cache, separate draft/publish workflow or custom
 third-party provider settings editor. PHP testing in isolation does not
 substitute for a live SMF 2.1.x installation and theme compatibility check.

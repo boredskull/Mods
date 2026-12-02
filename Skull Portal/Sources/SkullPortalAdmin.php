@@ -8,12 +8,18 @@ function skullportal_admin()
     isAllowedTo('admin_forum');
     loadLanguage('SkullPortal');
     loadTemplate('SkullPortal');
-    loadCSSFile('skullportal.css', array('default_theme' => true));
+    skullportal_assets();
     $context['page_title'] = $txt['skullportal_admin'];
     $context['sub_template'] = 'skullportal_admin';
     $context['skullportal_admin_url'] = $scripturl . '?action=admin;area=skullportal';
     $context['skullportal_types'] = skullportal_types();
     $context['skullportal_edit'] = null;
+    $surface = ($_GET['surface'] ?? '') === 'forum' ? 'forum' : 'portal';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') $surface = ($_POST['surface'] ?? '') === 'forum' ? 'forum' : 'portal';
+    $context['skullportal_surface'] = $surface;
+    $positionField = $surface === 'forum' ? 'forum_position' : 'position';
+    $orderField = $surface === 'forum' ? 'forum_sort_order' : 'sort_order';
+    $returnUrl = 'action=admin;area=skullportal;surface=' . $surface;
     $context['skullportal_groups'] = array();
     $groupRequest = $smcFunc['db_query']('', 'SELECT id_group, group_name FROM {db_prefix}membergroups WHERE id_group > {int:min} ORDER BY group_name', array('min' => 0));
     while ($group = $smcFunc['db_fetch_assoc']($groupRequest))
@@ -40,7 +46,7 @@ function skullportal_admin()
                 // SMF's native default-action dispatcher; restore on disable.
                 'integrate_default_action' => $homepage ? 'skullportal_main' : ($currentDefault === 'skullportal_main' ? $previous : $currentDefault),
             ));
-            redirectexit('action=admin;area=skullportal');
+            redirectexit($returnUrl);
         }
         if ($op === 'save')
         {
@@ -51,15 +57,17 @@ function skullportal_admin()
             $title = function_exists('mb_strcut') ? mb_strcut($title, 0, 150, 'UTF-8') : substr($title, 0, 150);
             if ($title === '') $title = $context['skullportal_types'][$type]['label'];
             $position = (string) ($_POST['position'] ?? 'centre');
-            if (!in_array($position, array('left', 'centre', 'right', 'bottom'), true)) $position = 'centre';
+            if (!isset(skullportal_zones(true)[$position])) $position = 'centre';
+            $forumPosition = (string) ($_POST['forum_position'] ?? $position);
+            if (!isset(skullportal_zones(true)[$forumPosition])) $forumPosition = 'centre';
             $display_on = (string) ($_POST['display_on'] ?? 'both');
             if (!in_array($display_on, array('portal', 'forum', 'both'), true)) $display_on = 'both';
-            $visibility = (string) ($_POST['visibility'] ?? 'everyone');
+            $visibility = (string) ($_POST['visibility'] ?? '');
             if (!in_array($visibility, array('everyone', 'members', 'guests'), true))
             {
                 $groupID = strpos($visibility, 'group:') === 0 ? (int) substr($visibility, 6) : 0;
-                if (!$groupID || !isset($context['skullportal_groups'][$groupID])) $visibility = 'everyone';
-                else $visibility = 'group:' . $groupID;
+                if ($visibility !== 'group:' . $groupID || !isset($context['skullportal_groups'][$groupID]))
+                    fatal_lang_error('skullportal_invalid_audience', false);
             }
             $content = (string) ($_POST['content'] ?? '');
             if ($type === 'welcome')
@@ -86,10 +94,18 @@ function skullportal_admin()
             if (!in_array($radius, array('theme', 'square', 'small', 'rounded'), true))
                 $radius = 'theme';
             $style['radius'] = $radius;
+            $style['span'] = max(1,min(3,(int) ($submittedStyle['span'] ?? 1)));
+            $style['min_height'] = max(0,min(1200,(int) ($submittedStyle['min_height'] ?? 0)));
+            $style['collapse'] = in_array($submittedStyle['collapse'] ?? '',array('open','closed'),true) ? $submittedStyle['collapse'] : 'none';
+            $icon = is_string($submittedStyle['icon'] ?? null) ? $submittedStyle['icon'] : '';
+            $style['icon'] = isset(skullportal_icons()[$icon]) ? $icon : '';
+            $style['title_url'] = skullportal_title_url($submittedStyle['title_url'] ?? '');
+            if (!empty($submittedStyle['title_url']) && $style['title_url'] === '') fatal_error('Enter a safe HTTP(S) or forum-relative title link.',false);
             $styleSettings = json_encode($style);
             $params = array(
                 'title' => $title, 'type' => $type, 'content' => $content, 'position' => $position,
                 'sort' => max(-99999, min(99999, (int) ($_POST['sort_order'] ?? 0))),
+                'forum_position' => $forumPosition, 'forum_sort_order' => max(-99999,min(99999,(int) ($_POST['forum_sort_order'] ?? $_POST['sort_order'] ?? 0))),
                 'display_on' => $display_on, 'visibility' => $visibility, 'enabled' => empty($_POST['enabled']) ? 0 : 1,
                 'show_title' => empty($_POST['show_title']) ? 0 : 1,
                 'style_settings' => $styleSettings,
@@ -110,7 +126,7 @@ function skullportal_admin()
                 $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET
                     title={string:title}, block_type={string:type}, content={string:content},
                     position={string:position}, display_on={string:display_on}, sort_order={int:sort}, visibility={string:visibility},
-                    enabled={int:enabled}, show_title={int:show_title}, style_settings={string:style_settings}
+                    enabled={int:enabled}, show_title={int:show_title}, style_settings={string:style_settings}, forum_position={string:forum_position}, forum_sort_order={int:forum_sort_order}
                     WHERE id_block={int:id}', $params);
             }
             else
@@ -118,63 +134,78 @@ function skullportal_admin()
                 $smcFunc['db_insert']('insert', '{db_prefix}skullportal_blocks',
                     array('title' => 'string', 'block_type' => 'string', 'content' => 'string',
                         'position' => 'string', 'display_on' => 'string', 'sort_order' => 'int', 'visibility' => 'string',
-                        'enabled' => 'int', 'show_title' => 'int', 'style_settings' => 'string'),
+                        'enabled' => 'int', 'show_title' => 'int', 'style_settings' => 'string', 'forum_position'=>'string','forum_sort_order'=>'int'),
                     array(array(
                         $params['title'], $params['type'], $params['content'],
                         $params['position'], $params['display_on'], $params['sort'],
-                        $params['visibility'], $params['enabled'], $params['show_title'], $params['style_settings']
+                        $params['visibility'], $params['enabled'], $params['show_title'], $params['style_settings'], $params['forum_position'], $params['forum_sort_order']
                     )), array('id_block'));
             }
-            redirectexit('action=admin;area=skullportal');
+            redirectexit($returnUrl);
         }
         if ($op === 'duplicate')
         {
             $id = max(0, (int) ($_POST['id_block'] ?? 0));
-            $request = $smcFunc['db_query']('', 'SELECT title, block_type, content, position, display_on, sort_order, visibility, enabled, show_title, style_settings FROM {db_prefix}skullportal_blocks WHERE id_block={int:id}', array('id' => $id));
+            $request = $smcFunc['db_query']('', 'SELECT title, block_type, content, position, display_on, sort_order, visibility, enabled, show_title, style_settings, forum_position, forum_sort_order FROM {db_prefix}skullportal_blocks WHERE id_block={int:id}', array('id' => $id));
             $block = $smcFunc['db_fetch_assoc']($request);
             $smcFunc['db_free_result']($request);
             if ($block && isset($context['skullportal_types'][$block['block_type']]))
                 $smcFunc['db_insert']('insert', '{db_prefix}skullportal_blocks',
-                    array('title'=>'string','block_type'=>'string','content'=>'string','position'=>'string','display_on'=>'string','sort_order'=>'int','visibility'=>'string','enabled'=>'int','show_title'=>'int','style_settings'=>'string'),
-                    array(array(substr($block['title'] . ' (copy)',0,150),$block['block_type'],$block['content'],$block['position'],$block['display_on'],(int)$block['sort_order']+1,$block['visibility'],0,(int)$block['show_title'],$block['style_settings'])), array('id_block'));
-            redirectexit('action=admin;area=skullportal');
+                    array('title'=>'string','block_type'=>'string','content'=>'string','position'=>'string','display_on'=>'string','sort_order'=>'int','visibility'=>'string','enabled'=>'int','show_title'=>'int','style_settings'=>'string','forum_position'=>'string','forum_sort_order'=>'int'),
+                    array(array(substr($block['title'] . ' (copy)',0,150),$block['block_type'],$block['content'],$block['position'],$block['display_on'],(int)$block['sort_order']+1,$block['visibility'],0,(int)$block['show_title'],$block['style_settings'],$block['forum_position'] ?? $block['position'],(int)($block['forum_sort_order'] ?? $block['sort_order'])+1)), array('id_block'));
+            redirectexit($returnUrl);
         }
         if ($op === 'reorder')
         {
-            // Only IDs that currently exist may be moved. Uses the same SMF
-            // session and CSRF checks as block editing.
+            // Scope edits to blocks available on this surface and to installed providers.
             $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? $_POST['ids'] : array();
             $valid = array();
-            $check = $smcFunc['db_query']('', 'SELECT id_block FROM {db_prefix}skullportal_blocks', array());
-            while ($r = $smcFunc['db_fetch_assoc']($check)) $valid[(int) $r['id_block']] = true;
+            $check = $smcFunc['db_query']('', 'SELECT id_block, block_type FROM {db_prefix}skullportal_blocks WHERE display_on IN ({array_string:scope})', array('scope'=>array('both',$surface)));
+            while ($r = $smcFunc['db_fetch_assoc']($check))
+                if (isset($context['skullportal_types'][$r['block_type']])) $valid[(int)$r['id_block']] = true;
             $smcFunc['db_free_result']($check);
-            $order = array('left'=>0,'centre'=>0,'right'=>0,'bottom'=>0);
+            $order = array_fill_keys(array_keys(skullportal_zones(true)),0);
             foreach ($ids as $position => $list)
             {
                 if (!isset($order[$position]) || !is_array($list)) continue;
-                foreach (array_unique(array_map('intval', $list)) as $id)
+                foreach ($list as $rawId)
                 {
+                    if (!is_scalar($rawId)) continue;
+                    $id = (int)$rawId;
                     if (!isset($valid[$id])) continue;
-                    $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET position={string:pos}, sort_order={int:sort} WHERE id_block={int:id}', array('pos'=>$position,'sort'=>$order[$position]++,'id'=>$id));
+                    $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET {raw:position_field}={string:pos}, {raw:order_field}={int:sort} WHERE id_block={int:id}', array('position_field'=>$positionField,'order_field'=>$orderField,'pos'=>$position,'sort'=>$order[$position]++,'id'=>$id));
                     unset($valid[$id]);
                 }
             }
-            redirectexit('action=admin;area=skullportal');
+            redirectexit($returnUrl);
+        }
+        if ($op === 'gridsettings')
+        {
+            $layout = skullportal_layout_normalise($_POST['grid'] ?? array());
+            updateSettings(array('skullportal_layout_' . $surface => json_encode($layout)));
+            redirectexit($returnUrl);
         }
         if ($op === 'layout')
         {
-            $layout = (string) ($_POST['layout'] ?? '');
-            $preset = array('classic'=>array('welcome'=>'left','navigation'=>'left','stats'=>'right'), 'central'=>array('welcome'=>'centre','navigation'=>'centre','stats'=>'centre'), 'sidebar'=>array('welcome'=>'left','navigation'=>'right','stats'=>'right'));
-            // Only reposition built-in blocks; never touch extensions or content.
-            if (isset($preset[$layout])) foreach ($preset[$layout] as $type=>$position)
-                $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET position={string:pos} WHERE block_type={string:type}',array('pos'=>$position,'type'=>$type));
-            redirectexit('action=admin;area=skullportal');
+            $presets = skullportal_presets();
+            $key = is_string($_POST['layout'] ?? null) ? $_POST['layout'] : '';
+            if (isset($presets[$key]))
+            {
+                $preset = $presets[$key];
+                $layout = skullportal_layout_defaults();
+                foreach ($layout['widths'] as $row => $width) $layout['widths'][$row] = $preset['widths'];
+                updateSettings(array('skullportal_layout_' . $surface => json_encode($layout)));
+                // Never move parked blocks or unrelated extension blocks.
+                foreach ($preset['map'] as $type=>$position)
+                    $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET {raw:position_field}={string:pos} WHERE block_type={string:type} AND display_on IN ({array_string:scope}) AND {raw:position_field} != {string:disabled}',array('position_field'=>$positionField,'pos'=>$position,'type'=>$type,'scope'=>array('both',$surface),'disabled'=>'disabled'));
+            }
+            redirectexit($returnUrl);
         }
         if ($op === 'delete')
         {
             $id = max(0, (int) ($_POST['id_block'] ?? 0));
             if ($id) $smcFunc['db_query']('', 'DELETE FROM {db_prefix}skullportal_blocks WHERE id_block={int:id}', array('id' => $id));
-            redirectexit('action=admin;area=skullportal');
+            redirectexit($returnUrl);
         }
     }
 
@@ -184,7 +215,7 @@ function skullportal_admin()
         if ($id)
         {
             $request = $smcFunc['db_query']('', 'SELECT id_block, title, block_type, content, position,
-                sort_order, visibility, enabled, show_title, display_on, style_settings FROM {db_prefix}skullportal_blocks
+                sort_order, visibility, enabled, show_title, display_on, style_settings, forum_position, forum_sort_order FROM {db_prefix}skullportal_blocks
                 WHERE id_block={int:id} LIMIT 1', array('id' => $id));
             $context['skullportal_edit'] = $smcFunc['db_fetch_assoc']($request);
             $smcFunc['db_free_result']($request);
@@ -197,11 +228,11 @@ function skullportal_admin()
         else
             $context['skullportal_edit'] = array('id_block' => 0, 'title' => '', 'block_type' => 'bbc',
                 'content' => '', 'position' => 'centre', 'sort_order' => 0,
-                'visibility' => 'everyone', 'display_on' => 'both', 'enabled' => 1, 'show_title' => 1, 'style_settings' => '');
+                'visibility' => 'everyone', 'display_on' => 'both', 'enabled' => 1, 'show_title' => 1, 'style_settings' => '', 'forum_position'=>'centre','forum_sort_order'=>0);
     }
     $context['skullportal_rows'] = array();
     $request = $smcFunc['db_query']('', 'SELECT id_block, title, block_type, position, sort_order,
-        visibility, enabled, display_on FROM {db_prefix}skullportal_blocks ORDER BY position, sort_order, id_block', array());
+        visibility, enabled, display_on, forum_position, forum_sort_order FROM {db_prefix}skullportal_blocks ORDER BY position, sort_order, id_block', array());
     while ($row = $smcFunc['db_fetch_assoc']($request))
     {
         // Keep unavailable provider blocks in the database for reinstalls,
@@ -210,5 +241,8 @@ function skullportal_admin()
             $context['skullportal_rows'][] = $row;
     }
     $smcFunc['db_free_result']($request);
+    $context['skullportal_layout'] = skullportal_layout($surface);
+    $context['skullportal_arrange_rows'] = array_values(array_filter($context['skullportal_rows'],function($row) use ($surface) { return in_array($row['display_on'],array('both',$surface),true); }));
+    usort($context['skullportal_arrange_rows'],function($a,$b) use ($orderField) { return ((int)$a[$orderField] <=> (int)$b[$orderField]) ?: ((int)$a['id_block'] <=> (int)$b['id_block']); });
     createToken('skullportal', 'post');
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Portal 1.0.0 - BoredSkull. ISC License.
+ * Skull Portal 1.1.0 - BoredSkull. ISC License.
  * Public extension hooks: integrate_skullportal_blocks(&$types),
  * integrate_skullportal_block_output(&$html, $block, $page).
  * Registry entry: ['label'=>string, 'render'=>callable, 'visible'=>optional callable].
@@ -8,6 +8,13 @@
  * Integration authors must enforce their own access permissions and HTML escaping.
  */
 if (!defined('SMF')) die('No direct access');
+
+function skullportal_credits()
+{
+    global $context;
+
+    $context['copyrights']['mods'][] = 'Skull Portal 1.1.0 <a href="https://boredskull.net/">BoredSkull</a> &copy; 2026';
+}
 
 function skullportal_actions(&$actions)
 {
@@ -155,6 +162,83 @@ function skullportal_pre_load()
 function skullportal_esc($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+
+/** Fixed, shared layout vocabulary. Disabled is a per-surface holding area. */
+function skullportal_zones($holding = false)
+{
+    $zones = array('top_left'=>'Top Left','top'=>'Top','top_right'=>'Top Right',
+        'left'=>'Left','centre'=>'Centre','right'=>'Right',
+        'bottom_left'=>'Bottom Left','bottom'=>'Bottom','bottom_right'=>'Bottom Right');
+    if ($holding) $zones['disabled'] = 'Disabled blocks';
+    return $zones;
+}
+function skullportal_rows()
+{
+    return array('top'=>array('top_left','top','top_right'), 'middle'=>array('left','centre','right'), 'bottom'=>array('bottom_left','bottom','bottom_right'));
+}
+function skullportal_layout_defaults()
+{
+    return array('widths'=>array('top'=>array(1, 3, 1), 'middle'=>array(1, 3, 1), 'bottom'=>array(1, 3, 1)), 'hidden'=>array());
+}
+function skullportal_layout_normalise($data)
+{
+    $result = skullportal_layout_defaults();
+    if (!is_array($data)) return $result;
+    foreach ($result['widths'] as $row => $widths)
+        foreach ($widths as $i => $default)
+            if (isset($data['widths'][$row][$i]) && is_scalar($data['widths'][$row][$i]) && is_numeric($data['widths'][$row][$i]))
+                $result['widths'][$row][$i] = max(1, min(12, (int) $data['widths'][$row][$i]));
+    foreach (skullportal_zones() as $zone => $label)
+        if (isset($data['hidden']) && is_array($data['hidden']) && in_array($zone, $data['hidden'], true)) $result['hidden'][] = $zone;
+    return $result;
+}
+function skullportal_layout($page)
+{
+    global $modSettings;
+    $key = $page === 'forum' ? 'skullportal_layout_forum' : 'skullportal_layout_portal';
+    return skullportal_layout_normalise(json_decode((string) ($modSettings[$key] ?? ''), true));
+}
+function skullportal_presets()
+{
+    return array(
+        'classic'=>array('label'=>'Classic sidebars','widths'=>array(1,3,1),'map'=>array('welcome'=>'left','navigation'=>'left','stats'=>'right')),
+        'nine'=>array('label'=>'Nine zone','widths'=>array(1,2,1),'map'=>array('welcome'=>'top_left','navigation'=>'left','stats'=>'bottom_right')),
+        'dashboard'=>array('label'=>'Dashboard','widths'=>array(1,1,1),'map'=>array('welcome'=>'top','navigation'=>'left','stats'=>'right')),
+        'magazine'=>array('label'=>'Magazine','widths'=>array(1,4,1),'map'=>array('welcome'=>'top','navigation'=>'left','stats'=>'bottom')),
+        'minimal'=>array('label'=>'Minimalist','widths'=>array(1,4,1),'map'=>array('welcome'=>'centre','navigation'=>'centre','stats'=>'bottom')),
+        'left'=>array('label'=>'Left sidebar','widths'=>array(1,4,1),'map'=>array('welcome'=>'left','navigation'=>'left','stats'=>'centre')),
+    );
+}
+function skullportal_style_options($block)
+{
+    $style = json_decode((string) ($block['style_settings'] ?? ''), true);
+    if (!is_array($style)) $style = array();
+    return array('span'=>max(1,min(3,(int) ($style['span'] ?? 1))),
+        'min_height'=>max(0,min(1200,(int) ($style['min_height'] ?? 0))),
+        'collapse'=>in_array($style['collapse'] ?? '', array('open','closed'),true) ? $style['collapse'] : 'none',
+        'icon'=>isset(skullportal_icons()[$style['icon'] ?? '']) ? $style['icon'] : '',
+        'title_url'=>skullportal_title_url($style['title_url'] ?? ''));
+}
+function skullportal_icons()
+{
+    return array('home'=>'⌂','star'=>'★','info'=>'ℹ','clock'=>'◷','chat'=>'▤','calendar'=>'▦','download'=>'↓','link'=>'↗','heart'=>'♥','check'=>'✓');
+}
+function skullportal_title_url($url)
+{
+    if (!is_string($url)) return '';
+    $url = trim($url);
+    if ($url === '' || strlen($url) > 1000 || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) return '';
+    // A forum-relative query/path or an absolute HTTP(S) URL, never a script scheme or protocol-relative URL.
+    if (preg_match('~^(?:\?(?!/)|/(?!/)|index\.php(?:[?/#]|$)|#)~i', $url)) return $url;
+    if (filter_var($url,FILTER_VALIDATE_URL) && in_array(strtolower((string) parse_url($url,PHP_URL_SCHEME)),array('http','https'),true)) return $url;
+    return '';
+}
+function skullportal_assets()
+{
+    loadCSSFile('skullportal.css', array('default_theme'=>true,'minimize'=>false,'seed'=>'sp110'), 'skullportal');
+    loadJavaScriptFile('skullportal.js', array('default_theme'=>true,'defer'=>true,'minimize'=>false,'seed'=>'sp110'), 'skullportal');
 }
 
 function skullportal_types()
@@ -363,16 +447,22 @@ function skullportal_visible($block, $types)
 function skullportal_collect_blocks($page)
 {
     global $smcFunc;
-    $columns = array('left' => array(), 'centre' => array(), 'right' => array(), 'bottom' => array());
+    $columns = array_fill_keys(array_keys(skullportal_zones()), array());
+    $layout = skullportal_layout($page);
+    $positionField = $page === 'forum' ? 'forum_position' : 'position';
+    $orderField = $page === 'forum' ? 'forum_sort_order' : 'sort_order';
     $types = skullportal_types();
     $request = $smcFunc['db_query']('', '
-        SELECT id_block, title, block_type, content, position, sort_order, visibility, enabled, show_title, display_on, style_settings
+        SELECT id_block, title, block_type, content, position, sort_order, visibility, enabled, show_title, display_on, style_settings, forum_position, forum_sort_order
         FROM {db_prefix}skullportal_blocks
         WHERE enabled = {int:enabled} AND display_on IN ({array_string:scope})
-        ORDER BY sort_order, id_block', array('enabled' => 1, 'scope' => array('both', $page)));
+        ORDER BY {raw:sort}, id_block', array('enabled' => 1, 'scope' => array('both', $page), 'sort' => $orderField));
     while ($block = $smcFunc['db_fetch_assoc']($request))
     {
-        if (!isset($columns[$block['position']]) || !skullportal_visible($block, $types)) continue;
+        // Keep the extension callback contract: position and sort_order describe this surface.
+        $block['position'] = $block[$positionField] ?? $block['position'];
+        $block['sort_order'] = $block[$orderField] ?? $block['sort_order'];
+        if (!isset($columns[$block['position']]) || in_array($block['position'], $layout['hidden'], true) || !skullportal_visible($block, $types)) continue;
         try
         {
             $html = call_user_func($types[$block['block_type']]['render'], $block);
@@ -406,7 +496,7 @@ function skullportal_forum_context()
     // Skull Portal owns the site's default (empty-URL) homepage.
     if ($action === '' && !empty($modSettings['skullportal_homepage'])
         && !isset($_REQUEST['board']) && !isset($_REQUEST['topic'])) return;
-    if (!empty($context['xml']) || !isset($context['template_layers'])
+    if (isset($_REQUEST['xml']) || !empty($context['xml']) || !isset($context['template_layers'])
         || !is_array($context['template_layers'])) return;
     // Board and topic pages are routed by board/topic query parameters.
     // An empty action is SMF's board index or a board/topic route.
@@ -420,7 +510,7 @@ function skullportal_forum_context()
     if (!array_filter($columns)) return;
 
     loadTemplate('SkullPortal');
-    loadCSSFile('skullportal.css', array('default_theme' => true));
+    skullportal_assets();
     $context['skullportal_forum_columns'] = $columns;
     // SMF 2.1 layers run *_above before the action and *_below after it.
     // BoardIndex's Info Centre is in the boardindex_outer layer. Put our
@@ -439,7 +529,7 @@ function skullportal_main()
     if (empty($modSettings['skullportal_enabled'])) redirectexit();
     loadLanguage('SkullPortal');
     loadTemplate('SkullPortal');
-    loadCSSFile('skullportal.css', array('default_theme' => true));
+    skullportal_assets();
     // Respect the site name configured in SMF rather than showing the mod name.
     // SMF provides the forum name in theme context; Settings.php is a fallback.
     global $mbname;
