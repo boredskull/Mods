@@ -1,4 +1,4 @@
-# BoredSkull Hide Banned Members 1.0.2
+# Hide Banned Members
 
 SMF 2.1.x · ISC · hooks only. Fix for Admin > Members List and SMF banned-status accounts.
 
@@ -20,6 +20,13 @@ Uninstall 1.0.0 using Package Manager, then install 1.0.2. No database deletion 
 
 Static syntax, XML and ZIP checks included. Live MariaDB and SMF rendering require verification on staging. Test with the banned member shown in Admin > Members List, the public member list, and a newly unbanned member.
 
+
+## Changelog
+
+### 1.0.3 - Follow-up build
+
+- The follow-up notes list the settings under Admin > Members > Members List > Hide Banned Members.
+- The newer package is pending reconciliation with the source in this repository.
 
 ## Real settings page (v1.0.2 settings edition)
 

@@ -1,4 +1,4 @@
-# Package Manager Enhancements 1.0.0
+# Package Manager Enhancements
 
 BoredSkull | SMF 2.1.x | ISC licence
 
@@ -38,6 +38,11 @@ Each modification works independently. No companion mod is required.
 Neither hook authorises automatic installation or removal. Existing integration hooks are retained.
 
 ## Changelog
+
+### 1.0.7 - Follow-up build
+
+- The follow-up notes describe a dashboard and browse redesign, a pending-package count, and updates to redirects, options and permissions.
+- The newer package is pending reconciliation with the source in this repository.
 
 ### 1.0.0 - First public release
 

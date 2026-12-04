@@ -1,5 +1,5 @@
-Federation 1.0.2
-============================
+Federation
+==========
 SMF 2.1.x | ISC licence | https://boredskull.net
 
 A from-scratch, hook-based ActivityPub implementation for SMF. No SMF core or
@@ -49,6 +49,10 @@ Existing actors, keys, followers and settings are kept.
 
 CHANGELOG
 ---------
+1.1.2 - Follow-up build
+- Follow-up work covers ActivityPub integration for forum boards.
+- The newer package is pending reconciliation with the source in this repository.
+
 1.0.2 - Protocol, privacy and maintenance release
 - Fixed feed dispatch fall-through and escaped outbound text, retaining literal
   brackets and BBCode link destinations as text. Subjects appear in Note

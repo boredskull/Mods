@@ -1,4 +1,4 @@
-[center][size=5][b]Colorize Boards - v1.0.2[/b][/size]
+[center][size=5][b]Colorize Boards[/b][/size]
 [b]Custom Board & Category Colours for SMF 2.1.x[/b]
 [b]By BoredSkull[/b][/center]
 [hr]
@@ -52,6 +52,10 @@ This release is a modern redevelopment for SMF 2.1.x, featuring updated code and
 [b]Developed by BoredSkull[/b]
 https://boredskull.net
 [hr]
+[b]1.1.0 — Follow-up build[/b]
+A follow-up build was noted. Its individual fixes are pending verification.
+The newer package is pending reconciliation with the source in this repository.
+
 [b]Changes in v1.0.2[/b]
 [list]
 [li]Clear saved colours for child boards when their parent board is deleted and descendants are also removed.[/li]
