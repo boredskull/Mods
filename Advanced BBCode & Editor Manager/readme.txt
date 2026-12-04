@@ -1,4 +1,4 @@
-[size=4][b]Advanced BBCode & Editor Manager[/b][/size] 1.0.2
+[size=4][b]Advanced BBCode & Editor Manager[/b][/size]
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 One place to manage your forum's posting experience: custom BBCodes, toolbar layouts, and which formatting each membergroup can use in each board. Hooks only, with no core or theme edits.
@@ -39,6 +39,10 @@ Admin > Configuration > BBCode & Editor Manager. Add a few elements from the [b]
 
 [b]Requirements[/b]
 SMF 2.1.x and PHP 7.0+. GD is recommended for icon uploads.
+
+[b]1.1.0 — Follow-up build[/b]
+A follow-up build was noted. Its individual fixes are pending verification.
+The newer package is pending reconciliation with the source in this repository.
 
 [b]Changes in v1.0.2[/b]
 [list]

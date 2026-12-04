@@ -1,5 +1,5 @@
-YouTube Video Card 1.0.1 for SMF 2.1.x
-======================================
+YouTube Video Card for SMF 2.1.x
+================================
 
 What it does
 ------------
@@ -32,3 +32,9 @@ Notes
 - Comments are plain text. Links in descriptions are rel="nofollow ugc".
 - Videos are embedded from youtube-nocookie.com. YouTube needs the browser to send a Referer for embeds, so don't set a "no-referrer" policy for the forum.
 - Uninstalling asks whether to also delete the cache table and settings.
+
+Changelog
+---------
+1.1.0 - Follow-up build
+- A follow-up build was noted. Its individual fixes are pending verification.
+- The newer package is pending reconciliation with the source in this repository.
