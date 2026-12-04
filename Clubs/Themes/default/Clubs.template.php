@@ -216,6 +216,18 @@ function template_clubs_form_fields()
 	echo '
 			</dd>
 
+			<dt><label for="club_guests">', $txt['clubs_field_guests'], '</label><br><span class="smalltext">', $txt['clubs_field_guests_desc'], '</span></dt>
+			<dd>';
+	$guests = !isset($f['guests']) || !empty($f['guests']);
+	if ($can_type)
+		echo '
+				<input type="checkbox" id="club_guests" name="guests" value="1"', $guests ? ' checked' : '', '>';
+	else
+		echo '
+				<strong>', $guests ? $txt['clubs_guests_yes'] : $txt['clubs_guests_no'], '</strong><br><span class="smalltext">', $txt['clubs_guests_owner_only'], '</span>';
+	echo '
+			</dd>
+
 			<dt><label for="club_color">', $txt['clubs_field_color'], '</label></dt>
 			<dd><input type="color" id="club_color" name="color" value="', clubs_h($f['color']), '"></dd>
 

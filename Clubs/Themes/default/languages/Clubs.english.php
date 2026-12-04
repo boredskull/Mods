@@ -240,7 +240,7 @@ $txt['clubs_max_owned_desc'] = '0 means no limit. Administrators have no limit.'
 $txt['clubs_max_boards'] = 'Extra boards per club';
 $txt['clubs_max_boards_desc'] = 'On top of the main board.';
 $txt['clubs_guests'] = 'Guests can read open and read-only clubs';
-$txt['clubs_guests_desc'] = 'Guests also need the "View clubs" permission.';
+$txt['clubs_guests_desc'] = 'Guests also need the "View clubs" permission. Club owners can still make their own club members only.';
 $txt['clubs_gmods_private'] = 'Global moderators can see closed and private clubs';
 $txt['clubs_gmods_private_desc'] = 'Administrators can always see every club.';
 $txt['clubs_events'] = 'Club events';
@@ -261,3 +261,10 @@ $txt['clubs_ban_group_name'] = 'Banned from club: %1$s';
 $txt['clubs_ban_hides'] = 'Banned members can\'t read the club';
 $txt['clubs_ban_hides_desc'] = 'Banning always stops someone joining and posting. With this on, they also can\'t read the club\'s boards, even in open clubs (this turns on SMF\'s "deny board access" option). Off: they can still read open and read-only clubs like any visitor.';
 $txt['clubs_field_member_events_desc'] = 'Not in read-only clubs, where only leaders can post (each event starts a discussion topic).';
+
+// 1.1.5: guests or members only.
+$txt['clubs_field_guests'] = 'Visible to guests';
+$txt['clubs_field_guests_desc'] = 'Untick to make the club visible to logged-in members only. Guests won\'t see it in the clubs list, and its discussions are hidden from them. Private clubs are always hidden from guests.';
+$txt['clubs_guests_yes'] = 'Guests and members';
+$txt['clubs_guests_no'] = 'Members only';
+$txt['clubs_guests_owner_only'] = 'Only the club owner can change who can see the club.';

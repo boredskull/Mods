@@ -1,4 +1,4 @@
-[size=4][b]Clubs[/b][/size] 1.1.3
+[size=4][b]Clubs[/b][/size] 1.1.5
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Member-created spaces inside your forum, inspired by Invision Community's Clubs. Unlike membergroups, clubs are run by members: they start clubs for their interests, choose leaders, approve applications, hold private discussions, and share media and events. Hooks only, with no core or theme edits.
@@ -15,7 +15,7 @@ Each club is a real SMF board (or several) in a "Clubs" category, with its own h
 [/list]
 
 [b]Roles[/b]
-Owner, leaders and members. Leaders automatically become moderators of the club's boards. They approve or deny requests, invite members by name, remove or ban members, add extra boards, create events and edit the club. Only the owner can appoint leaders, change the club type, transfer ownership or delete the club.
+Owner, leaders and members. Leaders automatically become moderators of the club's boards. They approve or deny requests, invite members by name, remove or ban members, add extra boards, create events and edit the club. Only the owner can appoint leaders, change the club type, choose whether guests can see the club, transfer ownership or delete the club.
 
 [b]Each club has[/b]
 [list]
@@ -24,7 +24,7 @@ Owner, leaders and members. Leaders automatically become moderators of the club'
 [li][b]Members:[/b] roles, requests with messages, invitations and bans[/li]
 [li][b]Media:[/b] a gallery of every image shared in the club's discussions[/li]
 [li][b]Events:[/b] events in SMF's calendar with RSVP (going, maybe, not going). Each event gets a discussion topic.[/li]
-[li][b]Manage:[/b] name, description, type, colour, icon, boards, ownership transfer and deletion[/li]
+[li][b]Manage:[/b] name, description, type, visibility to guests, colour, icon, boards, ownership transfer and deletion[/li]
 [/list]
 A colourful club banner with tabs also appears above the club's boards and topics.
 
@@ -59,14 +59,32 @@ Upgrading keeps every club, board, member and post.
 
 [b]New in 1.1.2[/b] (fixes)
 [list]
-[li][b]Club creator access[/b]: clear SMF's cached membergroup data when a new club is activated, so the owner can open its board immediately.
-[li][b]Joining and leaving[/b]: clear the affected member's cached groups after approvals, invitations, joining, leaving and bans, so access changes are reflected on the next request.
-[li][b]Extra board access[/b]: sync newly added sub-boards with the club's current visibility and ban settings.
-[li][b]Upgrade repair[/b]: fix missing group assignments for active club members and refresh their cache entries. Existing club boards, members and posts are preserved.
+[li][b]Club creator access[/b]: clear SMF's cached membergroup data when a new club is activated, so the owner can open its board immediately.[/li]
+[li][b]Joining and leaving[/b]: clear the affected member's cached groups after approvals, invitations, joining, leaving and bans, so access changes are reflected on the next request.[/li]
+[li][b]Extra board access[/b]: sync newly added sub-boards with the club's current visibility and ban settings.[/li]
+[li][b]Upgrade repair[/b]: fix missing group assignments for active club members and refresh their cache entries. Existing club boards, members and posts are preserved.[/li]
 [/list]
 
 [b]New in 1.1.3[/b] (fix)
 [list]
-[li][b]Club creation for regular members[/b]: SMF's board tree must include the newly inserted board while the forum's createBoard/modifyBoard operation is running. Temporarily use the full tree inside this trusted operation, then restore the user's normal visibility rules. This prevents the misleading "The board you specified doesn't exist" error and incomplete club boards.
-[li][b]Existing affected clubs[/b]: The upgrade restores missing main boards for active club entries which were left without a board by the failed operation. No existing club boards or posts are deleted.
+[li][b]Club creation for regular members[/b]: SMF's board tree must include the newly inserted board while the forum's createBoard/modifyBoard operation is running. Temporarily use the full tree inside this trusted operation, then restore the user's normal visibility rules. This prevents the misleading "The board you specified doesn't exist" error and incomplete club boards.[/li]
+[li][b]Existing affected clubs[/b]: The upgrade restores missing main boards for active club entries which were left without a board by the failed operation. No existing club boards or posts are deleted.[/li]
+[/list]
+
+[b]New in 1.1.4[/b] (fixes)
+[list]
+[li][b]Deleting clubs and extra boards[/b]: members with "Manage all clubs" can now delete clubs and boards they can't see. SMF's board deletion had the same hidden-board problem that 1.1.3 fixed for creation, and could stop with an error.[/li]
+[li][b]Upgrading from 1.1.1 or older[/b] no longer stops with an error. During the upgrade the package manager still has the old Clubs code loaded, so the data repairs now finish on the Clubs admin page it sends you to.[/li]
+[li][b]No duplicate boards[/b]: the 1.1.3 repair now reuses the empty board a failed club creation left behind, instead of making a second one.[/li]
+[li]The 1.1.2 membership repair no longer uses a MySQL-only query, so it also works on PostgreSQL.[/li]
+[li]Topic, media and event titles on club pages now use the forum's word censoring.[/li]
+[li]Ban group and permission profile names are now stored escaped, the same way SMF stores its own.[/li]
+[li]Fixed the 1.1.2 and 1.1.3 notes in this readme not displaying as lists.[/li]
+[/list]
+
+[b]New in 1.1.5[/b]
+[list]
+[li][b]Guests or members only[/b]: when creating a club, the owner can now choose whether it's visible to guests as well, or only to logged-in members. A members-only club is left out of the clubs list for guests, its boards are hidden from them, and a guest following a link to it is asked to log in. The owner can change this later under Manage.[/li]
+[li]The admin setting "Guests can read open and read-only clubs" still applies to every club. If it's off, guests can't read any club, whatever the club's own setting.[/li]
+[li]Upgrading keeps every existing club visible to guests, as before.[/li]
 [/list]

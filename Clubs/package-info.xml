@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:Clubs</id>
 	<name>Clubs</name>
-	<version>1.1.3</version>
+	<version>1.1.5</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -36,7 +36,7 @@
 		<redirect url="?action=admin;area=clubs" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.1.2" for="2.1.*">
+	<upgrade from="1.0.0-1.1.4" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/Clubs.php" destination="$sourcedir" />
 		<require-file name="Sources/Clubs-Pages.php" destination="$sourcedir" />
@@ -46,8 +46,10 @@
 		<require-file name="Themes/default/languages/Clubs.english.php" destination="$languagedir" />
 		<require-dir name="Themes/default/images/clubs" destination="$imagesdir" />
 
-		<!-- Gives each club its own permission profile, moves existing bans and moderators over -->
+		<!-- New tables and settings. The data repairs finish on the admin page this redirects to. -->
 		<database>install.php</database>
+
+		<redirect url="?action=admin;area=clubs" timeout="3000" />
 	</upgrade>
 
 	<uninstall for="2.1.*">

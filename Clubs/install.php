@@ -35,6 +35,7 @@ $smcFunc['db_create_table']('{db_prefix}clubs',
 		array('name' => 'created', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'null' => false, 'default' => 0),
 		array('name' => 'id_profile', 'type' => 'smallint', 'size' => 5, 'unsigned' => true, 'null' => false, 'default' => 0),
 		array('name' => 'id_ban_group', 'type' => 'smallint', 'size' => 5, 'null' => false, 'default' => 0),
+		array('name' => 'guests', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'null' => false, 'default' => 1),
 	),
 	array(
 		array('type' => 'primary', 'columns' => array('id_club')),
@@ -93,6 +94,9 @@ $smcFunc['db_create_table']('{db_prefix}club_rsvp',
 $smcFunc['db_add_column']('{db_prefix}clubs', array('name' => 'id_profile', 'type' => 'smallint', 'size' => 5, 'unsigned' => true, 'null' => false, 'default' => 0), array(), 'ignore');
 $smcFunc['db_add_column']('{db_prefix}clubs', array('name' => 'id_ban_group', 'type' => 'smallint', 'size' => 5, 'null' => false, 'default' => 0), array(), 'ignore');
 
+// Upgrading from 1.1.4 or older: existing clubs stay visible to guests, as before.
+$smcFunc['db_add_column']('{db_prefix}clubs', array('name' => 'guests', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'null' => false, 'default' => 1), array(), 'ignore');
+
 // Moderator entries Clubs added (others are left alone).
 $smcFunc['db_create_table']('{db_prefix}club_moderators',
 	array(
@@ -128,55 +132,6 @@ foreach ($defaults as $key => $value)
 if (!empty($new))
 	updateSettings($new);
 
-// The Clubs category.
-if (!class_exists('Clubs'))
-	require_once($sourcedir . '/Clubs.php');
-loadLanguage('Clubs');
-Clubs::category();
-
-// Upgrading from 1.0.
-if (empty($modSettings['clubs_v11_migrated']))
-{
-	// Moderators on club boards who are club leaders were added by 1.0
-	// (it removed everyone else on each sync), so record those as ours.
-	$rows = array();
-	$request = $smcFunc['db_query']('', '
-		SELECT DISTINCT mods.id_board, mods.id_member
-		FROM {db_prefix}moderators AS mods
-			INNER JOIN {db_prefix}club_boards AS cb ON (cb.id_board = mods.id_board)
-			INNER JOIN {db_prefix}club_members AS cm ON (cm.id_club = cb.id_club AND cm.id_member = mods.id_member)
-		WHERE cm.role IN ({array_string:roles})',
-		array('roles' => array('owner', 'leader'))
-	);
-	while ($row = $smcFunc['db_fetch_row']($request))
-		$rows[] = array((int) $row[0], (int) $row[1]);
-	$smcFunc['db_free_result']($request);
-	if (!empty($rows))
-		$smcFunc['db_insert']('ignore', '{db_prefix}club_moderators', array('id_board' => 'int', 'id_member' => 'int'), $rows, array('id_board', 'id_member'));
-
-	// Members already banned from clubs go into the new ban groups.
-	$banned = array();
-	$request = $smcFunc['db_query']('', '
-		SELECT id_club, id_member
-		FROM {db_prefix}club_members
-		WHERE role = {string:banned}',
-		array('banned' => 'banned')
-	);
-	while ($row = $smcFunc['db_fetch_row']($request))
-		$banned[(int) $row[0]][] = (int) $row[1];
-	$smcFunc['db_free_result']($request);
-
-	require_once($sourcedir . '/Subs-Membergroups.php');
-	foreach ($banned as $id_club => $members)
-		if ($club = Clubs::load($id_club, true))
-			addMembersToGroup($members, Clubs::banGroup($club), 'only_additional', true);
-
-	// Every club gets its own permission profile.
-	Clubs::migrateSharedProfile();
-
-	updateSettings(array('clubs_v11_migrated' => 1));
-}
-
 // Default permissions (first install only).
 if (empty($modSettings['clubs_permissions_set']))
 {
@@ -206,84 +161,22 @@ if (empty($modSettings['clubs_permissions_set']))
 	updateSettings(array('clubs_permissions_set' => 1));
 }
 
-// 1.1.1: board visibility lives in board_permissions_view in SMF 2.1.
-// Earlier versions only updated boards.member_groups after a club was
-// created (type changes, bans, guest setting), so rewrite every club's
-// visibility once. Also runs on 1.0 upgrades, after the migration above.
-if (empty($modSettings['clubs_view_synced']))
+// The Clubs category and the data repairs for upgrades.
+// When upgrading, the package manager has already loaded the OLD Clubs.php
+// (through integrate_pre_include), so only run them here if the class in
+// memory is this version. Otherwise Clubs runs them on the next admin page
+// load, which is the page the package manager sends you to after this.
+if (!class_exists('Clubs'))
+	require_once($sourcedir . '/Clubs.php');
+loadLanguage('Clubs');
+
+if (defined('Clubs::VERSION') && Clubs::VERSION === '1.1.5' && method_exists('Clubs', 'runUpgrades'))
+	Clubs::runUpgrades();
+else
 {
-	$ids = array();
-	$request = $smcFunc['db_query']('', 'SELECT id_club FROM {db_prefix}clubs WHERE status = {string:active}', array('active' => 'active'));
-	while ($row = $smcFunc['db_fetch_row']($request))
-		$ids[] = (int) $row[0];
-	$smcFunc['db_free_result']($request);
-
-	foreach ($ids as $id)
-		Clubs::syncAccess($id);
-
-	updateSettings(array('clubs_view_synced' => 1));
+	Clubs::category();
+	updateSettings(array('clubs_upgraded' => ''));
 }
-
-// 1.1.2: repair any active club memberships whose SMF group assignment was
-// not applied, and clear the cached group lists for existing club members.
-// This is idempotent and avoids deleting any user groups or club content.
-if (empty($modSettings['clubs_v112_members_repaired']))
-{
-	$needs_group = array();
-	$request = $smcFunc['db_query']('', '
-		SELECT DISTINCT cm.id_member, c.id_group
-		FROM {db_prefix}club_members AS cm
-			INNER JOIN {db_prefix}clubs AS c ON (c.id_club = cm.id_club)
-			INNER JOIN {db_prefix}members AS m ON (m.id_member = cm.id_member)
-		WHERE c.status = {string:active}
-			AND c.id_group > {int:zero}
-			AND cm.role IN ({array_string:roles})
-			AND m.id_group != c.id_group
-			AND FIND_IN_SET(c.id_group, m.additional_groups) = 0',
-		array('active' => 'active', 'zero' => 0, 'roles' => Clubs::$in_group)
-	);
-	while ($row = $smcFunc['db_fetch_assoc']($request))
-		$needs_group[(int) $row['id_group']][] = (int) $row['id_member'];
-	$smcFunc['db_free_result']($request);
-
-	if (!empty($needs_group))
-	{
-		require_once($sourcedir . '/Subs-Membergroups.php');
-		foreach ($needs_group as $group => $members)
-			addMembersToGroup($members, $group, 'only_additional', true);
-	}
-
-	$request = $smcFunc['db_query']('', '
-		SELECT DISTINCT cm.id_member
-		FROM {db_prefix}club_members AS cm
-			INNER JOIN {db_prefix}clubs AS c ON (c.id_club = cm.id_club)
-		WHERE c.status = {string:active}
-			AND cm.role IN ({array_string:roles})',
-		array('active' => 'active', 'roles' => Clubs::$in_group)
-	);
-	while ($row = $smcFunc['db_fetch_row']($request))
-		Clubs::refreshMemberCache((int) $row[0]);
-	$smcFunc['db_free_result']($request);
-
-	updateSettings(array('clubs_v112_members_repaired' => 1));
-}
-
-// 1.1.3: SMF's board creation used to abort for non-admin members after
-// inserting the club record, leaving active clubs with no main board.
-// Repair those rows on upgrade, without deleting or guessing at orphan boards.
-$request = $smcFunc['db_query']('', '
-	SELECT id_club
-	FROM {db_prefix}clubs
-	WHERE status = {string:active}
-		AND id_board = {int:zero}',
-	array('active' => 'active', 'zero' => 0)
-);
-$missing_boards = array();
-while ($row = $smcFunc['db_fetch_row']($request))
-	$missing_boards[] = (int) $row[0];
-$smcFunc['db_free_result']($request);
-foreach ($missing_boards as $club_id)
-	Clubs::activate($club_id);
 
 if (SMF == 'SSI')
 	echo 'Clubs database changes are complete.';

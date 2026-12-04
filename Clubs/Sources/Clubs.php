@@ -19,7 +19,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.3
+ * @version 1.1.5
  */
 
 if (!defined('SMF'))
@@ -27,7 +27,7 @@ if (!defined('SMF'))
 
 class Clubs
 {
-	const VERSION = '1.1.3';
+	const VERSION = '1.1.5';
 
 	public static $types = array('open', 'closed', 'private', 'readonly');
 	public static $in_group = array('owner', 'leader', 'member');
@@ -106,7 +106,7 @@ class Clubs
 
 		$request = $smcFunc['db_query']('', '
 			SELECT id_club, name, description, type, status, id_owner, id_group, id_board, icon, color,
-				member_events, num_members, created, id_profile, id_ban_group
+				member_events, num_members, created, id_profile, id_ban_group, guests
 			FROM {db_prefix}clubs
 			WHERE id_club = {int:id}',
 			array('id' => $id_club)
@@ -115,7 +115,7 @@ class Clubs
 		$smcFunc['db_free_result']($request);
 
 		if (!empty($row))
-			foreach (array('id_club', 'id_owner', 'id_group', 'id_board', 'member_events', 'num_members', 'created', 'id_profile', 'id_ban_group') as $key)
+			foreach (array('id_club', 'id_owner', 'id_group', 'id_board', 'member_events', 'num_members', 'created', 'id_profile', 'id_ban_group', 'guests') as $key)
 				$row[$key] = (int) $row[$key];
 
 		return self::$clubs[$id_club] = $row ?: null;
@@ -224,7 +224,11 @@ class Clubs
 		if ($club['type'] === 'private')
 			return in_array($role, array('owner', 'leader', 'member', 'invited'), true);
 
-		// Open, closed and read-only clubs are listed for everyone.
+		// Open, closed and read-only clubs are listed for everyone,
+		// except to guests when the club is for members only.
+		if (!self::guestsAllowed($club) && self::isGuest())
+			return false;
+
 		return true;
 	}
 
@@ -239,14 +243,32 @@ class Clubs
 			return true;
 		if (in_array($club['type'], array('open', 'readonly'), true))
 		{
-			// Same rule as the boards: guests only if guest reading is on.
+			// Same rule as the boards: guests only if guest reading is on
+			// and the club hasn't been made members only.
 			if (!empty($user_info['is_guest']))
-				return (bool) self::setting('guests', 1);
+				return (bool) self::setting('guests', 1) && self::guestsAllowed($club);
 
 			return self::role($club['id_club']) !== 'banned';
 		}
 
 		return self::isMember($club);
+	}
+
+	/**
+	 * Did the club's owner allow guests? (1.1.5) Clubs made before 1.1.5
+	 * allow them, as before. Guests still need guest reading turned on
+	 * in the admin settings to read anything.
+	 */
+	public static function guestsAllowed($club)
+	{
+		return !isset($club['guests']) || !empty($club['guests']);
+	}
+
+	public static function isGuest()
+	{
+		global $user_info;
+
+		return !empty($user_info['is_guest']);
 	}
 
 	/* ------------------------------------------------------------------
@@ -300,7 +322,7 @@ class Clubs
 		$id = (int) $smcFunc['db_insert']('insert',
 			'{db_prefix}permission_profiles',
 			array('profile_name' => 'string-255'),
-			array(mb_substr('Club: ' . un_htmlspecialchars($club['name']), 0, 255)),
+			array(mb_substr('Club: ' . $club['name'], 0, 255)),
 			array('id_profile'),
 			1
 		);
@@ -333,7 +355,7 @@ class Clubs
 
 		$rows = array();
 		if (in_array($club['type'], array('open', 'readonly'), true))
-			foreach (array_diff(self::publicGroups(true), array(2)) as $g)
+			foreach (array_diff(self::publicGroups(true, self::guestsAllowed($club)), array(2)) as $g)
 				foreach (self::$perm_viewer as $p)
 					if ($g !== -1 || !in_array($p, array('report_any', 'mark_any_notify', 'mark_notify'), true))
 						$rows[] = array($g, $profile, $p, 1);
@@ -442,12 +464,12 @@ class Clubs
 	 * groups) plus guests if allowed. Every member is in a post-count group,
 	 * so this covers everyone.
 	 */
-	public static function publicGroups($force_guests = false)
+	public static function publicGroups($force_guests = false, $club_allows_guests = true)
 	{
 		global $smcFunc;
 
 		$groups = array(0);
-		if ($force_guests || self::setting('guests', 1))
+		if ($club_allows_guests && ($force_guests || self::setting('guests', 1)))
 			$groups[] = -1;
 
 		$club_groups = self::clubGroups();
@@ -469,7 +491,7 @@ class Clubs
 		$groups = array($club['id_group']);
 
 		if (in_array($club['type'], array('open', 'readonly'), true))
-			$groups = array_merge($groups, self::publicGroups());
+			$groups = array_merge($groups, self::publicGroups(false, self::guestsAllowed($club)));
 		elseif (self::setting('gmods_private', 1))
 			$groups[] = 2;
 
@@ -737,7 +759,7 @@ class Clubs
 			'{db_prefix}membergroups',
 			array('group_name' => 'string-80', 'description' => 'string', 'online_color' => 'string-20', 'min_posts' => 'int',
 				'max_messages' => 'int', 'icons' => 'string-255', 'group_type' => 'int', 'hidden' => 'int', 'id_parent' => 'int'),
-			array(mb_substr(sprintf($txt['clubs_ban_group_name'], un_htmlspecialchars($club['name'])), 0, 80), '', '', -1, 0, '', 0, 2, -2),
+			array(mb_substr(sprintf($txt['clubs_ban_group_name'], $club['name']), 0, 80), '', '', -1, 0, '', 0, 2, -2),
 			array('id_group'),
 			1
 		);
@@ -821,7 +843,7 @@ class Clubs
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * @param array $data name (escaped), description (preparsed), type, color, icon, member_events
+	 * @param array $data name (escaped), description (preparsed), type, color, icon, member_events, guests
 	 * @return int id_club
 	 */
 	public static function create(array $data, $id_owner)
@@ -833,9 +855,11 @@ class Clubs
 		$id_club = (int) $smcFunc['db_insert']('insert',
 			'{db_prefix}clubs',
 			array('name' => 'string-255', 'description' => 'string', 'type' => 'string-10', 'status' => 'string-10', 'id_owner' => 'int',
-				'id_group' => 'int', 'id_board' => 'int', 'icon' => 'string-80', 'color' => 'string-7', 'member_events' => 'int', 'num_members' => 'int', 'created' => 'int'),
+				'id_group' => 'int', 'id_board' => 'int', 'icon' => 'string-80', 'color' => 'string-7', 'member_events' => 'int', 'num_members' => 'int', 'created' => 'int',
+				'guests' => 'int'),
 			array($data['name'], $data['description'], $data['type'], $pending ? 'pending' : 'active', (int) $id_owner,
-				0, 0, $data['icon'], $data['color'], $data['member_events'] ? 1 : 0, 0, time()),
+				0, 0, $data['icon'], $data['color'], $data['member_events'] ? 1 : 0, 0, time(),
+				!isset($data['guests']) || !empty($data['guests']) ? 1 : 0),
 			array('id_club'),
 			1
 		);
@@ -920,7 +944,7 @@ class Clubs
 	 */
 	public static function createBoard(array $club, $name, $description, $parent)
 	{
-		global $smcFunc, $sourcedir, $user_info;
+		global $smcFunc, $sourcedir;
 
 		require_once($sourcedir . '/Subs-Boards.php');
 
@@ -940,27 +964,13 @@ class Clubs
 		if ($parent)
 			$options['target_board'] = (int) $parent;
 
-		// SMF's createBoard() inserts the board first, then calls modifyBoard().
-		// modifyBoard() calls getBoardTree(), whose {query_see_board} filter is
-		// based on the currently logged-in member. The new board has no access
-		// groups yet, so it is invisible to ordinary members at that point.
-		// This makes modifyBoard() throw no_board AFTER the row has been inserted.
-		// Only for this trusted board-maintenance call, allow SMF to load the
-		// complete board tree, just as it does for an administrator. Restore
-		// the original visibility filter even if the operation throws.
-		$old_board_query = isset($user_info['query_see_board']) ? $user_info['query_see_board'] : null;
-		$user_info['query_see_board'] = '1=1';
-		try
+		// createBoard() inserts the board, then modifyBoard() looks it up in
+		// getBoardTree(), which only loads boards the current member can see.
+		// The new board has no access yet, so run it with the full tree.
+		$id_board = (int) self::withFullBoardTree(function () use ($options)
 		{
-			$id_board = (int) createBoard($options);
-		}
-		finally
-		{
-			if ($old_board_query === null)
-				unset($user_info['query_see_board']);
-			else
-				$user_info['query_see_board'] = $old_board_query;
-		}
+			return createBoard($options);
+		});
 
 		if ($id_board <= 0)
 			throw new RuntimeException('Could not create club board.');
@@ -982,6 +992,38 @@ class Clubs
 		return $id_board;
 	}
 
+	/**
+	 * Run one of SMF's board functions (createBoard, modifyBoard,
+	 * deleteBoards) as if the member could see every board.
+	 *
+	 * They all call getBoardTree(), which filters by {query_see_board}. For
+	 * a member (not an admin) that hides new boards and boards of private
+	 * clubs they aren't in, so SMF either stops with "no_board" or, in
+	 * deleteBoards(), hits a missing tree entry. Clubs has already checked
+	 * the member may manage the club. The normal filter is put back
+	 * afterwards, even if the call throws.
+	 */
+	public static function withFullBoardTree(callable $fn)
+	{
+		global $user_info;
+
+		$had = array_key_exists('query_see_board', $user_info);
+		$old = $had ? $user_info['query_see_board'] : null;
+		$user_info['query_see_board'] = '1=1';
+
+		try
+		{
+			return $fn();
+		}
+		finally
+		{
+			if ($had)
+				$user_info['query_see_board'] = $old;
+			else
+				unset($user_info['query_see_board']);
+		}
+	}
+
 	public static function removeBoard(array $club, $id_board)
 	{
 		global $smcFunc, $sourcedir;
@@ -991,7 +1033,10 @@ class Clubs
 			return false;
 
 		require_once($sourcedir . '/Subs-Boards.php');
-		deleteBoards(array($id_board), $club['id_board']);
+		self::withFullBoardTree(function () use ($id_board, $club)
+		{
+			deleteBoards(array($id_board), $club['id_board']);
+		});
 
 		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}club_boards WHERE id_board = {int:b}', array('b' => $id_board));
 		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}club_moderators WHERE id_board = {int:b}', array('b' => $id_board));
@@ -1018,7 +1063,10 @@ class Clubs
 		if (!empty($boards))
 		{
 			require_once($sourcedir . '/Subs-Boards.php');
-			deleteBoards($boards, null);
+			self::withFullBoardTree(function () use ($boards)
+			{
+				deleteBoards($boards, null);
+			});
 		}
 
 		$groups = array_values(array_filter(array($club['id_group'], $club['id_ban_group'])));
@@ -1203,6 +1251,208 @@ class Clubs
 	}
 
 	/* ------------------------------------------------------------------
+	 * Upgrades
+	 * ---------------------------------------------------------------- */
+
+	/**
+	 * Data repairs for upgrades. Each step runs once.
+	 *
+	 * These live here rather than in install.php because, while the package
+	 * manager upgrades, integrate_pre_include has already loaded the OLD
+	 * Clubs.php, so install.php can't call methods the old version lacks.
+	 * install.php runs this when the new class is loaded (a fresh install);
+	 * otherwise it runs on the next admin page load.
+	 */
+	public static function runUpgrades()
+	{
+		global $smcFunc, $sourcedir, $modSettings;
+
+		// Mark first, so two admin requests at once don't both repair.
+		updateSettings(array('clubs_upgraded' => self::VERSION));
+		loadLanguage('Clubs');
+		self::category();
+
+		// 1.1.0: from 1.0.
+		if (empty($modSettings['clubs_v11_migrated']))
+		{
+			// Moderators on club boards who are club leaders were added by 1.0
+			// (it removed everyone else on each sync), so record those as ours.
+			$rows = array();
+			$request = $smcFunc['db_query']('', '
+				SELECT DISTINCT mods.id_board, mods.id_member
+				FROM {db_prefix}moderators AS mods
+					INNER JOIN {db_prefix}club_boards AS cb ON (cb.id_board = mods.id_board)
+					INNER JOIN {db_prefix}club_members AS cm ON (cm.id_club = cb.id_club AND cm.id_member = mods.id_member)
+				WHERE cm.role IN ({array_string:roles})',
+				array('roles' => array('owner', 'leader'))
+			);
+			while ($row = $smcFunc['db_fetch_row']($request))
+				$rows[] = array((int) $row[0], (int) $row[1]);
+			$smcFunc['db_free_result']($request);
+			if (!empty($rows))
+				$smcFunc['db_insert']('ignore', '{db_prefix}club_moderators', array('id_board' => 'int', 'id_member' => 'int'), $rows, array('id_board', 'id_member'));
+
+			// Members already banned from clubs go into the new ban groups.
+			$banned = array();
+			$request = $smcFunc['db_query']('', '
+				SELECT id_club, id_member
+				FROM {db_prefix}club_members
+				WHERE role = {string:banned}',
+				array('banned' => 'banned')
+			);
+			while ($row = $smcFunc['db_fetch_row']($request))
+				$banned[(int) $row[0]][] = (int) $row[1];
+			$smcFunc['db_free_result']($request);
+
+			require_once($sourcedir . '/Subs-Membergroups.php');
+			foreach ($banned as $id_club => $members)
+				if ($club = self::load($id_club, true))
+					addMembersToGroup($members, self::banGroup($club), 'only_additional', true);
+
+			// Every club gets its own permission profile.
+			self::migrateSharedProfile();
+
+			updateSettings(array('clubs_v11_migrated' => 1));
+		}
+
+		// 1.1.1: board visibility lives in board_permissions_view in SMF 2.1.
+		if (empty($modSettings['clubs_view_synced']))
+		{
+			foreach (self::activeClubs() as $id)
+				self::syncAccess($id);
+
+			updateSettings(array('clubs_view_synced' => 1));
+		}
+
+		// 1.1.2: put active club members back into their club group if the
+		// group was never applied, and clear their cached group lists.
+		if (empty($modSettings['clubs_v112_members_repaired']))
+		{
+			$needs_group = array();
+			$cached = array();
+			$request = $smcFunc['db_query']('', '
+				SELECT cm.id_member, c.id_group, m.id_group AS primary_group, m.additional_groups
+				FROM {db_prefix}club_members AS cm
+					INNER JOIN {db_prefix}clubs AS c ON (c.id_club = cm.id_club)
+					INNER JOIN {db_prefix}members AS m ON (m.id_member = cm.id_member)
+				WHERE c.status = {string:active}
+					AND c.id_group > {int:zero}
+					AND cm.role IN ({array_string:roles})',
+				array('active' => 'active', 'zero' => 0, 'roles' => self::$in_group)
+			);
+			while ($row = $smcFunc['db_fetch_assoc']($request))
+			{
+				$group = (int) $row['id_group'];
+				$has = array_map('intval', array_filter(explode(',', (string) $row['additional_groups']), 'strlen'));
+				$has[] = (int) $row['primary_group'];
+				if (!in_array($group, $has, true))
+					$needs_group[$group][] = (int) $row['id_member'];
+				$cached[(int) $row['id_member']] = true;
+			}
+			$smcFunc['db_free_result']($request);
+
+			if (!empty($needs_group))
+			{
+				require_once($sourcedir . '/Subs-Membergroups.php');
+				foreach ($needs_group as $group => $members)
+					addMembersToGroup($members, $group, 'only_additional', true);
+			}
+			foreach (array_keys($cached) as $id_member)
+				self::refreshMemberCache($id_member);
+
+			updateSettings(array('clubs_v112_members_repaired' => 1));
+		}
+
+		// 1.1.3: before 1.1.3, creating a club as a regular member stopped
+		// halfway, leaving an active club with no main board, plus an empty,
+		// hidden board in the Clubs category that nothing pointed to.
+		self::repairMissingBoards();
+	}
+
+	/**
+	 * Give active clubs without a main board their board back. If the
+	 * failed attempt left an empty board in the Clubs category with exactly
+	 * the club's name, that board is reused rather than making a second one.
+	 *
+	 * @return int Clubs repaired
+	 */
+	public static function repairMissingBoards()
+	{
+		global $smcFunc;
+
+		$missing = array();
+		$request = $smcFunc['db_query']('', '
+			SELECT id_club, name, description
+			FROM {db_prefix}clubs
+			WHERE status = {string:active}
+				AND id_board = {int:zero}
+			ORDER BY id_club',
+			array('active' => 'active', 'zero' => 0)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$missing[(int) $row['id_club']] = $row;
+		$smcFunc['db_free_result']($request);
+
+		if (empty($missing))
+			return 0;
+
+		// Empty boards in the Clubs category that belong to no club.
+		$orphans = array();
+		$request = $smcFunc['db_query']('', '
+			SELECT b.id_board, b.name
+			FROM {db_prefix}boards AS b
+				LEFT JOIN {db_prefix}club_boards AS cb ON (cb.id_board = b.id_board)
+			WHERE b.id_cat = {int:cat}
+				AND cb.id_board IS NULL
+				AND b.id_parent = {int:zero}
+				AND b.num_topics = {int:zero}
+				AND b.num_posts = {int:zero}
+			ORDER BY b.id_board',
+			array('cat' => self::category(), 'zero' => 0)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$orphans[(int) $row['id_board']] = $row['name'];
+		$smcFunc['db_free_result']($request);
+
+		foreach ($missing as $id_club => $club)
+		{
+			$id_board = array_search($club['name'], $orphans, true);
+			if ($id_board !== false)
+			{
+				unset($orphans[$id_board]);
+				$smcFunc['db_insert']('ignore',
+					'{db_prefix}club_boards',
+					array('id_club' => 'int', 'id_board' => 'int'),
+					array($id_club, (int) $id_board),
+					array('id_club', 'id_board')
+				);
+				$smcFunc['db_query']('', 'UPDATE {db_prefix}clubs SET id_board = {int:b} WHERE id_club = {int:c}', array('b' => (int) $id_board, 'c' => $id_club));
+				$smcFunc['db_query']('', 'UPDATE {db_prefix}boards SET description = {string:d} WHERE id_board = {int:b}', array('d' => self::plain($club['description'], 250), 'b' => (int) $id_board));
+				self::forget($id_club);
+			}
+
+			// Adds the group if missing, makes a board if none was reused,
+			// then applies access, permissions and moderators.
+			self::activate($id_club);
+		}
+
+		return count($missing);
+	}
+
+	protected static function activeClubs()
+	{
+		global $smcFunc;
+
+		$ids = array();
+		$request = $smcFunc['db_query']('', 'SELECT id_club FROM {db_prefix}clubs WHERE status = {string:active}', array('active' => 'active'));
+		while ($row = $smcFunc['db_fetch_row']($request))
+			$ids[] = (int) $row[0];
+		$smcFunc['db_free_result']($request);
+
+		return $ids;
+	}
+
+	/* ------------------------------------------------------------------
 	 * Hooks
 	 * ---------------------------------------------------------------- */
 
@@ -1238,7 +1488,11 @@ class Clubs
 	 */
 	public static function loadTheme()
 	{
-		global $board, $context, $scripturl;
+		global $board, $context, $scripturl, $user_info;
+
+		// Finish an upgrade the package manager couldn't run (see runUpgrades()).
+		if (!empty($user_info['is_admin']) && self::setting('upgraded', '') !== self::VERSION)
+			self::runUpgrades();
 
 		if (!self::enabled())
 			return;

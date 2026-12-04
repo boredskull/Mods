@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.3
+ * @version 1.1.5
  */
 
 if (!defined('SMF'))
@@ -69,6 +69,11 @@ class Clubs_Pages
 	protected static function requireClub()
 	{
 		$club = Clubs::load(isset($_REQUEST['club']) ? (int) $_REQUEST['club'] : 0);
+
+		// A guest following a link to a members-only club: ask them to log in.
+		if ($club && Clubs::isGuest() && !Clubs::guestsAllowed($club) && $club['status'] === 'active' && $club['type'] !== 'private')
+			is_not_guest();
+
 		if (!$club || !Clubs::canSee($club))
 			fatal_lang_error('clubs_error_not_found', false);
 
@@ -170,6 +175,10 @@ class Clubs_Pages
 			$where[] = '(c.status = {string:active} OR c.id_owner = {int:me})';
 			$where[] = '(c.type != {string:private} OR cm.role IN ({array_string:in}))';
 		}
+		// Members-only clubs aren't listed for guests.
+		if (!$admin && $user_info['is_guest'])
+			$where[] = 'c.guests = {int:guests_ok}';
+		$params['guests_ok'] = 1;
 		if ($mine)
 			$where[] = 'cm.role IN ({array_string:joined})';
 		if ($search !== '')
@@ -310,6 +319,7 @@ class Clubs_Pages
 			'color' => $color,
 			'icon' => $icon,
 			'member_events' => !empty($_POST['member_events']),
+			'guests' => !empty($_POST['guests']),
 		);
 	}
 
@@ -340,7 +350,7 @@ class Clubs_Pages
 			fatal_lang_error('clubs_error_cannot_create', false);
 
 		$context['clubs_errors'] = array();
-		$context['clubs_form'] = array('name' => '', 'description' => '', 'type' => Clubs::allowedTypes()[0], 'color' => '#557ea0', 'icon' => '', 'member_events' => false);
+		$context['clubs_form'] = array('name' => '', 'description' => '', 'type' => Clubs::allowedTypes()[0], 'color' => '#557ea0', 'icon' => '', 'member_events' => false, 'guests' => true);
 
 		if (isset($_POST['save']))
 		{
@@ -489,6 +499,8 @@ class Clubs_Pages
 			array('boards' => $boards, 'yes' => 1)
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
+		{
+			censorText($row['subject']);
 			$context['club_topics'][] = array(
 				'url' => $scripturl . '?topic=' . $row['id_topic'] . '.new#new',
 				'subject' => $row['subject'],
@@ -497,6 +509,7 @@ class Clubs_Pages
 				'time' => timeformat($row['poster_time']),
 				'board' => $row['board_name'],
 			);
+		}
 		$smcFunc['db_free_result']($request);
 
 		if (Clubs::calendarEnabled())
@@ -584,6 +597,7 @@ class Clubs_Pages
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
 		{
+			censorText($row['subject']);
 			$base = $scripturl . '?action=dlattach;topic=' . $row['id_topic'] . '.0;attach=';
 			$context['club_media'][] = array(
 				'thumb' => $base . ((int) $row['id_thumb'] > 0 ? $row['id_thumb'] : $row['id_attach']) . ';image',
@@ -626,6 +640,8 @@ class Clubs_Pages
 			array('boards' => $boards, 'since' => $since, 'empty' => '')
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
+		{
+			censorText($row['title']);
 			$events[(int) $row['id_event']] = array(
 				'id' => (int) $row['id_event'],
 				'title' => $row['title'],
@@ -638,6 +654,7 @@ class Clubs_Pages
 				'counts' => array('going' => 0, 'maybe' => 0, 'no' => 0),
 				'mine' => '',
 			);
+		}
 		$smcFunc['db_free_result']($request);
 
 		if (!empty($events))
@@ -992,9 +1009,12 @@ class Clubs_Pages
 		$errors = array();
 		$data = self::readForm($errors, $club);
 
-		// Only the owner (or an admin) can change the type.
+		// Only the owner (or an admin) can change the type and who can see the club.
 		if (!Clubs::isOwner($club))
+		{
 			$data['type'] = $club['type'];
+			$data['guests'] = Clubs::guestsAllowed($club);
+		}
 
 		if (!empty($errors))
 		{
@@ -1006,11 +1026,12 @@ class Clubs_Pages
 		$smcFunc['db_query']('', '
 			UPDATE {db_prefix}clubs
 			SET name = {string:name}, description = {string:description}, type = {string:type}, color = {string:color},
-				icon = {string:icon}, member_events = {int:member_events}
+				icon = {string:icon}, member_events = {int:member_events}, guests = {int:guests}
 			WHERE id_club = {int:id}',
 			array(
 				'name' => $data['name'], 'description' => $data['description'], 'type' => $data['type'], 'color' => $data['color'],
-				'icon' => $data['icon'], 'member_events' => $data['member_events'] ? 1 : 0, 'id' => $club['id_club'],
+				'icon' => $data['icon'], 'member_events' => $data['member_events'] ? 1 : 0, 'guests' => $data['guests'] ? 1 : 0,
+				'id' => $club['id_club'],
 			)
 		);
 
@@ -1025,12 +1046,12 @@ class Clubs_Pages
 		self::finishIcon($data, $club['icon'], true);
 
 		Clubs::forget($club['id_club']);
-		if ($data['type'] !== $club['type'] || $data['name'] !== $club['name'])
+		if ($data['type'] !== $club['type'] || $data['name'] !== $club['name'] || $data['guests'] !== Clubs::guestsAllowed($club))
 			Clubs::syncAccess($club['id_club']);
 
 		// The profile name follows the club name.
 		if ($data['name'] !== $club['name'] && $club['id_profile'] > 0)
-			$smcFunc['db_query']('', 'UPDATE {db_prefix}permission_profiles SET profile_name = {string:n} WHERE id_profile = {int:p}', array('n' => mb_substr('Club: ' . un_htmlspecialchars($data['name']), 0, 255), 'p' => $club['id_profile']));
+			$smcFunc['db_query']('', 'UPDATE {db_prefix}permission_profiles SET profile_name = {string:n} WHERE id_profile = {int:p}', array('n' => mb_substr('Club: ' . $data['name'], 0, 255), 'p' => $club['id_profile']));
 
 		// The group name follows the club name.
 		if ($data['name'] !== $club['name'] && $club['id_group'] > 0)
@@ -1038,7 +1059,7 @@ class Clubs_Pages
 			loadLanguage('Clubs');
 			$smcFunc['db_query']('', 'UPDATE {db_prefix}membergroups SET group_name = {string:n} WHERE id_group = {int:g}', array('n' => mb_substr(sprintf($txt['clubs_group_name'], $data['name']), 0, 80), 'g' => $club['id_group']));
 			if ($club['id_ban_group'] > 0)
-				$smcFunc['db_query']('', 'UPDATE {db_prefix}membergroups SET group_name = {string:n} WHERE id_group = {int:g}', array('n' => mb_substr(sprintf($txt['clubs_ban_group_name'], un_htmlspecialchars($data['name'])), 0, 80), 'g' => $club['id_ban_group']));
+				$smcFunc['db_query']('', 'UPDATE {db_prefix}membergroups SET group_name = {string:n} WHERE id_group = {int:g}', array('n' => mb_substr(sprintf($txt['clubs_ban_group_name'], $data['name']), 0, 80), 'g' => $club['id_ban_group']));
 		}
 
 		self::notice($txt['clubs_saved']);
@@ -1062,8 +1083,8 @@ class Clubs_Pages
 		if ($name === '')
 			self::back($club, 'manage');
 
+		// createBoard() applies the club's access, bans and moderators to the new board.
 		Clubs::createBoard($club, $smcFunc['htmlspecialchars']($name, ENT_QUOTES), $smcFunc['htmlspecialchars']($desc, ENT_QUOTES), $club['id_board']);
-		Clubs::syncAccess($club['id_club']);
 
 		self::notice($txt['clubs_board_added']);
 		self::back($club, 'manage');
