@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SkullClassifieds</id>
+	<name>Skull Classifieds</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="SkullClassifieds.php" destination="$sourcedir" />
+		<require-file name="SkullClassifieds-Subs.php" destination="$sourcedir" />
+		<require-file name="SkullClassifieds-Stripe.php" destination="$sourcedir" />
+		<require-file name="SkullClassifieds-Admin.php" destination="$sourcedir" />
+		<require-file name="SkullClassifieds.template.php" destination="$themedir" />
+		<require-file name="SkullClassifieds.css" destination="$themedir/css" />
+		<require-file name="SkullClassifieds.english.php" destination="$languagedir" />
+		<require-file name="skc_stripe_webhook.php" destination="$boarddir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="skc_actions" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_menu_buttons" function="skc_buttons" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_load_permissions" function="skc_permissions" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="skc_illegal_guest_permissions" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_admin_areas" function="skc_admin_areas" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_alert_types" function="skc_alert_types" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_fetch_alerts" function="skc_fetch_alerts" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_whos_online" function="skc_whos_online" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_credits" function="skc_credits" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_autotask_include" function="$sourcedir/SkullClassifieds-Subs.php" />
+		<redirect url="?action=admin;area=classifieds" timeout="3000">installed.txt</redirect>
+	</install>
+
+	<uninstall for="2.1 - 2.1.99">
+		<code>uninstall-task.php</code>
+		<hook hook="integrate_actions" function="skc_actions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="skc_buttons" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="skc_permissions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="skc_illegal_guest_permissions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="skc_admin_areas" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_alert_types" function="skc_alert_types" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="skc_fetch_alerts" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="skc_whos_online" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_credits" function="skc_credits" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_autotask_include" function="$sourcedir/SkullClassifieds-Subs.php" reverse="true" />
+		<database>cleanup.php</database>
+		<remove-file name="$sourcedir/SkullClassifieds.php" />
+		<remove-file name="$sourcedir/SkullClassifieds-Subs.php" />
+		<remove-file name="$sourcedir/SkullClassifieds-Stripe.php" />
+		<remove-file name="$sourcedir/SkullClassifieds-Admin.php" />
+		<remove-file name="$themedir/SkullClassifieds.template.php" />
+		<remove-file name="$themedir/css/SkullClassifieds.css" />
+		<remove-file name="$languagedir/SkullClassifieds.english.php" />
+		<remove-file name="$boarddir/skc_stripe_webhook.php" />
+	</uninstall>
+</package-info>
