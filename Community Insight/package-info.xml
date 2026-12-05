@@ -3,9 +3,9 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:CommunityInsights</id>
 	<name>Community Insights</name>
-	<version>1.1.2</version>
+	<version>1.1.3</version>
 	<type>modification</type>
-	<upgrade from="1.0.*, 1.1.0, 1.1.1" for="2.1.*">
+	<upgrade from="1.0.*, 1.1.0, 1.1.1, 1.1.2" for="2.1.*">
 		<readme type="file" parsebbc="false">readme.txt</readme>
 		<license type="file" parsebbc="false">license.txt</license>
 		<database>install.php</database>

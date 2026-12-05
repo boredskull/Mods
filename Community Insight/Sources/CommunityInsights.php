@@ -7,14 +7,14 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.2
+ * @version 1.1.3
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 class CommunityInsights
 {
-	const VERSION = '1.1.2';
+	const VERSION = '1.1.3';
 
 	public static function enabled()
 	{
@@ -505,7 +505,14 @@ function CommunityInsightsMain()
 
 	if (!CommunityInsights::enabled())
 		fatal_lang_error('ci_disabled', false);
-	if (empty($user_info['id']) || !CommunityInsights::can('ci_view'))
+	// Guests (including search engine crawlers) can never hold ci_view, so send
+	// them to the login prompt and keep the page out of search indexes.
+	if (!empty($user_info['is_guest']))
+	{
+		$context['robot_no_index'] = true;
+		is_not_guest($txt['cannot_ci_view']);
+	}
+	if (!CommunityInsights::can('ci_view'))
 		isAllowedTo('ci_view');
 
     require_once(dirname(__FILE__) . '/CommunityInsights-Advanced.php');

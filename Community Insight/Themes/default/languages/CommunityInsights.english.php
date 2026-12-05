@@ -4,7 +4,7 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.2
+ * @version 1.1.3
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -91,6 +91,12 @@ $txt['ci_whoall'] = 'Viewing <a href="' . (isset($GLOBALS['scripturl']) ? $GLOBA
 $txt['ci_cache_minutes'] = 'Cache report results for (minutes, 0 = off)';
 $txt['permissiongroup_community_insights'] = 'Community Insights';
 $txt['permissiongroup_simple_community_insights'] = 'Community Insights';
+$txt['cannot_ci_view'] = 'You are not allowed to view the Community Insights dashboard.';
+$txt['cannot_ci_core'] = 'You are not allowed to view community and board analytics.';
+$txt['cannot_ci_members'] = 'You are not allowed to view member engagement and retention reports.';
+$txt['cannot_ci_moderation'] = 'You are not allowed to view moderation workload reports.';
+$txt['cannot_ci_integrations'] = 'You are not allowed to view compatible modification analytics.';
+$txt['cannot_ci_export'] = 'You are not allowed to export Community Insights reports.';
 $txt['permissionname_ci_view'] = 'View Community Insights dashboard';
 $txt['permissionname_ci_core'] = 'View community and board analytics';
 $txt['permissionname_ci_members'] = 'View member engagement and retention';

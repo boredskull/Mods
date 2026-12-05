@@ -1,6 +1,6 @@
 <?php
 /**
- * Community Insights v1.1.2 - data-preserving database installer.
+ * Community Insights v1.1.3 - data-preserving database installer.
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC

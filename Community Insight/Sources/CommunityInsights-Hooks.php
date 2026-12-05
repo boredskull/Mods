@@ -6,7 +6,7 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.2
+ * @version 1.1.3
  */
 if (!defined('SMF'))
 	die('No direct access...');

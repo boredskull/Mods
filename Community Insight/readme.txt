@@ -1,4 +1,4 @@
-Community Insights 1.1.2 by BoredSkull
+Community Insights 1.1.3 by BoredSkull
 SMF 2.1.x | ISC licence | https://boredskull.net
 
 FEATURES
@@ -160,6 +160,13 @@ on a large forum. This package is not claimed to have been live-tested.
 
 CHANGELOG
 =========
+1.1.3:
+- Fixed "Undefined array key cannot_ci_view" errors in the error log when
+  guests or search engine crawlers opened the Community Insights page.
+  Guests now get the normal login prompt, and the page is marked noindex.
+- Added the missing permission-denied messages for every Community Insights
+  permission.
+- Added an upgrade path from 1.1.2.
 1.1.2:
 - Fixed the daily scheduled task registration for SMF 2.1. Upgrading repairs
   the existing task in place and preserves its schedule and enabled state.

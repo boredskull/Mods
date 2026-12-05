@@ -1,5 +1,5 @@
 <?php
-/** SMF scheduled task entrypoint for Community Insights 1.1.2. */
+/** SMF scheduled task entrypoint for Community Insights 1.1.3. */
 if (!defined('SMF'))
     die('No direct access...');
 require_once(dirname(__FILE__) . '/CommunityInsights.php');
