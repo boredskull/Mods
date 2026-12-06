@@ -50,3 +50,4 @@ For a local build from this repository, ZIP the contents of the individual mod f
 | [Topic Timers](Topic%20Timers/) | [README](Topic%20Timers/README.md) |
 | [Trust Levels](Trust%20Levels/) | [README](Trust%20Levels/readme.txt) |
 | [YouTube Video Card](YT%20Video%20Card/) | [README](YT%20Video%20Card/readme.txt) |
+| [Yuletide](Yuletide/) | [README](Yuletide/readme.txt) |

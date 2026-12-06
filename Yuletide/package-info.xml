@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:Yuletide</id>
+	<name>Yuletide</name>
+	<version>1.0.1</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme parsebbc="true" type="file">readme.txt</readme>
+		<license type="file">license.txt</license>
+
+		<require-file name="Sources/Yuletide.php" destination="$sourcedir" />
+		<require-file name="Sources/Yuletide-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Yuletide.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/yuletide.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/yuletide.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/Yuletide.english.php" destination="$languagedir" />
+
+		<database>install.php</database>
+
+		<hook hook="integrate_pre_include" function="$sourcedir/Yuletide.php" />
+		<hook hook="integrate_load_theme" function="yuletide_load_theme" />
+		<hook hook="integrate_actions" function="yuletide_actions" />
+		<hook hook="integrate_menu_buttons" function="yuletide_menu_buttons" />
+		<hook hook="integrate_admin_areas" function="yuletide_admin_areas" />
+		<hook hook="integrate_credits" function="yuletide_credits" />
+		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" />
+		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" />
+
+		<redirect url="?action=admin;area=yuletide;sa=settings" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0" for="2.1.*">
+		<require-file name="Sources/Yuletide.php" destination="$sourcedir" />
+		<require-file name="Sources/Yuletide-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Yuletide.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/yuletide.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/yuletide.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/Yuletide.english.php" destination="$languagedir" />
+
+		<database>install.php</database>
+
+		<hook hook="integrate_pre_include" function="$sourcedir/Yuletide.php" />
+		<hook hook="integrate_load_theme" function="yuletide_load_theme" />
+		<hook hook="integrate_actions" function="yuletide_actions" />
+		<hook hook="integrate_menu_buttons" function="yuletide_menu_buttons" />
+		<hook hook="integrate_admin_areas" function="yuletide_admin_areas" />
+		<hook hook="integrate_credits" function="yuletide_credits" />
+		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" />
+		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" />
+
+		<redirect url="?action=admin;area=yuletide;sa=settings" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_pre_include" function="$sourcedir/Yuletide.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="yuletide_load_theme" reverse="true" />
+		<hook hook="integrate_actions" function="yuletide_actions" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="yuletide_menu_buttons" reverse="true" />
+		<hook hook="integrate_admin_areas" function="yuletide_admin_areas" reverse="true" />
+		<hook hook="integrate_credits" function="yuletide_credits" reverse="true" />
+		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" reverse="true" />
+		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" reverse="true" />
+
+		<database>uninstall.php</database>
+
+		<remove-file name="$sourcedir/Yuletide.php" />
+		<remove-file name="$sourcedir/Yuletide-Admin.php" />
+		<remove-file name="$themedir/Yuletide.template.php" />
+		<remove-file name="$themedir/css/yuletide.css" />
+		<remove-file name="$themedir/scripts/yuletide.js" />
+		<remove-file name="$languagedir/Yuletide.english.php" />
+	</uninstall>
+</package-info>
