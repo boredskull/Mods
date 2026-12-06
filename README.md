@@ -39,6 +39,7 @@ For a local build from this repository, ZIP the contents of the individual mod f
 | [Rich Link Previews](Rich%20Link/) | [README](Rich%20Link/readme.txt) |
 | [Scheduled Topics](Scheduled%20Topics/) | [README](Scheduled%20Topics/README.md) |
 | [Skull Classifieds](Skull%20Classifieds/) | [README](Skull%20Classifieds/README.md) |
+| [Skull Gallery](Skull%20Gallery/) | [README](Skull%20Gallery/readme.txt) |
 | [Skull Portal](Skull%20Portal/) | [README](Skull%20Portal/README.md) |
 | [Slow Mode](Slow%20Mode/) | [README](Slow%20Mode/README.md) |
 | [Social Media Links](Social%20Media%20Links/) | [README](Social%20Media%20Links/readme.txt) |
