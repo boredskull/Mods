@@ -32,6 +32,7 @@ For a local build from this repository, ZIP the contents of the individual mod f
 | [Member Spotlight](Member%20Spotlight/) | [README](Member%20Spotlight/README.md) |
 | [Mentions Expanded](Mentions%20Expanded/) | [README](Mentions%20Expanded/readme.txt) |
 | [New Member Onboarding](New%20Member%20Onboarding/) | [README](New%20Member%20Onboarding/README.md) |
+| [Newsletter Studio](Newsletter%20Studio/) | [README](Newsletter%20Studio/readme.txt) |
 | [Package Manager Enhancements](Package%20Manager/) | [README](Package%20Manager/README.md) |
 | [Profile Wall](Profile%20Wall/) | [README](Profile%20Wall/readme.txt) |
 | [Questions & Answers](Question%20Answer/) | [README](Question%20Answer/readme.txt) |

@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:NewsletterStudio</id>
+	<name>Newsletter Studio</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme type="file" parsebbc="false">readme.txt</readme>
+		<license type="file">license.txt</license>
+		<require-file name="Sources/Newsletter.php" destination="$sourcedir" />
+		<require-file name="Sources/Newsletter-Sender.php" destination="$sourcedir" />
+		<require-file name="Sources/Newsletter-Public.php" destination="$sourcedir" />
+		<require-file name="Sources/Newsletter-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Newsletter-Integrations.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Newsletter.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/newsletter.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/newsletter.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/Newsletter.english.php" destination="$languagedir" />
+		<require-file name="nl.php" destination="$boarddir" />
+		<database>install.php</database>
+
+		<hook hook="integrate_pre_include" function="$sourcedir/Newsletter.php" />
+		<hook hook="integrate_actions" function="Newsletter::hookActions" />
+		<hook hook="integrate_admin_areas" function="Newsletter::hookAdminAreas" />
+		<hook hook="integrate_admin_search" function="Newsletter::hookAdminSearch" />
+		<hook hook="integrate_load_permissions" function="Newsletter::hookPermissions" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="Newsletter::hookIllegalGuestPermissions" />
+		<hook hook="integrate_profile_areas" function="Newsletter::hookProfileAreas" />
+		<hook hook="integrate_menu_buttons" function="Newsletter::hookMenuButtons" />
+		<hook hook="integrate_credits" function="Newsletter::hookCredits" />
+		<hook hook="integrate_outgoing_email" function="Newsletter::hookOutgoingEmail" />
+		<hook hook="integrate_change_member_data" function="Newsletter::hookChangeMemberData" />
+		<hook hook="integrate_delete_members" function="Newsletter::hookDeleteMembers" />
+		<hook hook="integrate_register_after" function="Newsletter::hookRegisterAfter" />
+		<hook hook="integrate_load_theme" function="Newsletter::hookLoadTheme" />
+		<hook hook="integrate_community_digest_sections" function="NewsletterIntegrations::hookDigestSections" file="$sourcedir/Newsletter-Integrations.php" />
+
+		<redirect url="?action=admin;area=newsletterstudio" timeout="3000">Newsletter Studio is installed. Taking you to its dashboard…</redirect>
+	</install>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_pre_include" function="$sourcedir/Newsletter.php" reverse="true" />
+		<hook hook="integrate_actions" function="Newsletter::hookActions" reverse="true" />
+		<hook hook="integrate_admin_areas" function="Newsletter::hookAdminAreas" reverse="true" />
+		<hook hook="integrate_admin_search" function="Newsletter::hookAdminSearch" reverse="true" />
+		<hook hook="integrate_load_permissions" function="Newsletter::hookPermissions" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="Newsletter::hookIllegalGuestPermissions" reverse="true" />
+		<hook hook="integrate_profile_areas" function="Newsletter::hookProfileAreas" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="Newsletter::hookMenuButtons" reverse="true" />
+		<hook hook="integrate_credits" function="Newsletter::hookCredits" reverse="true" />
+		<hook hook="integrate_outgoing_email" function="Newsletter::hookOutgoingEmail" reverse="true" />
+		<hook hook="integrate_change_member_data" function="Newsletter::hookChangeMemberData" reverse="true" />
+		<hook hook="integrate_delete_members" function="Newsletter::hookDeleteMembers" reverse="true" />
+		<hook hook="integrate_register_after" function="Newsletter::hookRegisterAfter" reverse="true" />
+		<hook hook="integrate_load_theme" function="Newsletter::hookLoadTheme" reverse="true" />
+		<hook hook="integrate_community_digest_sections" function="NewsletterIntegrations::hookDigestSections" file="$sourcedir/Newsletter-Integrations.php" reverse="true" />
+
+		<code>uninstall-task.php</code>
+		<database>uninstall-db.php</database>
+
+		<remove-file name="$sourcedir/Newsletter.php" />
+		<remove-file name="$sourcedir/Newsletter-Sender.php" />
+		<remove-file name="$sourcedir/Newsletter-Public.php" />
+		<remove-file name="$sourcedir/Newsletter-Admin.php" />
+		<remove-file name="$sourcedir/Newsletter-Integrations.php" />
+		<remove-file name="$themedir/Newsletter.template.php" />
+		<remove-file name="$themedir/css/newsletter.css" />
+		<remove-file name="$themedir/scripts/newsletter.js" />
+		<remove-file name="$languagedir/Newsletter.english.php" />
+		<remove-file name="$boarddir/nl.php" />
+	</uninstall>
+</package-info>
