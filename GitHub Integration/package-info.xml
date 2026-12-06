@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+ <id>boredskull:github-integration</id>
+ <name>GitHub Integration</name>
+ <version>1.1.1</version>
+ <type>modification</type>
+ <install for="2.1 - 2.1.99">
+  <readme type="file" parsebbc="true">readme.txt</readme>
+  <license type="file" parsebbc="false">LICENSE.txt</license>
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <hook hook="integrate_modify_modifications" function="bsgi_modifications" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_actions" function="bsgi_actions" file="$sourcedir/GitHubIntegration.php" />
+  <database>install.php</database>
+  <hook hook="integrate_admin_areas" function="bsgi_admin_areas" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_credits" function="bsgi_credits" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_messageindex_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_display_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </install>
+ <upgrade from="1.0.1" for="2.1 - 2.1.99">
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <database>install.php</database>
+  <hook hook="integrate_admin_areas" function="bsgi_admin_areas" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_credits" function="bsgi_credits" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_messageindex_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_display_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <upgrade from="1.0.2" for="2.1 - 2.1.99">
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <hook hook="integrate_messageindex_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_display_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <database>install.php</database>
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <upgrade from="1.0.3" for="2.1 - 2.1.99">
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <hook hook="integrate_messageindex_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <hook hook="integrate_display_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" />
+  <database>install.php</database>
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <upgrade from="1.0.4" for="2.1 - 2.1.99">
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <database>install.php</database>
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <upgrade from="1.0.5" for="2.1 - 2.1.99">
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <hook hook="integrate_menu_buttons" function="bsgi_menu_buttons" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <database>install.php</database>
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <upgrade from="1.1.0" for="2.1 - 2.1.99">
+  <require-file name="GitHubBoardFeed.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.php" destination="$sourcedir" />
+  <require-file name="GitHubIntegration.english.php" destination="$languagedir" />
+  <require-file name="GitHubIntegration.template.php" destination="$themedir" />
+  <database>install.php</database>
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsgi" timeout="2000" />
+ </upgrade>
+ <uninstall for="2.1 - 2.1.99">
+  <hook hook="integrate_modify_modifications" function="bsgi_modifications" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_actions" function="bsgi_actions" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_admin_areas" function="bsgi_admin_areas" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_credits" function="bsgi_credits" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_messageindex_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_display_buttons" function="bsgi_repository_panel" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <hook hook="integrate_manage_scheduled_tasks" function="bsgi_scheduled_tasks_lang" file="$sourcedir/GitHubIntegration.php" reverse="true" />
+  <code type="file">uninstall-task.php</code>
+  <database>uninstall-data.php</database>
+  <remove-file name="$sourcedir/GitHubBoardFeed.php" />
+  <remove-file name="$sourcedir/GitHubIntegration.php" />
+  <remove-file name="$languagedir/GitHubIntegration.english.php" />
+  <remove-file name="$themedir/GitHubIntegration.template.php" />
+ </uninstall>
+</package-info>
