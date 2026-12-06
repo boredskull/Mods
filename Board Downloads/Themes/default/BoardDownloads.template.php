@@ -12,6 +12,11 @@ function bd_file_url($id)
     global $scripturl;
     return $scripturl . '?action=dlattach;attach=' . (int) $id;
 }
+/** timeformat() can return HTML such as <strong>Today</strong>; output it as plain text. */
+function bd_time($timestamp)
+{
+    return bd_esc(trim(html_entity_decode(strip_tags(timeformat((int) $timestamp)), ENT_QUOTES, 'UTF-8')));
+}
 function bd_size($bytes)
 {
     $bytes = max(0, (int) $bytes);
@@ -79,7 +84,7 @@ function template_bd_browse()
             echo '<a href="', bd_esc($url), '" class="bd-cover"><img loading="lazy" src="', bd_esc($previewUrl), '" alt="', bd_esc($txt['bd_screenshot_alt'] . ': ' . $topic['subject']), '"></a>';
         }
         echo '<div class="bd-meta">', bd_esc($topic['board_name']), ' · ',
-            bd_esc(timeformat($topic['updated_time'])), '</div>',
+            bd_time($topic['updated_time']), '</div>',
             '<h3><a href="', bd_esc($url), '">', bd_esc($topic['subject']), '</a></h3>',
             '<div class="bd-summary">';
         bd_labels($topic);
@@ -116,37 +121,22 @@ function template_bd_topic()
     $topic = $context['bd_topic'];
     $id = (int) $topic['id_topic'];
     bd_menu();
+    // 1.3.2: title, meta and the download panel come first; screenshots follow,
+    // then the full description, so visitors no longer scroll to the bottom.
     echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($topic['subject']), '</h3></div>',
-        '<article class="windowbg bd-detail"><div class="bd-meta">', bd_esc($topic['board_name']), ' · ',
-        bd_esc($topic['poster_name']), ' · ', bd_esc(timeformat($topic['poster_time'])),
-        ' · ', bd_esc($txt['bd_updated']), ' ', bd_esc(timeformat($topic['updated_time'])), '</div>',
-        '<div class="bd-content">', $topic['body_html'], '</div>',
-        '<p><a class="button" href="', bd_esc($scripturl . '?topic=' . $id . '.0'), '">', bd_esc($txt['bd_discussion']), '</a>';
-    if (!empty($context['bd_admin']))
-        echo ' <a class="button" href="', bd_esc($scripturl . '?action=boarddownloads;sa=manage;id=' . $id), '">', bd_esc($txt['bd_manage_files']), '</a>';
-    echo '</p></article>';
+        '<div class="windowbg bd-detail bd-topbar"><div class="bd-meta">', bd_esc($topic['board_name']), ' · ',
+        bd_esc($topic['poster_name']), ' · ', bd_time($topic['poster_time']),
+        ' · ', bd_esc($txt['bd_updated']), ' ', bd_time($topic['updated_time']), '</div>';
     bd_labels($topic);
-    if (!empty($topic['related']))
-    {
-        echo '<section class="windowbg bd-related"><h3>', bd_esc($txt['bd_related']), '</h3><ul>';
-        foreach ($topic['related'] as $related)
-            if (is_array($related) && isset($related['text'], $related['url'])
-                && is_string($related['text']) && is_string($related['url'])
-                && strpos($related['url'], $scripturl) === 0)
-                echo '<li><a href="', bd_esc($related['url']), '">', bd_esc($related['text']), '</a></li>';
-        echo '</ul></section>';
-    }
-    if (!empty($topic['screenshots']))
-    {
-        echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($txt['bd_screenshots']), '</h3></div><div class="bd-screenshots">';
-        foreach ($topic['screenshots'] as $file)
-        {
-            $url = bd_file_url($file['id_attach']) . ';image';
-            echo '<a href="', bd_esc($url), '"><img loading="lazy" src="', bd_esc($url), '" alt="',
-                bd_esc($txt['bd_screenshot_alt'] . ': ' . $file['filename']), '"></a>';
-        }
-        echo '</div>';
-    }
+    echo '<div class="bd-topbar-actions">';
+    if (!empty($topic['primary']))
+        echo '<a class="button bd-primary" href="', bd_esc(bd_file_url($topic['primary']['id_attach'])), '">',
+            bd_esc($txt['bd_download']), ' · ', bd_esc(bd_size($topic['primary']['size'])), '</a>';
+    echo '<a class="button" href="', bd_esc($scripturl . '?topic=' . $id . '.0'), '">', bd_esc($txt['bd_discussion']), '</a>';
+    if (!empty($context['bd_admin']))
+        echo '<a class="button" href="', bd_esc($scripturl . '?action=boarddownloads;sa=manage;id=' . $id), '">', bd_esc($txt['bd_manage_files']), '</a>';
+    echo '</div></div>';
+
     echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($txt['bd_available_files']), '</h3></div>';
     if (empty($topic['files']))
         echo '<div class="windowbg bd-notice">', bd_esc($txt['bd_file_unavailable']), '</div>';
@@ -159,6 +149,31 @@ function template_bd_topic()
                 '<a class="button', $topic['primary'] && (int) $topic['primary']['id_attach'] === (int) $file['id_attach'] ? ' bd-primary' : '',
                 '" href="', bd_esc(bd_file_url($file['id_attach'])), '">', bd_esc($txt['bd_download']), '</a></div>';
         echo '</div>';
+    }
+
+    if (!empty($topic['screenshots']))
+    {
+        echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($txt['bd_screenshots']), '</h3></div><div class="bd-screenshots">';
+        foreach ($topic['screenshots'] as $file)
+        {
+            $url = bd_file_url($file['id_attach']) . ';image';
+            echo '<a href="', bd_esc($url), '"><img loading="lazy" src="', bd_esc($url), '" alt="',
+                bd_esc($txt['bd_screenshot_alt'] . ': ' . $file['filename']), '"></a>';
+        }
+        echo '</div>';
+    }
+
+    echo '<article class="windowbg bd-detail"><div class="bd-content">', $topic['body_html'], '</div></article>';
+
+    if (!empty($topic['related']))
+    {
+        echo '<section class="windowbg bd-related"><h3>', bd_esc($txt['bd_related']), '</h3><ul>';
+        foreach ($topic['related'] as $related)
+            if (is_array($related) && isset($related['text'], $related['url'])
+                && is_string($related['text']) && is_string($related['url'])
+                && strpos($related['url'], $scripturl) === 0)
+                echo '<li><a href="', bd_esc($related['url']), '">', bd_esc($related['text']), '</a></li>';
+        echo '</ul></section>';
     }
 }
 function template_bd_manage()
