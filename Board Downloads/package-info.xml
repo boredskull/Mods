@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info">
  <id>BoredSkull:BoardDownloads</id>
  <name>Board Downloads</name>
- <version>1.3.1</version>
+ <version>1.3.2</version>
  <type>modification</type>
  <install for="2.1.0 - 2.1.99">
   <require-file name="Sources/BoardDownloadsTraditional.php" destination="$sourcedir" />
@@ -28,7 +28,7 @@
   <hook hook="integrate_load_illegal_guest_permissions" function="BoredBoardDownloads::hooksIllegalGuestPermissions" file="$sourcedir/BoardDownloads.php" />
   <hook hook="integrate_credits" function="BoredBoardDownloads::hooksCredits" file="$sourcedir/BoardDownloads.php" />
  </install>
- <upgrade from="1.1.0 - 1.3.0" for="2.1.0 - 2.1.99">
+ <upgrade from="1.1.0 - 1.3.1" for="2.1.0 - 2.1.99">
   <require-file name="Sources/BoardDownloadsTraditional.php" destination="$sourcedir" />
   <require-file name="Themes/default/BoardDownloadsTraditional.template.php" destination="$themedir" />
   <require-file name="Sources/BoardDownloads.php" destination="$sourcedir" />

@@ -1,5 +1,5 @@
 <?php
-/** Board Downloads 1.3.1: non-destructive schema installation. */
+/** Board Downloads 1.3.2: non-destructive schema installation. */
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
     require_once(dirname(__FILE__) . '/SSI.php');
 elseif (!defined('SMF'))

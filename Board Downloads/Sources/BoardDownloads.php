@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.3.1 for SMF 2.1.x.
+ * Board Downloads 1.3.2 for SMF 2.1.x.
  * Turns ordinary topics and their existing approved attachments into a download catalogue.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -9,7 +9,7 @@ if (!defined('SMF'))
 
 class BoredBoardDownloads
 {
-    const VERSION = '1.3.1';
+    const VERSION = '1.3.2';
 
     public static function e($value)
     {

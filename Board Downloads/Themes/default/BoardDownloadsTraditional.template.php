@@ -46,19 +46,22 @@ function template_bdt_browse() {
 function template_bdt_detail() {
     global $context,$txt,$scripturl;
     $r=$context['bdt_entry'];$id=(int)$r['id_entry'];bdt_menu();bdt_heading($r['title']);
-    echo '<article class="windowbg bd-detail"><div class="bd-meta">',bdt_e($r['category_name']),' · ',bdt_e($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$context['bdt_rating']['average'],1),' / 5 (',(int)$context['bdt_rating']['total'],')</div><div class="bdt-prose">',nl2br(bdt_e($r['description'])),'</div><p>',bdt_e($r['tags']),'</p>';
+    echo '<article class="windowbg bd-detail"><div class="bd-meta">',bdt_e($r['category_name']),' · ',bdt_e($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$context['bdt_rating']['average'],1),' / 5 (',(int)$context['bdt_rating']['total'],')</div>';
+    // 1.3.2: latest approved release is downloadable from the top of the page.
+    if (!empty($context['bdt_releases'])) { $latest=reset($context['bdt_releases']); echo '<div class="bd-topbar-actions"><a class="button bd-primary" href="',bdt_url('file',$id),';file=',(int)$latest['id_release'],'">',bdt_e($txt['bd_download']),' ',bdt_e($latest['version']),' · ',bdt_e(bd_size($latest['bytes'])),'</a><a class="button" href="#bdt-history">',bdt_e($txt['bdt_history']),'</a></div>'; }
+    echo '<div class="bdt-prose">',nl2br(bdt_e($r['description'])),'</div><p>',bdt_e($r['tags']),'</p>';
     if (BoredBDTraditional::canEdit($r)) echo '<a class="button" href="',bdt_url('edit',$id),'">',bdt_e($txt['bdt_edit']),'</a> <a class="button" href="',bdt_url('release',$id),'">',bdt_e($txt['bdt_release']),'</a>';
     if ($context['bdt_github']) { echo '<section><h3>',bdt_e($txt['bdt_github']),'</h3><p><a href="',bdt_e('https://github.com/'.$r['github_repo'].'/releases'),'" rel="noopener noreferrer">',bdt_e($r['github_repo']),'</a> ',bdt_e($r['github_tag']),'</p><div class="bdt-prose">',nl2br(bdt_e($r['github_notes'])),'</div></section>'; }
     if (BoredBDTraditional::member()) {
         echo '<div class="bdt-actions"><form method="post" action="',bdt_url('favorite',$id),'">';bdt_token(); if ($context['bdt_favorite']) echo '<input type="hidden" name="remove" value="1">';echo '<button type="submit" class="button">',bdt_e($txt[$context['bdt_favorite']?'bdt_unfavorite':'bdt_favorite']),'</button></form>';
         if ((int)$r['id_member']!==BoredBDTraditional::member()) { echo '<form method="post" action="',bdt_url('rate',$id),'">';bdt_token();echo '<label>',bdt_e($txt['bdt_rating']),' <select name="rating">';for($i=1;$i<=5;$i++)echo '<option value="',$i,'"',((int)($context['bdt_my_rating']['rating'] ?? 0)===$i?' selected':''),'>',$i,'</option>';echo '</select></label> <button class="button" type="submit">',bdt_e($txt['bd_save']),'</button></form>'; }echo '</div>';
     }
-    echo '</article>';bdt_heading($txt['bdt_history']); bdt_release_list($context['bdt_releases'],$id,true);
+    echo '</article><div id="bdt-history"></div>';bdt_heading($txt['bdt_history']); bdt_release_list($context['bdt_releases'],$id,true);
 }
 function bdt_release_list($releases,$id,$links) {
     global $txt;
     foreach ($releases as $r) {
-        echo '<article class="windowbg bd-detail bdt-release"><h3>',bdt_e($r['version']),' <span class="bd-label">',bdt_e($txt['bdt_channel_'.$r['channel']] ?? $r['channel']),'</span>',(empty($r['approved'])?' <span class="bd-label">'.bdt_e($txt['bdt_state_pending']).'</span>':''),'</h3><div class="bd-meta">',bdt_e(timeformat($r['created'])),' · ',bdt_e(bd_size($r['bytes'])),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),'</div><p>',bdt_e($r['filename']),'</p><p>',bdt_e($txt['bdt_label_smf']),' ',bdt_e($r['compat_smf']),' · ',bdt_e($txt['bdt_label_php']),' ',bdt_e($r['compat_php']),'</p><p class="bdt-hash">',bdt_e($txt['bdt_label_sha256']),' <code>',bdt_e($r['sha256']),'</code></p><div class="bdt-prose">',nl2br(bdt_e($r['changelog'])),'</div>';
+        echo '<article class="windowbg bd-detail bdt-release"><h3>',bdt_e($r['version']),' <span class="bd-label">',bdt_e($txt['bdt_channel_'.$r['channel']] ?? $r['channel']),'</span>',(empty($r['approved'])?' <span class="bd-label">'.bdt_e($txt['bdt_state_pending']).'</span>':''),'</h3><div class="bd-meta">',bd_time($r['created']),' · ',bdt_e(bd_size($r['bytes'])),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),'</div><p>',bdt_e($r['filename']),'</p><p>',bdt_e($txt['bdt_label_smf']),' ',bdt_e($r['compat_smf']),' · ',bdt_e($txt['bdt_label_php']),' ',bdt_e($r['compat_php']),'</p><p class="bdt-hash">',bdt_e($txt['bdt_label_sha256']),' <code>',bdt_e($r['sha256']),'</code></p><div class="bdt-prose">',nl2br(bdt_e($r['changelog'])),'</div>';
         if ($links) echo '<a class="button bd-primary" href="',bdt_url('file',$id),';file=',(int)$r['id_release'],'">',bdt_e($txt['bd_download']),'</a>'; echo '</article>';
     }
 }

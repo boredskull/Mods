@@ -38,3 +38,12 @@
 .bdt-prose {white-space:normal;overflow-wrap:anywhere;line-height:1.6;margin:.75rem 0;}
 .bdt-hash {overflow-wrap:anywhere;word-break:break-all;}
 .bdt-release {margin-bottom:.8rem;}
+
+/* 1.3.2: download panel at the top of download pages. */
+.bd-topbar{display:flex;flex-direction:column;gap:.6rem}
+.bd-topbar .bd-labels{margin:0}
+.bd-topbar-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 .2rem}
+.bd-topbar-actions .button{margin:0}
+.bd-topbar-actions .bd-primary{font-size:1.05em}
+.bd-topbar-actions a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(max-width:640px){.bd-topbar-actions .button{flex:1 1 auto;text-align:center}}
