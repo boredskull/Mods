@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:headerfooterpro</id>
+	<name>Header And Footer Pro</name>
+	<version>1.1.0</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<database>install.php</database>
+
+		<require-file name="Sources/HeaderFooterPro.php" destination="$sourcedir" />
+		<require-file name="Sources/HeaderFooterPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/HeaderFooterPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/HeaderFooterProAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/hfpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/hfpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/scripts/hfpro_admin.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/HeaderFooterPro.english.php" destination="$languagedir" />
+
+		<hook hook="integrate_load_theme" function="hfpro_load_theme" file="$sourcedir/HeaderFooterPro.php" />
+		<hook hook="integrate_admin_areas" function="hfpro_admin_areas" file="$sourcedir/HeaderFooterPro.php" />
+		<hook hook="integrate_credits" function="hfpro_credits" file="$sourcedir/HeaderFooterPro.php" />
+
+		<redirect url="?action=admin;area=hfpro" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.0.1" for="2.1.*">
+		<readme parsebbc="true">readme.txt</readme>
+		<database>install.php</database>
+		<require-file name="Sources/HeaderFooterPro.php" destination="$sourcedir" />
+		<require-file name="Sources/HeaderFooterPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/HeaderFooterPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/HeaderFooterProAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/hfpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/hfpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/scripts/hfpro_admin.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/HeaderFooterPro.english.php" destination="$languagedir" />
+		<redirect url="?action=admin;area=hfpro" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_load_theme" function="hfpro_load_theme" file="$sourcedir/HeaderFooterPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="hfpro_admin_areas" file="$sourcedir/HeaderFooterPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="hfpro_credits" file="$sourcedir/HeaderFooterPro.php" reverse="true" />
+
+		<remove-file name="$sourcedir/HeaderFooterPro.php" />
+		<remove-file name="$sourcedir/HeaderFooterPro-Admin.php" />
+		<remove-file name="$themedir/HeaderFooterPro.template.php" />
+		<remove-file name="$themedir/HeaderFooterProAdmin.template.php" />
+		<remove-file name="$themedir/css/hfpro.css" />
+		<remove-file name="$themedir/scripts/hfpro.js" />
+		<remove-file name="$themedir/scripts/hfpro_admin.js" />
+		<remove-file name="$languagedir/HeaderFooterPro.english.php" />
+
+		<database>uninstall.php</database>
+	</uninstall>
+</package-info>

@@ -25,6 +25,7 @@ For a local build from this repository, ZIP the contents of the individual mod f
 | [Enhanced Reactions](Enhanced%20Reactions/) | [README](Enhanced%20Reactions/README.md) |
 | [Event Manager](Event%20Manager/) | [README](Event%20Manager/readme.txt) |
 | [Federation](Federation/) | [README](Federation/readme.txt) |
+| [Header And Footer Pro](Header%20And%20Footer%20Pro/) | [README](Header%20And%20Footer%20Pro/readme.txt) |
 | [Hide Banned Members](Hide%20Banned%20Members/) | [README](Hide%20Banned%20Members/README.md) |
 | [Knowledge Base](Knowledge%20Base/) | [README](Knowledge%20Base/README.md) |
 | [Member Spotlight](Member%20Spotlight/) | [README](Member%20Spotlight/README.md) |
