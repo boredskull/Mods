@@ -1,0 +1,107 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SkullGallery</id>
+	<name>Skull Gallery</name>
+	<version>1.1.0</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+
+		<require-file name="Sources/SkullGallery.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Browse.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Manage.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Image.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Integrations.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Import.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullGallery.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/skullgallery.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/skullgallery.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/SkullGallery.english.php" destination="$languagedir" />
+
+		<database>install.php</database>
+
+		<hook hook="integrate_pre_include" function="$sourcedir/SkullGallery.php" />
+		<hook hook="integrate_actions" function="SkullGallery::hookActions" />
+		<hook hook="integrate_menu_buttons" function="SkullGallery::hookMenuButtons" />
+		<hook hook="integrate_load_permissions" function="SkullGallery::hookPermissions" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SkullGallery::hookIllegalGuestPermissions" />
+		<hook hook="integrate_admin_areas" function="SkullGallery::hookAdminAreas" />
+		<hook hook="integrate_profile_areas" function="SkullGallery::hookProfileAreas" />
+		<hook hook="integrate_credits" function="SkullGallery::hookCredits" />
+		<hook hook="integrate_whos_online" function="SkullGallery::hookWhosOnline" />
+		<hook hook="integrate_alert_types" function="SkullGallery::hookAlertTypes" />
+		<hook hook="integrate_fetch_alerts" function="SkullGallery::hookFetchAlerts" />
+		<hook hook="integrate_valid_likes" function="SkullGallery::hookValidLikes" />
+		<hook hook="integrate_find_like_author" function="SkullGallery::hookFindLikeAuthor" />
+		<hook hook="integrate_delete_members" function="SkullGallery::hookDeleteMembers" />
+		<hook hook="integrate_pre_parsebbc" function="SkullGallery::hookPreParseBbc" />
+		<hook hook="integrate_bbc_codes" function="SkullGallery::hookBbcCodes" />
+		<hook hook="integrate_bbc_buttons" function="SkullGallery::hookBbcButtons" />
+		<hook hook="integrate_pre_log_stats" function="SkullGallery::hookPreLogStats" />
+		<hook hook="integrate_activity_stream_types" function="SkullGalleryIntegrations::hookActivityTypes" file="$sourcedir/SkullGallery-Integrations.php" />
+		<hook hook="integrate_activity_stream_fetch" function="SkullGalleryIntegrations::hookActivityFetch" file="$sourcedir/SkullGallery-Integrations.php" />
+		<hook hook="integrate_community_digest_sections" function="SkullGalleryIntegrations::hookDigestSections" file="$sourcedir/SkullGallery-Integrations.php" />
+
+		<redirect url="?action=admin;area=skullgallery" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0" for="2.1.*">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+
+		<require-file name="Sources/SkullGallery.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Browse.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Manage.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Image.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Integrations.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullGallery-Import.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullGallery.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/skullgallery.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/skullgallery.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/SkullGallery.english.php" destination="$languagedir" />
+
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_pre_include" function="$sourcedir/SkullGallery.php" reverse="true" />
+		<hook hook="integrate_actions" function="SkullGallery::hookActions" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="SkullGallery::hookMenuButtons" reverse="true" />
+		<hook hook="integrate_load_permissions" function="SkullGallery::hookPermissions" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SkullGallery::hookIllegalGuestPermissions" reverse="true" />
+		<hook hook="integrate_admin_areas" function="SkullGallery::hookAdminAreas" reverse="true" />
+		<hook hook="integrate_profile_areas" function="SkullGallery::hookProfileAreas" reverse="true" />
+		<hook hook="integrate_credits" function="SkullGallery::hookCredits" reverse="true" />
+		<hook hook="integrate_whos_online" function="SkullGallery::hookWhosOnline" reverse="true" />
+		<hook hook="integrate_alert_types" function="SkullGallery::hookAlertTypes" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="SkullGallery::hookFetchAlerts" reverse="true" />
+		<hook hook="integrate_valid_likes" function="SkullGallery::hookValidLikes" reverse="true" />
+		<hook hook="integrate_find_like_author" function="SkullGallery::hookFindLikeAuthor" reverse="true" />
+		<hook hook="integrate_delete_members" function="SkullGallery::hookDeleteMembers" reverse="true" />
+		<hook hook="integrate_pre_parsebbc" function="SkullGallery::hookPreParseBbc" reverse="true" />
+		<hook hook="integrate_bbc_codes" function="SkullGallery::hookBbcCodes" reverse="true" />
+		<hook hook="integrate_bbc_buttons" function="SkullGallery::hookBbcButtons" reverse="true" />
+		<hook hook="integrate_pre_log_stats" function="SkullGallery::hookPreLogStats" reverse="true" />
+		<hook hook="integrate_activity_stream_types" function="SkullGalleryIntegrations::hookActivityTypes" file="$sourcedir/SkullGallery-Integrations.php" reverse="true" />
+		<hook hook="integrate_activity_stream_fetch" function="SkullGalleryIntegrations::hookActivityFetch" file="$sourcedir/SkullGallery-Integrations.php" reverse="true" />
+		<hook hook="integrate_community_digest_sections" function="SkullGalleryIntegrations::hookDigestSections" file="$sourcedir/SkullGallery-Integrations.php" reverse="true" />
+
+		<database>uninstall-db.php</database>
+
+		<remove-file name="$sourcedir/SkullGallery.php" />
+		<remove-file name="$sourcedir/SkullGallery-Browse.php" />
+		<remove-file name="$sourcedir/SkullGallery-Manage.php" />
+		<remove-file name="$sourcedir/SkullGallery-Image.php" />
+		<remove-file name="$sourcedir/SkullGallery-Admin.php" />
+		<remove-file name="$sourcedir/SkullGallery-Integrations.php" />
+		<remove-file name="$sourcedir/SkullGallery-Import.php" />
+		<remove-file name="$themedir/SkullGallery.template.php" />
+		<remove-file name="$themedir/css/skullgallery.css" />
+		<remove-file name="$themedir/scripts/skullgallery.js" />
+		<remove-file name="$languagedir/SkullGallery.english.php" />
+	</uninstall>
+</package-info>
