@@ -1,0 +1,260 @@
+/**
+ * Topic Peek for SMF 2.1
+ * Native theme classes supply colours, buttons and surfaces.
+ * The rules below are scoped to layout and interaction.
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ * @version 1.0.2
+ */
+
+.topicpeek_row .topicpeek_btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	float: none;
+	margin: 0 0 0 0.5em;
+	vertical-align: middle;
+	white-space: nowrap;
+	font-weight: normal;
+	transition: opacity 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.topicpeek_hover .topicpeek_row:not(:hover):not(:focus-within):not(.topicpeek_current) .topicpeek_btn {
+		opacity: 0;
+	}
+}
+
+.topicpeek_current {
+	outline: 1px solid var(--topicpeek-accent, currentColor);
+	outline-offset: -1px;
+}
+
+.topicpeek_btn:focus-visible,
+dialog.topicpeek button:focus-visible,
+dialog.topicpeek a:focus-visible {
+	outline: 2px solid var(--topicpeek-accent, currentColor);
+	outline-offset: 2px;
+}
+
+/* Preserve the active theme's explicit colours and backgrounds. */
+:where(dialog.topicpeek) {
+	color: inherit;
+	font: inherit;
+}
+
+dialog.topicpeek {
+	position: fixed;
+	inset: 0 0 0 auto;
+	display: none;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(var(--topicpeek-width, 38rem), 100vw);
+	max-width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	max-height: 100vh;
+	max-height: 100dvh;
+	margin: 0;
+	padding: 0;
+	border-width: 0 0 0 1px;
+	border-radius: 0;
+	box-shadow: var(--topicpeek-shadow, 0 0 2rem rgba(0, 0, 0, 0.26));
+	overflow: hidden;
+}
+
+/* Only opt into legacy palette overrides when the theme defines them. */
+dialog.topicpeek[data-custom-bg] { background: var(--topicpeek-bg); }
+dialog.topicpeek[data-custom-fg] { color: var(--topicpeek-fg); }
+dialog.topicpeek[data-custom-soft] .topicpeek_foot,
+dialog.topicpeek[data-custom-soft] .topicpeek_ignored { background: var(--topicpeek-soft); }
+
+dialog.topicpeek [hidden] { display: none !important; }
+html:has(dialog.topicpeek[open]) { overflow: hidden; }
+
+dialog.topicpeek[open] {
+	display: flex;
+	animation: topicpeek_in_right 0.22s ease-out;
+}
+
+dialog.topicpeek::backdrop {
+	background: var(--topicpeek-backdrop, rgba(0, 0, 0, 0.45));
+	animation: topicpeek_fade 0.22s ease;
+}
+
+dialog.topicpeek_side_left { inset: 0 auto 0 0; border-width: 0 1px 0 0; }
+dialog.topicpeek_side_left[open] { animation-name: topicpeek_in_left; }
+dialog.topicpeek_side_centre {
+	inset: 0;
+	width: min(calc(var(--topicpeek-width, 38rem) + 6rem), calc(100vw - 2rem));
+	height: min(48rem, calc(100vh - 2rem));
+	height: min(48rem, calc(100dvh - 2rem));
+	margin: auto;
+	border-width: 1px;
+	border-radius: var(--topicpeek-radius, 0.5rem);
+}
+dialog.topicpeek_side_centre[open] { animation-name: topicpeek_in_centre; }
+
+@keyframes topicpeek_in_right { from { transform: translateX(2.5rem); opacity: 0; } }
+@keyframes topicpeek_in_left { from { transform: translateX(-2.5rem); opacity: 0; } }
+@keyframes topicpeek_in_centre { from { transform: translateY(1rem); opacity: 0; } }
+@keyframes topicpeek_fade { from { opacity: 0; } }
+@keyframes topicpeek_spin { to { transform: rotate(360deg); } }
+
+/* Use the native category bar, keeping the navigation on the normal surface. */
+dialog.topicpeek .topicpeek_titlebar {
+	flex: 0 0 auto;
+	margin: 0;
+	border-radius: 0;
+}
+dialog.topicpeek .topicpeek_subject {
+	margin: 0;
+	padding: 0.8rem 1rem;
+	font-size: 1.2em;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	max-height: 4.8em;
+	overflow-y: auto;
+}
+.topicpeek_head,
+.topicpeek_tabs,
+.topicpeek_foot,
+.topicpeek_attachments {
+	--topicpeek-divider: var(--topicpeek-line, color-mix(in srgb, currentColor 18%, transparent));
+}
+.topicpeek_head {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--topicpeek-divider, currentColor);
+}
+.topicpeek_titles { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.topicpeek_board { margin: 0; font-weight: bold; }
+.topicpeek_stats { margin: 0.15rem 0 0; }
+.topicpeek_stats, .topicpeek_meta, .topicpeek_modified { color: var(--topicpeek-muted, inherit); }
+.topicpeek_board:empty, .topicpeek_stats:empty { display: none; }
+.topicpeek_nav { display: flex; align-items: center; flex-shrink: 0; gap: 0.35rem; }
+dialog.topicpeek .topicpeek_nav button {
+	display: inline-grid;
+	place-items: center;
+	float: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	margin: 0;
+	padding: 0;
+	font-size: 1.35rem;
+	line-height: 1;
+}
+dialog.topicpeek .topicpeek_nav button:disabled { opacity: 0.45; cursor: default; }
+
+/* Native active buttons provide the theme's selected-tab colour. */
+.topicpeek_tabs {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	padding: 0.65rem 1rem;
+	border-bottom: 1px solid var(--topicpeek-divider, currentColor);
+}
+dialog.topicpeek .topicpeek_tab {
+	float: none;
+	margin: 0;
+	height: auto;
+	white-space: normal;
+}
+
+/* Only the post area scrolls; navigation and actions remain visible. */
+.topicpeek_scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	min-width: 0;
+	padding: 1rem;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.topicpeek_author {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin: 0 0 1rem;
+	padding-bottom: 0.85rem;
+	border-bottom: 1px solid var(--topicpeek-line, color-mix(in srgb, currentColor 18%, transparent));
+}
+.topicpeek_author > div { min-width: 0; overflow-wrap: anywhere; }
+dialog.topicpeek img.topicpeek_avatar {
+	flex: 0 0 auto;
+	width: 3rem;
+	height: 3rem;
+	max-width: 3rem;
+	object-fit: cover;
+	margin: 0;
+}
+.topicpeek_name, .topicpeek_meta { margin: 0; }
+.topicpeek_name { font-weight: bold; }
+.topicpeek_meta { font-size: 0.9em; }
+.topicpeek_group:empty { display: none; }
+.topicpeek_group:not(:empty)::after { content: " \00b7"; }
+dialog.topicpeek .topicpeek_flag { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; }
+.topicpeek_loading, .topicpeek_error { margin: 1.5rem 0; text-align: center; }
+[aria-busy="true"] .topicpeek_loading::before {
+	content: "";
+	display: block;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin: 0 auto 0.75rem;
+	border: 2px solid transparent;
+	border-top-color: var(--topicpeek-accent, currentColor);
+	border-radius: 50%;
+	animation: topicpeek_spin 0.8s linear infinite;
+}
+dialog.topicpeek .topicpeek_ignored { margin: 0; padding: 1rem; text-align: center; }
+.topicpeek_ignored p { margin: 0 0 0.75rem; }
+dialog.topicpeek .topicpeek_post { margin: 0; padding: 0; background: none; border: 0; float: none; width: auto; }
+dialog.topicpeek .topicpeek_body.inner { margin: 0; padding: 0; border: 0; min-height: 0; overflow-wrap: anywhere; overflow-x: auto; }
+.topicpeek_body img { max-width: 100%; height: auto; }
+.topicpeek_body pre { max-width: 100%; overflow-x: auto; }
+.topicpeek_modified { margin: 1rem 0 0; font-style: italic; }
+.topicpeek_attachments { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--topicpeek-divider, currentColor); }
+.topicpeek_attachments_title { margin: 0 0 0.4rem; font-weight: bold; }
+.topicpeek_attachments ul { margin: 0; padding-left: 1.25rem; list-style: disc; overflow-wrap: anywhere; }
+
+dialog.topicpeek .topicpeek_foot {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0.75rem 1rem;
+	padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	border-width: 1px 0 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+.topicpeek_foot .button { float: none; margin: 0; white-space: normal; }
+
+@media (max-width: 40em) {
+	dialog.topicpeek, dialog.topicpeek_side_left, dialog.topicpeek_side_centre {
+		inset: 0;
+		width: 100%;
+		height: 100vh;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+	}
+	.topicpeek_head, .topicpeek_tabs, .topicpeek_scroll, dialog.topicpeek .topicpeek_foot { padding-left: 0.75rem; padding-right: 0.75rem; }
+	.topicpeek_foot .button { flex: 1 1 auto; text-align: center; }
+}
+@media (max-height: 30em) {
+	dialog.topicpeek .topicpeek_subject { padding-block: 0.4rem; max-height: 2.8em; }
+	.topicpeek_head, .topicpeek_tabs, dialog.topicpeek .topicpeek_foot { padding-block: 0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+	dialog.topicpeek[open], dialog.topicpeek::backdrop, [aria-busy="true"] .topicpeek_loading::before { animation: none; }
+	.topicpeek_btn { transition: none; }
+}
