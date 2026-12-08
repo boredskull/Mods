@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+<id>boredskull:auto-lock-topics</id>
+<name>Topic Lifecycle Manager</name>
+<version>1.2.0</version>
+<type>modification</type>
+<author>BoredSkull</author>
+<license>ISC</license>
+<install for="2.1 - 2.1.99">
+<require-file name="Sources/BoredSkullAutoLock.php" destination="$sourcedir" />
+<require-file name="Themes/default/languages/BoredSkullAutoLock.english.php" destination="$languagedir" />
+<require-file name="Themes/default/BoredSkullAutoLock.template.php" destination="$themedir" />
+<code>install.php</code>
+<hook hook="integrate_admin_areas" function="BSAL_admin_areas" file="$sourcedir/BoredSkullAutoLock.php" />
+<hook hook="integrate_daily_maintenance" function="BSAL_daily_maintenance" file="$sourcedir/BoredSkullAutoLock.php" />
+<hook hook="integrate_credits" function="BSAL_credits" file="$sourcedir/BoredSkullAutoLock.php" />
+<redirect url="?action=admin;area=topiclifecycle;sa=dashboard" />
+</install>
+<uninstall for="2.1 - 2.1.99">
+<hook hook="integrate_admin_areas" function="BSAL_admin_areas" file="$sourcedir/BoredSkullAutoLock.php" reverse="true" />
+<hook hook="integrate_modify_modifications" function="BSAL_admin_tab" file="$sourcedir/BoredSkullAutoLock.php" reverse="true" />
+<hook hook="integrate_daily_maintenance" function="BSAL_daily_maintenance" file="$sourcedir/BoredSkullAutoLock.php" reverse="true" />
+<hook hook="integrate_credits" function="BSAL_credits" file="$sourcedir/BoredSkullAutoLock.php" reverse="true" />
+<remove-file name="$themedir/BoredSkullAutoLock.template.php" />
+<remove-file name="$sourcedir/BoredSkullAutoLock.php" />
+<remove-file name="$languagedir/BoredSkullAutoLock.english.php" />
+</uninstall>
+</package-info>
