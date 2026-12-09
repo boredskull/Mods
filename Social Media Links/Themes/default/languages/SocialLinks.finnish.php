@@ -5,6 +5,12 @@
  */
 
 $txt['social_links_title'] = 'Sosiaalinen media';
+$txt['social_links_website'] = 'Verkkosivusto';
+$txt['social_links_placeholder_bluesky'] = 'nimesi.bsky.social';
+$txt['social_links_placeholder_mastodon'] = '@nimi@mastodon.social tai https://mastodon.social/@nimi';
+$txt['social_links_placeholder_username'] = 'käyttäjätunnus';
+$txt['social_links_placeholder_youtube'] = '@tunnus tai kanavan URL-osoite';
+$txt['social_links_placeholder_profile_name'] = 'profiilin-nimi';
 $txt['social_links_profile_area'] = 'Sosiaalisen median linkit';
 $txt['social_links_profile_desc'] = 'Lisää linkit sosiaalisen median profiileihisi. Ne näkyvät kuvakkeina allekirjoituksesi alapuolella jokaisessa viestissä. Voit poistaa linkin jättämällä sen kentän tyhjäksi. Käyttäjätunnusta käyttävissä palveluissa voit kirjoittaa pelkän käyttäjätunnuksesi tai liittää koko profiililinkin.';
 $txt['social_links_saved'] = 'Sosiaalisen median linkkisi on tallennettu.';
@@ -31,7 +37,7 @@ $txt['social_links_separator_dashed'] = 'Katkoviiva';
 $txt['social_links_separator_double'] = 'Kaksoisviiva';
 $txt['social_links_enabled'] = 'Ota sosiaalisen median linkit käyttöön';
 $txt['social_links_fa_url'] = 'Font Awesome Free -tyylitiedoston URL-osoite';
-$txt['social_links_fa_url_desc'] = 'Avoimen lähdekoodin kuvakekokoelma (Font Awesome Free: kuvakkeet CC BY 4.0, koodi MIT). Käytä oletusarvoista CDN-osoitetta tai itse ylläpidettyä kopiota. Jätä kenttä tyhjäksi, jos teemasi käyttää jo Font Awesome -versiota 6.5 tai uudempaa.';
+$txt['social_links_fa_url_desc'] = 'Avoimen lähdekoodin kuvakekokoelma (Font Awesome Free: kuvakkeet CC BY 4.0, koodi MIT). Käytä oletusarvoista CDN-osoitetta tai itse ylläpidettyä kopiota. Jätä kenttä tyhjäksi, jos teemasi käyttää jo Font Awesome -versiota 6.5 tai uudempaa. Kolmannen osapuolen CDN-palvelu saa kävijöiden IP-osoitteet ja pyyntötietoja. Vältä nämä pyynnöt ylläpitämällä tyylitiedostoa ja verkkofontteja omalla palvelimellasi.';
 $txt['social_links_new_tab'] = 'Avaa linkit uuteen välilehteen';
 $txt['social_links_brand_colours'] = 'Näytä kuvakkeet kunkin palvelun tunnusväreissä';
 $txt['social_links_show_labels'] = 'Näytä palvelun nimi kunkin kuvakkeen vieressä';

@@ -1,5 +1,5 @@
 [center]
-[size=5][color=#2980b9][b]Social Media Links - 1.1.1[/b][/color][/size]
+[size=5][color=#2980b9][b]Social Media Links - 1.1.2[/b][/color][/size]
 
 [size=3][i][color=#666666]Connect your community, one profile at a time.[/color][/i][/size]
 
@@ -7,6 +7,8 @@
 
 [color=#27ae60][b]SMF 2.1.x Compatible[/b][/color] | [color=#27ae60][b]Hook-Based Integration[/b][/color] | [color=#27ae60][b]No Core Edits[/b][/color]
 [/center]
+
+[b]PHP compatibility:[/b] Requires PHP 7.0 or newer, subject to the SMF version in use. Syntax checked on PHP 8.4.
 
 [hr]
 
@@ -137,6 +139,8 @@ Administrators have three options:
 [li][b]Existing Theme Support:[/b] Leave the stylesheet setting blank if the forum theme already includes a suitable version of Font Awesome.[/li]
 [/list]
 
+[color=#d35400][b]Privacy notice:[/b][/color] Loading Font Awesome from a third-party CDN exposes visitor IP addresses and request information to the CDN operator. To avoid this, self-host the stylesheet and its webfonts, or use a locally hosted copy already provided by your theme.
+
 [color=#d35400][b]Important:[/b][/color] Font Awesome [b]6.5 or newer[/b] is required for the Bluesky icon.
 
 [b]Font Awesome Free Licensing:[/b]
@@ -231,6 +235,7 @@ Once installed, members can begin adding their social media profiles immediately
 [center][size=4][color=#27ae60][b]No Core File Edits![/b][/color][/size]
 
 [b]Hook-Based Integration for SMF 2.1.x[/b]
+Member links are stored in the dedicated sociallinks_members table. Upgrades migrate saved links from the legacy members column before removing it. Back up your database before upgrading.
 [/center]
 
 Unlike modifications that directly alter SMF's source files, Social Media Links uses [b]SMF integration hooks[/b].
@@ -309,7 +314,7 @@ Whether your members are content creators, gamers, developers, musicians or simp
 
 [color=#27ae60][b]20 Supported Platforms + Personal Websites | Flexible Permissions | Easy Profile Management[/b][/color]
 
-[size=3][b]Social Media Links - 1.1.1[/b][/size]
+[size=3][b]Social Media Links - 1.1.2[/b][/size]
 
 [i]Connect your community, one profile at a time.[/i]
 
@@ -318,6 +323,19 @@ Whether your members are content creators, gamers, developers, musicians or simp
 [color=#777777][size=2]Released under the ISC Licence[/size][/color]
 [/center]
 [hr]
+[b]Changes in v1.1.2[/b]
+[list]
+[li]Added the ISC licence declaration to the package installer and documented PHP compatibility.[/li]
+[li]Removed unused repository and workflow files from the distribution package.[/li]
+[li]Moved the Website label and social media accessibility label into the language system, including Finnish.[/li]
+[li]Updated global variable declarations and wrapped long comments to meet SMF coding guidelines.[/li]
+[li]Documented CDN privacy implications and the self-hosted Font Awesome option.[/li]
+[li]Converted integration hooks to file-specific loading and removed the legacy pre-include hook.[/li]
+[li]Moved member links into a dedicated database table, with migration of existing data and removal of the obsolete core column.[/li]
+[li]Added batched link retrieval and cleanup when member accounts are deleted.[/li]
+[li]Updated upgrade and uninstall routines to match the new storage and hook structure.[/li]
+[/list]
+
 [b]Changes in v1.1.1[/b]
 [list]
 [li]Standardised ISC licence headers across all PHP files.[/li]

@@ -1,4 +1,10 @@
 <?php
+/**
+ * Copyright 2026 Bryan "BoredSkull" Deakin
+ * SPDX-License-Identifier: ISC
+ * Licensed under the ISC License; see license.txt for the full terms.
+ */
+
 // Version: 2.1; YtCard
 
 // Admin
@@ -9,6 +15,9 @@ $txt['ytcard_api_key'] = 'YouTube Data API v3 -avain';
 $txt['ytcard_api_key_sub'] = 'Luo avain Google Cloud Consolessa (ota käyttöön &quot;YouTube Data API v3&quot;). Rajoita avaimen käyttö tähän rajapintaan sekä tämän palvelimen IP-osoitteeseen tai tämän keskustelualueen verkko-osoitteeseen.';
 $txt['ytcard_show_description'] = 'Näytä videon kuvaus';
 $txt['ytcard_show_comments'] = 'Näytä kommentit';
+$txt['ytcard_show_comments_sub'] = 'Keskustelualueen valvojat eivät voi valvoa YouTuben ulkoisia kommentteja. Oletuksena pois käytöstä uusissa asennuksissa.';
+$txt['ytcard_api_error'] = 'YouTube-videokortti: %s-pyyntö epäonnistui (HTTP %d; syy: %s).';
+$txt['ytcard_credits'] = 'YouTube-videokortti %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
 $txt['ytcard_show_avatars'] = 'Näytä kommentoijien profiilikuvat';
 $txt['ytcard_show_avatars_sub'] = 'Lataa pienet kuvat Googlen palvelimilta kävijän selaimeen.';
 $txt['ytcard_comment_count'] = 'Näytettävien kommenttien määrä';
@@ -34,3 +43,15 @@ $txt['ytcard_comments_error'] = 'Kommentteja ei voitu ladata juuri nyt.';
 $txt['ytcard_views'] = 'Näyttökertoja: %s';
 $txt['ytcard_likes'] = 'Tykkäyksiä: %s';
 $txt['ytcard_replies'] = 'Vastauksia: %s';
+
+$txt['ytcard_member_customise'] = 'Salli jäsenten mukauttaa YouTube-videokortteja';
+$txt['ytcard_member_customise_desc'] = 'Lisää asetukset profiiliin. Ylläpitäjän rajoitukset ovat aina voimassa.';
+$txt['ytcard_profile_title'] = 'YouTube-videokortti';
+$txt['ytcard_profile_intro'] = 'Valitse, mitä YouTube-videoiden yhteydessä näytetään. Ylläpitäjän rajoitukset ovat aina voimassa.';
+$txt['ytcard_pref_description'] = 'Näytä videoiden kuvaukset';
+$txt['ytcard_pref_comments'] = 'Näytä kommentit';
+$txt['ytcard_pref_avatars'] = 'Näytä kommentoijien profiilikuvat';
+$txt['ytcard_pref_stats'] = 'Näytä katselu- ja tykkäysmäärät';
+$txt['ytcard_pref_limit'] = 'Kommenttien enimmäismäärä videota kohti';
+$txt['ytcard_pref_saved'] = 'YouTube-videokortin asetuksesi on tallennettu.';
+$txt['ytcard_pref_admin_limit'] = 'Ylläpitäjän enimmäismäärä: %d kommenttia videota kohti.';

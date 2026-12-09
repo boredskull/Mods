@@ -1,4 +1,10 @@
 <?php
+/**
+ * Copyright 2026 Bryan "BoredSkull" Deakin
+ * SPDX-License-Identifier: ISC
+ * Licensed under the ISC License; see license.txt for the full terms.
+ */
+
 // Version: 2.1; YtCard
 
 // Admin
@@ -9,6 +15,10 @@ $txt['ytcard_api_key'] = 'YouTube Data API v3 key';
 $txt['ytcard_api_key_sub'] = 'Create one in the Google Cloud Console (enable &quot;YouTube Data API v3&quot;). Restrict the key to that API, and to this server\'s IP address or to this forum\'s web address.';
 $txt['ytcard_show_description'] = 'Show the video description';
 $txt['ytcard_show_comments'] = 'Show comments';
+$txt['ytcard_show_comments_sub'] = 'External YouTube comments cannot be moderated by forum staff. Disabled by default on new installations.';
+$txt['ytcard_api_error'] = 'YouTube Video Card: %s request failed (HTTP %d; reason: %s).';
+$txt['ytcard_member_customise'] = 'Allow members to customise their video cards';
+$txt['ytcard_member_customise_desc'] = 'Adds YouTube Video Card to Modify Profile. The forum-wide settings always take priority.';
 $txt['ytcard_show_avatars'] = 'Show commenter profile pictures';
 $txt['ytcard_show_avatars_sub'] = 'Loads small images from Google\'s servers in the visitor\'s browser.';
 $txt['ytcard_comment_count'] = 'Number of comments to show';
@@ -36,3 +46,13 @@ $txt['ytcard_views'] = '%s views';
 $txt['ytcard_likes'] = '%s likes';
 $txt['ytcard_replies'] = '%s replies';
 
+
+$txt['ytcard_profile_title'] = 'YouTube Video Card';
+$txt['ytcard_profile_intro'] = 'Choose what appears with embedded YouTube videos. Administrator restrictions always take priority.';
+$txt['ytcard_pref_description'] = 'Show video descriptions';
+$txt['ytcard_pref_comments'] = 'Show comments';
+$txt['ytcard_pref_avatars'] = 'Show commenter profile pictures';
+$txt['ytcard_pref_stats'] = 'Show video views and likes';
+$txt['ytcard_pref_limit'] = 'Maximum comments per video';
+$txt['ytcard_pref_saved'] = 'Your YouTube card preferences have been saved.';
+$txt['ytcard_pref_admin_limit'] = 'Administrator maximum: %d comments per video.';

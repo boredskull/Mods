@@ -5,6 +5,12 @@
  */
 
 $txt['social_links_title'] = 'Social media';
+$txt['social_links_website'] = 'Website';
+$txt['social_links_placeholder_bluesky'] = 'yourname.bsky.social';
+$txt['social_links_placeholder_mastodon'] = '@you@mastodon.social or https://mastodon.social/@you';
+$txt['social_links_placeholder_username'] = 'username';
+$txt['social_links_placeholder_youtube'] = '@handle or channel URL';
+$txt['social_links_placeholder_profile_name'] = 'profile-name';
 $txt['social_links_profile_area'] = 'Social Media Links';
 $txt['social_links_profile_desc'] = 'Add links to your social media profiles. They are shown as icons below your signature on every post. Leave a box empty to remove that link. For handle-based sites you can type just your username, or paste your full profile link.';
 $txt['social_links_saved'] = 'Your social media links have been saved.';
@@ -31,7 +37,7 @@ $txt['social_links_separator_dashed'] = 'Dashed';
 $txt['social_links_separator_double'] = 'Double';
 $txt['social_links_enabled'] = 'Enable social media links';
 $txt['social_links_fa_url'] = 'Font Awesome Free stylesheet URL';
-$txt['social_links_fa_url_desc'] = 'Open source icon set (Font Awesome Free: icons CC BY 4.0, code MIT). Use the CDN default, a self-hosted copy, or leave blank if your theme already loads Font Awesome 6.5 or newer.';
+$txt['social_links_fa_url_desc'] = 'Open source icon set (Font Awesome Free: icons CC BY 4.0, code MIT). Use the CDN default, a self-hosted copy, or leave blank if your theme already loads Font Awesome 6.5 or newer. Loading from a third-party CDN exposes visitor IP addresses and request information to its operator. Self-host the stylesheet and webfonts to avoid these requests.';
 $txt['social_links_new_tab'] = 'Open links in a new tab';
 $txt['social_links_brand_colours'] = 'Show icons in each network\'s brand colour';
 $txt['social_links_show_labels'] = 'Show the network name next to each icon';

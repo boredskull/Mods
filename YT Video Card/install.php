@@ -1,12 +1,18 @@
 <?php
 /**
+ * Copyright 2026 Bryan "BoredSkull" Deakin
+ * SPDX-License-Identifier: ISC
+ * Licensed under the ISC License; see license.txt for the full terms.
+ */
+
+/**
  * YouTube Video Card - database install script (SMF 2.1)
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
 	require_once(dirname(__FILE__) . '/SSI.php');
 elseif (!defined('SMF'))
-	die('<b>Error:</b> Cannot install - please verify you put this file in the same place as SMF\'s index.php and SSI.php files.');
+	exit;
 
 global $smcFunc, $modSettings;
 
@@ -26,11 +32,17 @@ $indexes = array(
 
 $smcFunc['db_create_table']('{db_prefix}ytcard_cache', $columns, $indexes, array(), 'ignore');
 
+$smcFunc['db_create_table']('{db_prefix}ytcard_memberprefs', array(
+	array('name' => 'id_member', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'null' => false),
+	array('name' => 'preferences', 'type' => 'text', 'null' => false),
+), array(array('type' => 'primary', 'columns' => array('id_member'))), array(), 'ignore');
+
 // Default settings, only where nothing is set yet.
 $defaults = array(
 	'ytcard_enabled' => 1,
 	'ytcard_show_description' => 1,
-	'ytcard_show_comments' => 1,
+	'ytcard_show_comments' => 0,
+	'ytcard_member_customise' => 0,
 	'ytcard_show_avatars' => 1,
 	'ytcard_comment_count' => 20,
 	'ytcard_comment_order' => 'relevance',
@@ -46,5 +58,3 @@ foreach ($defaults as $key => $value)
 if (!empty($updates))
 	updateSettings($updates);
 
-if (SMF == 'SSI')
-	echo 'Database changes are complete!';

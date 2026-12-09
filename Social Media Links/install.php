@@ -4,27 +4,12 @@
  * @license ISC
  */
 
-if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
-	require_once(dirname(__FILE__) . '/SSI.php');
-elseif (!defined('SMF'))
-	die('<b>Error:</b> Cannot install - please verify you put this in the same place as SMF\'s index.php.');
+if (!defined('SMF'))
+	die;
 
 global $smcFunc, $modSettings;
 
 db_extend('packages');
-
-// One nullable TEXT column on the members table (JSON). Nullable so that
-// registration never fails on strict MySQL.
-$smcFunc['db_add_column'](
-	'{db_prefix}members',
-	array(
-		'name' => 'social_links',
-		'type' => 'text',
-		'null' => true,
-	),
-	array(),
-	'ignore'
-);
 
 // Sensible default permissions: regular members can add their own links and
 // everyone (including guests) can see them. Change in Admin > Permissions.
@@ -64,5 +49,3 @@ if (!empty($set))
 
 cache_put_data('sociallinks_groups', null);
 
-if (SMF == 'SSI')
-	echo 'Database changes are complete!';

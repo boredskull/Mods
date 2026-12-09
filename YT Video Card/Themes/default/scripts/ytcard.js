@@ -1,11 +1,13 @@
 /**
  * YouTube Video Card for SMF 2.1
  *
- * The [youtube] tag renders a player plus an empty ".ytcard_body". This script asks the forum
- * (action=ytcard) for the video details and fills the body in with the title, description and
- * comments. Everything from YouTube is inserted as text, never as HTML.
+ * The [youtube] tag renders a player plus an empty ".ytcard_body". This
+ * script asks the forum (action=ytcard) for the video details and fills the
+ * body in with the title, description and comments. Everything from YouTube
+ * is inserted as text, never as HTML.
  */
-(function () {
+(function ()
+{
 	'use strict';
 
 	var cfg = window.ytcard_cfg;
@@ -15,11 +17,13 @@
 	var txt = cfg.txt || {};
 	var requests = {};
 
-	function t(key) {
+	function t(key)
+	{
 		return Object.prototype.hasOwnProperty.call(txt, key) ? txt[key] : '';
 	}
 
-	function make(tag, className, text) {
+	function make(tag, className, text)
+	{
 		var node = document.createElement(tag);
 		if (className)
 			node.className = className;
@@ -28,21 +32,25 @@
 		return node;
 	}
 
-	function number(n) {
+	function number(n)
+	{
 		var v = Number(n);
 		return isFinite(v) ? v.toLocaleString() : '';
 	}
 
-	function count(key, n) {
+	function count(key, n)
+	{
 		return t(key).replace('%s', number(n));
 	}
 
-	function date(iso) {
+	function date(iso)
+	{
 		var d = new Date(iso);
 		return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
 	}
 
-	function link(href, text, className) {
+	function link(href, text, className)
+	{
 		var a = make('a', className, text);
 		a.href = href;
 		a.target = '_blank';
@@ -51,17 +59,20 @@
 	}
 
 	// Plain text in, text nodes and anchors out.
-	function linkify(parent, text) {
+	function linkify(parent, text)
+	{
 		var re = /https?:\/\/[^\s<>"']+/g;
 		var last = 0;
 		var m;
 
-		while ((m = re.exec(text)) !== null) {
+		while ((m = re.exec(text)) !== null)
+		{
 			var url = m[0];
 			var trail = '';
 			var punctuation = url.match(/[.,;:!?)\]]+$/);
 
-			if (punctuation) {
+			if (punctuation)
+			{
 				trail = punctuation[0];
 				url = url.slice(0, url.length - trail.length);
 			}
@@ -84,14 +95,17 @@
 			parent.appendChild(document.createTextNode(text.slice(last)));
 	}
 
-	function note(body, text) {
+	function note(body, text)
+	{
 		body.appendChild(make('span', 'ytcard_note', text));
 	}
 
-	function renderComment(c) {
+	function renderComment(c)
+	{
 		var li = make('li', 'ytcard_comment');
 
-		if (cfg.avatars && c.avatar && /^https:\/\//.test(c.avatar)) {
+		if (cfg.avatars && c.avatar && /^https:\/\//.test(c.avatar))
+		{
 			var img = make('img', 'ytcard_avatar');
 			img.src = c.avatar;
 			img.alt = '';
@@ -125,7 +139,8 @@
 		return li;
 	}
 
-	function render(card, d) {
+	function render(card, d)
+	{
 		var body = card.querySelector('.ytcard_body');
 		if (!body)
 			return;
@@ -137,7 +152,8 @@
 		body.textContent = '';
 
 		// Nothing usable came back: keep a plain link to the video.
-		if (!v) {
+		if (!v)
+		{
 			body.appendChild(link(watch, t('watch'), 'ytcard_fallback bbc_link'));
 			return;
 		}
@@ -151,12 +167,13 @@
 			bits.push(v.channel_url ? link(v.channel_url, v.channel) : make('span', '', v.channel));
 		if (v.published && date(v.published))
 			bits.push(make('span', '', date(v.published)));
-		if (v.views !== null && v.views !== undefined)
+		if (cfg.show_stats !== false && v.views !== null && v.views !== undefined)
 			bits.push(make('span', '', count('views', v.views)));
-		if (v.likes !== null && v.likes !== undefined)
+		if (cfg.show_stats !== false && v.likes !== null && v.likes !== undefined)
 			bits.push(make('span', '', count('likes', v.likes)));
 
-		bits.forEach(function (bit, i) {
+		bits.forEach(function (bit, i)
+		{
 			if (i)
 				meta.appendChild(document.createTextNode(' · '));
 			meta.appendChild(bit);
@@ -165,7 +182,8 @@
 		if (bits.length)
 			body.appendChild(meta);
 
-		if (v.description) {
+		if (v.description)
+		{
 			var desc = make('div', 'ytcard_desc');
 			var text = make('div', 'ytcard_desc_text ytcard_collapsed');
 			var toggle = make('button', 'ytcard_toggle', t('show_more'));
@@ -175,7 +193,8 @@
 			toggle.setAttribute('aria-expanded', 'false');
 			linkify(text, v.description);
 
-			toggle.addEventListener('click', function () {
+			toggle.addEventListener('click', function ()
+			{
 				var collapsed = text.classList.toggle('ytcard_collapsed');
 				toggle.textContent = collapsed ? t('show_more') : t('show_less');
 				toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -190,7 +209,8 @@
 				toggle.hidden = false;
 		}
 
-		switch (d.comments_status) {
+		switch (d.comments_status)
+		{
 			case 'ok':
 				var section = make('div', 'ytcard_comments');
 				var title = t('comments');
@@ -200,7 +220,8 @@
 					title += ' (' + number(v.comment_count) + ')';
 
 				section.appendChild(make('div', 'ytcard_comments_title', title));
-				d.comments.forEach(function (c) {
+				d.comments.forEach(function (c)
+				{
 					list.appendChild(renderComment(c));
 				});
 				section.appendChild(list);
@@ -227,30 +248,44 @@
 		}
 	}
 
-	function request(id, sig) {
-		if (!requests[id]) {
+	function request(id, sig)
+	{
+		if (!requests[id])
+		{
 			var url = cfg.url + ';v=' + encodeURIComponent(id) + ';s=' + encodeURIComponent(sig) +
 				';' + cfg.sessVar + '=' + encodeURIComponent(cfg.sessId);
 
 			requests[id] = fetch(url, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
-				.then(function (response) { return response.json(); })
-				.catch(function () { return null; });
+				.then(function (response)
+				{
+					return response.json();
+				})
+				.catch(function ()
+				{
+					return null;
+				});
 		}
 
 		return requests[id];
 	}
 
-	function load(card) {
-		request(card.getAttribute('data-ytcard'), card.getAttribute('data-sig')).then(function (d) {
+	function load(card)
+	{
+		request(card.getAttribute('data-ytcard'), card.getAttribute('data-sig')).then(function (d)
+		{
 			render(card, d);
 		});
 	}
 
 	var observer = null;
-	if ('IntersectionObserver' in window) {
-		observer = new IntersectionObserver(function (entries) {
-			entries.forEach(function (entry) {
-				if (entry.isIntersecting) {
+	if ('IntersectionObserver' in window)
+	{
+		observer = new IntersectionObserver(function (entries)
+		{
+			entries.forEach(function (entry)
+			{
+				if (entry.isIntersecting)
+				{
 					observer.unobserve(entry.target);
 					load(entry.target);
 				}
@@ -258,15 +293,18 @@
 		}, {rootMargin: '400px 0px'});
 	}
 
-	function scan() {
+	function scan()
+	{
 		var cards = document.querySelectorAll('.ytcard[data-ytcard]:not([data-ytcard-ready])');
 
-		Array.prototype.forEach.call(cards, function (card) {
+		Array.prototype.forEach.call(cards, function (card)
+		{
 			var body = card.querySelector('.ytcard_body');
 
 			card.setAttribute('data-ytcard-ready', '1');
 
-			if (body && t('loading')) {
+			if (body && t('loading'))
+			{
 				body.textContent = '';
 				note(body, t('loading'));
 			}
@@ -280,11 +318,13 @@
 
 	// Posts also arrive after page load (previews, quick edit, loaded pages).
 	var timer = null;
-	function schedule() {
+	function schedule()
+	{
 		if (timer)
 			return;
 
-		timer = setTimeout(function () {
+		timer = setTimeout(function ()
+		{
 			timer = null;
 			scan();
 		}, 250);

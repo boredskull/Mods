@@ -15,7 +15,7 @@
  * Fully hook based - no core files are edited.
  *
  * @license ISC
- * @version 1.1.1
+ * @version 1.1.2
  */
 
 if (!defined('SMF'))
@@ -24,20 +24,21 @@ if (!defined('SMF'))
 /**
  * The list of supported networks.
  *
- * type 'handle' = the member types a username/handle, the URL is built from 'url'.
- *                 A full profile URL on one of 'hosts' is also accepted.
- * type 'url'    = the member must give a full http(s) URL. If 'hosts' is set the
- *                 URL must be on one of those domains.
+ * type 'handle': build a URL from the supplied username or handle.
+ *                Full profile URLs on allowed hosts are also accepted.
+ * type 'url': require an HTTP(S) URL, restricted to hosts if specified.
  *
  * @return array
  */
 function sociallinks_networks()
 {
+	global $txt;
 	static $networks = null;
 
 	if ($networks !== null)
 		return $networks;
 
+	loadLanguage('SocialLinks');
 	$networks = array(
 		'bluesky' => array(
 			'label' => 'Bluesky',
@@ -46,7 +47,7 @@ function sociallinks_networks()
 			'url' => 'https://bsky.app/profile/%s',
 			'pattern' => '~^[A-Za-z0-9][A-Za-z0-9.\-:]{1,252}$~',
 			'hosts' => array('bsky.app'),
-			'placeholder' => 'yourname.bsky.social',
+			'placeholder' => $txt['social_links_placeholder_bluesky'],
 			'colour' => '#1185fe',
 		),
 		'mastodon' => array(
@@ -54,7 +55,7 @@ function sociallinks_networks()
 			'icon' => 'fa-brands fa-mastodon',
 			'type' => 'url',
 			'hosts' => array(), // Any instance.
-			'placeholder' => '@you@mastodon.social or https://mastodon.social/@you',
+			'placeholder' => $txt['social_links_placeholder_mastodon'],
 			'colour' => '#6364ff',
 		),
 		'threads' => array(
@@ -64,7 +65,7 @@ function sociallinks_networks()
 			'url' => 'https://www.threads.net/@%s',
 			'pattern' => '~^[A-Za-z0-9._]{1,30}$~',
 			'hosts' => array('threads.net', 'threads.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#000000',
 		),
 		'x' => array(
@@ -74,7 +75,7 @@ function sociallinks_networks()
 			'url' => 'https://x.com/%s',
 			'pattern' => '~^[A-Za-z0-9_]{1,15}$~',
 			'hosts' => array('x.com', 'twitter.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#000000',
 		),
 		'facebook' => array(
@@ -84,7 +85,7 @@ function sociallinks_networks()
 			'url' => 'https://www.facebook.com/%s',
 			'pattern' => '~^[A-Za-z0-9.]{1,50}$~',
 			'hosts' => array('facebook.com', 'fb.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#0866ff',
 		),
 		'instagram' => array(
@@ -94,7 +95,7 @@ function sociallinks_networks()
 			'url' => 'https://www.instagram.com/%s',
 			'pattern' => '~^[A-Za-z0-9._]{1,30}$~',
 			'hosts' => array('instagram.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#e4405f',
 		),
 		'pixelfed' => array(
@@ -112,7 +113,7 @@ function sociallinks_networks()
 			'url' => 'https://www.youtube.com/@%s',
 			'pattern' => '~^[A-Za-z0-9._\-]{3,30}$~',
 			'hosts' => array('youtube.com'),
-			'placeholder' => '@handle or channel URL',
+			'placeholder' => $txt['social_links_placeholder_youtube'],
 			'colour' => '#ff0000',
 		),
 		'tiktok' => array(
@@ -122,7 +123,7 @@ function sociallinks_networks()
 			'url' => 'https://www.tiktok.com/@%s',
 			'pattern' => '~^[A-Za-z0-9._]{2,24}$~',
 			'hosts' => array('tiktok.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#000000',
 		),
 		'twitch' => array(
@@ -132,7 +133,7 @@ function sociallinks_networks()
 			'url' => 'https://www.twitch.tv/%s',
 			'pattern' => '~^[A-Za-z0-9_]{3,25}$~',
 			'hosts' => array('twitch.tv'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#9146ff',
 		),
 		'discord' => array(
@@ -150,7 +151,7 @@ function sociallinks_networks()
 			'url' => 'https://www.reddit.com/user/%s',
 			'pattern' => '~^[A-Za-z0-9_\-]{3,20}$~',
 			'hosts' => array('reddit.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#ff4500',
 		),
 		'linkedin' => array(
@@ -160,7 +161,7 @@ function sociallinks_networks()
 			'url' => 'https://www.linkedin.com/in/%s',
 			'pattern' => '~^[A-Za-z0-9\-]{3,100}$~',
 			'hosts' => array('linkedin.com'),
-			'placeholder' => 'profile-name',
+			'placeholder' => $txt['social_links_placeholder_profile_name'],
 			'colour' => '#0a66c2',
 		),
 		'github' => array(
@@ -170,7 +171,7 @@ function sociallinks_networks()
 			'url' => 'https://github.com/%s',
 			'pattern' => '~^[A-Za-z0-9\-]{1,39}$~',
 			'hosts' => array('github.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#181717',
 		),
 		'gitlab' => array(
@@ -180,7 +181,7 @@ function sociallinks_networks()
 			'url' => 'https://gitlab.com/%s',
 			'pattern' => '~^[A-Za-z0-9._\-]{2,255}$~',
 			'hosts' => array('gitlab.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#fc6d26',
 		),
 		'steam' => array(
@@ -206,7 +207,7 @@ function sociallinks_networks()
 			'url' => 'https://soundcloud.com/%s',
 			'pattern' => '~^[A-Za-z0-9_\-]{3,25}$~',
 			'hosts' => array('soundcloud.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#ff5500',
 		),
 		'patreon' => array(
@@ -216,7 +217,7 @@ function sociallinks_networks()
 			'url' => 'https://www.patreon.com/%s',
 			'pattern' => '~^[A-Za-z0-9_]{1,64}$~',
 			'hosts' => array('patreon.com'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#ff424d',
 		),
 		'telegram' => array(
@@ -226,11 +227,11 @@ function sociallinks_networks()
 			'url' => 'https://t.me/%s',
 			'pattern' => '~^[A-Za-z0-9_]{5,32}$~',
 			'hosts' => array('t.me'),
-			'placeholder' => 'username',
+			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#26a5e4',
 		),
 		'website' => array(
-			'label' => 'Website',
+			'label' => $txt['social_links_website'],
 			'icon' => 'fa-solid fa-globe',
 			'type' => 'url',
 			'hosts' => array(),
@@ -368,7 +369,7 @@ function sociallink_credits()
 
 	loadLanguage('SocialLinks');
 
-	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.1.1');
+	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.1.2');
 }
 /**
  * Decodes a member's stored links.
@@ -387,26 +388,26 @@ function sociallinks_decode($raw)
  */
 function sociallinks_render(array $links)
 {
-	global $modSettings, $txt;
+	global $modSettings, $txt, $smcFunc;
 
 	$networks = sociallinks_enabled_networks();
 	$items = array();
 
 	foreach ($networks as $key => $net)
 	{
-		if (empty($links[$key]))
+		if (empty($links[$key]) || !is_string($links[$key]))
 			continue;
 
 		$url = sociallinks_build_url($key, $links[$key]);
 		if ($url === '')
 			continue;
 
-		$items[] = '<a href="' . $GLOBALS['smcFunc']['htmlspecialchars']($url) . '" class="sociallinks_icon sociallinks_' . $key . '"'
+		$items[] = '<a href="' . $smcFunc['htmlspecialchars']($url) . '" class="sociallinks_icon sociallinks_' . $key . '"'
 			. ' style="--sl-brand:' . $net['colour'] . '"'
-			. ' title="' . $GLOBALS['smcFunc']['htmlspecialchars']($net['label']) . '"'
+			. ' title="' . $smcFunc['htmlspecialchars']($net['label']) . '"'
 			. ' rel="nofollow noopener noreferrer me"'
 			. (!empty($modSettings['social_links_new_tab']) ? ' target="_blank"' : '')
-			. '><i class="' . $net['icon'] . '" aria-hidden="true"></i><span class="sociallinks_label">' . $GLOBALS['smcFunc']['htmlspecialchars']($net['label']) . '</span></a>';
+			. '><i class="' . $net['icon'] . '" aria-hidden="true"></i><span class="sociallinks_label">' . $smcFunc['htmlspecialchars']($net['label']) . '</span></a>';
 	}
 
 	if (empty($items))
@@ -415,7 +416,7 @@ function sociallinks_render(array $links)
 	$separator = isset($modSettings['social_links_separator']) ? $modSettings['social_links_separator'] : 'dashed';
 	if (!in_array($separator, array('none', 'dotted', 'solid', 'dashed', 'double'), true))
 		$separator = 'dashed';
-	return '<div class="sociallinks sociallinks_separator_' . $separator . (!empty($modSettings['social_links_brand_colours']) ? ' sociallinks_brand' : '') . (!empty($modSettings['social_links_show_labels']) ? ' sociallinks_labels' : '') . '" aria-label="' . (isset($txt['social_links_title']) ? $txt['social_links_title'] : 'Social media') . '">'
+	return '<div class="sociallinks sociallinks_separator_' . $separator . (!empty($modSettings['social_links_brand_colours']) ? ' sociallinks_brand' : '') . (!empty($modSettings['social_links_show_labels']) ? ' sociallinks_labels' : '') . '" aria-label="' . $smcFunc['htmlspecialchars']($txt['social_links_title']) . '">'
 		. implode('', $items) . '</div>';
 }
 
@@ -527,12 +528,71 @@ function sociallinks_illegal_guest_permissions()
 }
 
 /**
- * integrate_load_member_data - pull our column in with the member row.
+ * Fetch links from the mod table, batching loaded members on topic pages.
  */
-function sociallinks_load_member_data(&$select_columns, &$select_tables, &$set)
+function sociallinks_get_member_links($id, array $member_ids = array())
 {
-	if ($set === 'normal' || $set === 'profile')
-		$select_columns .= ', mem.social_links';
+	global $smcFunc;
+	static $loaded = array();
+
+	$id = (int) $id;
+	$member_ids[] = $id;
+	$pending = array();
+	foreach (array_unique(array_map('intval', $member_ids)) as $member_id)
+		if ($member_id > 0 && !array_key_exists($member_id, $loaded))
+			$pending[] = $member_id;
+
+	if (!empty($pending))
+	{
+		$request = $smcFunc['db_query']('', '
+			SELECT id_member, social_links
+			FROM {db_prefix}sociallinks_members
+			WHERE id_member IN ({array_int:members})',
+			array('members' => $pending)
+		);
+		foreach ($pending as $member_id)
+			$loaded[$member_id] = array();
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$loaded[(int) $row['id_member']] = sociallinks_decode($row['social_links']);
+		$smcFunc['db_free_result']($request);
+	}
+
+	return isset($loaded[$id]) ? $loaded[$id] : array();
+}
+
+/** Save links without modifying the core members table. */
+function sociallinks_save_member_links($id, array $links)
+{
+	global $smcFunc;
+
+	if (empty($links))
+	{
+		sociallinks_delete_members(array($id));
+		return;
+	}
+
+	$smcFunc['db_insert']('replace',
+		'{db_prefix}sociallinks_members',
+		array('id_member' => 'int', 'social_links' => 'string'),
+		array((int) $id, json_encode($links)),
+		array('id_member')
+	);
+}
+
+/** Remove social links when member accounts are deleted. */
+function sociallinks_delete_members($members)
+{
+	global $smcFunc;
+
+	$members = array_filter(array_map('intval', (array) $members));
+	if (empty($members))
+		return;
+
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}sociallinks_members
+		WHERE id_member IN ({array_int:members})',
+		array('members' => $members)
+	);
 }
 
 /**
@@ -564,14 +624,14 @@ function sociallinks_prepare_display_context(&$output, &$message, $counter)
 		return;
 
 	$id = (int) $message['id_member'];
-	if (empty($user_profile[$id]['social_links']))
+	if (empty($user_profile[$id]))
 		return;
 
 	// Respect the poster's current group / post group permissions.
 	if (!sociallinks_member_allowed($user_profile[$id]))
 		return;
 
-	$html = sociallinks_render(sociallinks_decode($user_profile[$id]['social_links']));
+	$html = sociallinks_render(sociallinks_get_member_links($id, array_keys($user_profile)));
 	if ($html === '')
 		return;
 
@@ -680,14 +740,14 @@ function sociallinks_admin_settings($return_config = false)
  */
 function sociallinks_profile($memID)
 {
-	global $context, $txt, $user_profile, $scripturl, $smcFunc;
+	global $context, $txt, $scripturl;
 
 	loadLanguage('SocialLinks');
 	loadTemplate('SocialLinks');
 	sociallinks_load_assets();
 
 	$networks = sociallinks_enabled_networks();
-	$current = sociallinks_decode(isset($user_profile[$memID]['social_links']) ? $user_profile[$memID]['social_links'] : '');
+	$current = sociallinks_get_member_links($memID);
 
 	$context['sociallinks_errors'] = array();
 	$context['sociallinks_values'] = array();
@@ -722,7 +782,7 @@ function sociallinks_profile($memID)
 
 		if (empty($context['sociallinks_errors']))
 		{
-			updateMemberData($memID, array('social_links' => empty($new) ? '' : json_encode($new)));
+			sociallinks_save_member_links($memID, $new);
 			redirectexit('action=profile;area=sociallinks;u=' . $memID . ';saved');
 		}
 	}

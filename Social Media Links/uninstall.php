@@ -4,16 +4,14 @@
  * @license ISC
  */
 
-if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
-	require_once(dirname(__FILE__) . '/SSI.php');
-elseif (!defined('SMF'))
-	die('<b>Error:</b> Cannot uninstall - please verify you put this in the same place as SMF\'s index.php.');
+if (!defined('SMF'))
+	die;
 
 global $smcFunc, $modSettings;
 
 db_extend('packages');
 
-$smcFunc['db_remove_column']('{db_prefix}members', 'social_links');
+$smcFunc['db_drop_table']('{db_prefix}sociallinks_members');
 
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}permissions
