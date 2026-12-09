@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:api_webhooks</id>
+	<name>API &amp; Webhooks</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/BSApi.php" destination="$sourcedir" />
+		<require-file name="Sources/BSApiAdmin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BSApi.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/BSApi.english.php" destination="$languagedir" />
+		<code>install.php</code>
+		<hook hook="integrate_pre_load" function="BSAPI_pre_load" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_actions" function="BSAPI_actions" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_verify_user" function="BSAPI_verify_user" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_after_create_post" function="BSAPI_after_post" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_create_topic" function="BSAPI_create_topic" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_modify_post" function="BSAPI_modify_post" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_register_after" function="BSAPI_after_register" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_daily_maintenance" function="BSAPI_maintenance" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_credits" function="BSAPI_credits" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_verify_tfa" function="BSAPI_verify_tfa" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_force_tfasetup" function="BSAPI_force_tfasetup" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_after_approve_posts" function="BSAPI_after_approve" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_remove_message" function="BSAPI_remove_message" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_remove_topics_before" function="BSAPI_remove_topics" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_pre_log_stats" function="BSAPI_pre_log_stats" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="BSAPI_scheduled_tasks_lang" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_bsar_triggers" function="BSAPI_bsar_triggers" file="$sourcedir/BSApi.php" />
+		<hook hook="integrate_admin_areas" function="BSAPI_admin_areas" file="$sourcedir/BSApiAdmin.php" />
+		<hook hook="integrate_modify_modifications" function="BSAPI_admin_tab" file="$sourcedir/BSApiAdmin.php" />
+		<hook hook="integrate_profile_areas" function="BSAPI_profile_areas" file="$sourcedir/BSApiAdmin.php" />
+		<redirect url="?action=admin;area=modsettings;sa=bsapi" timeout="3000" />
+	</install>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_pre_load" function="BSAPI_pre_load" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_actions" function="BSAPI_actions" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_verify_user" function="BSAPI_verify_user" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="BSAPI_after_post" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="BSAPI_create_topic" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_modify_post" function="BSAPI_modify_post" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_register_after" function="BSAPI_after_register" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="BSAPI_maintenance" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_credits" function="BSAPI_credits" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_verify_tfa" function="BSAPI_verify_tfa" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_force_tfasetup" function="BSAPI_force_tfasetup" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="BSAPI_after_approve" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_remove_message" function="BSAPI_remove_message" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_remove_topics_before" function="BSAPI_remove_topics" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_pre_log_stats" function="BSAPI_pre_log_stats" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_manage_scheduled_tasks" function="BSAPI_scheduled_tasks_lang" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="BSAPI_bsar_triggers" file="$sourcedir/BSApi.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="BSAPI_admin_areas" file="$sourcedir/BSApiAdmin.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="BSAPI_admin_tab" file="$sourcedir/BSApiAdmin.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="BSAPI_profile_areas" file="$sourcedir/BSApiAdmin.php" reverse="true" />
+		<code>uninstall.php</code>
+		<database>uninstall_db.php</database>
+		<remove-file name="$sourcedir/BSApi.php" />
+		<remove-file name="$sourcedir/BSApiAdmin.php" />
+		<remove-file name="$themedir/BSApi.template.php" />
+		<remove-file name="$languagedir/BSApi.english.php" />
+	</uninstall>
+</package-info>
