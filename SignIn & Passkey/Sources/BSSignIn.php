@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull Sign-in & Passkeys 1.0.0
+ * BoredSkull Sign-in & Passkeys 1.0.1
  * ISC licence. SMF 2.1.x, PHP 7.0+ (cURL and OpenSSL).
  *
  * Social sign-in (Google, Microsoft, Discord, GitHub, Facebook, X, Mastodon and
@@ -13,7 +13,7 @@
  */
 if (!defined('SMF')) die('No direct access');
 
-define('BSSL_VERSION', '1.0.0');
+define('BSSL_VERSION', '1.0.1');
 require_once(__DIR__ . '/BSWebAuthn.php');
 
 /* ------------------------------------------------------------------------
@@ -632,6 +632,15 @@ function BSSL_pending()
 	return $p;
 }
 
+/** True when a new account must use the email the provider confirmed (admin setting, on by default). */
+function BSSL_email_locked($p)
+{
+	global $modSettings;
+	if (isset($modSettings['bssl_lock_email']) && empty($modSettings['bssl_lock_email']))
+		return false;
+	return !empty($p['verified']) && $p['email'] !== '';
+}
+
 function BSSL_signup_open()
 {
 	global $modSettings;
@@ -698,12 +707,17 @@ function BSSL_signup()
 	$context['bssl_policy'] = !empty($modSettings['requirePolicyAgreement']);
 	$suggest = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', $p['name']);
 	$context['bssl_form'] = array('username' => mb_substr(trim($suggest), 0, 25), 'email' => $p['email']);
+	$context['bssl_email_locked'] = BSSL_email_locked($p);
 
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST')
 		return;
 	checkSession('post');
 	$username = trim(isset($_POST['username']) ? (string) $_POST['username'] : '');
-	$email = trim(isset($_POST['email']) ? (string) $_POST['email'] : '');
+	// A confirmed provider email can't be swapped for another address: whatever the form sends is ignored.
+	if ($context['bssl_email_locked'])
+		$email = $p['email'];
+	else
+		$email = trim(isset($_POST['email']) ? (string) $_POST['email'] : '');
 	$context['bssl_form'] = array('username' => $username, 'email' => $email);
 	if (empty($_POST['agree']))
 		$context['bssl_errors'][] = $txt['bssl_err_agree'];

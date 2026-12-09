@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull Sign-in & Passkeys 1.0.0: admin area and profile page.
+ * BoredSkull Sign-in & Passkeys 1.0.1: admin area and profile page.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');
@@ -198,6 +198,7 @@ function BSSL_admin()
 					'bssl_enabled' => !empty($_POST['enabled']) ? 1 : 0,
 					'bssl_signup' => !empty($_POST['signup']) ? 1 : 0,
 					'bssl_signup_approval' => !empty($_POST['signup_approval']) ? 1 : 0,
+					'bssl_lock_email' => !empty($_POST['lock_email']) ? 1 : 0,
 					'bssl_passkeys' => !empty($_POST['passkeys']) ? 1 : 0,
 				'bssl_autofill' => !empty($_POST['autofill']) ? 1 : 0,
 				'bssl_notify' => !empty($_POST['notify']) ? 1 : 0,

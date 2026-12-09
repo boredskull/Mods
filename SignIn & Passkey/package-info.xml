@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>boredskull:signin_passkeys</id>
 	<name>Sign-in &amp; Passkeys</name>
-	<version>1.0.0</version>
+	<version>1.0.1</version>
 	<type>modification</type>
 	<author>BoredSkull</author>
 	<install for="2.1 - 2.1.99">

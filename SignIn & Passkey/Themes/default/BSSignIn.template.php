@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Sign-in & Passkeys 1.0.0 templates. ISC licence. */
+/** BoredSkull Sign-in & Passkeys 1.0.1 templates. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 
 function template_bssl_e($s)
@@ -124,8 +124,14 @@ function template_bssl_signup()
 			<dl class="register_form">
 				<dt><label for="bssl_user"><strong>', $txt['bssl_signup_username'], '</strong></label></dt>
 				<dd><input type="text" id="bssl_user" name="username" maxlength="25" size="30" required value="', template_bssl_e($f['username']), '"></dd>
-				<dt><label for="bssl_email"><strong>', $txt['bssl_signup_email'], '</strong></label><br><span class="smalltext">', $p['verified'] ? $txt['bssl_signup_email_verified'] : $txt['bssl_signup_email_check'], '</span></dt>
-				<dd><input type="email" id="bssl_email" name="email" maxlength="255" size="30" required value="', template_bssl_e($f['email']), '"></dd>
+				<dt><label for="bssl_email"><strong>', $txt['bssl_signup_email'], '</strong></label><br><span class="smalltext">', !empty($context['bssl_email_locked']) ? sprintf($txt['bssl_signup_email_locked'], template_bssl_e(BSSL_provider_name($p['provider']))) : ($p['verified'] ? $txt['bssl_signup_email_verified'] : $txt['bssl_signup_email_check']), '</span></dt>';
+	if (!empty($context['bssl_email_locked']))
+		echo '
+				<dd><input type="email" id="bssl_email" maxlength="255" size="30" readonly disabled value="', template_bssl_e($p['email']), '"></dd>';
+	else
+		echo '
+				<dd><input type="email" id="bssl_email" name="email" maxlength="255" size="30" required value="', template_bssl_e($f['email']), '"></dd>';
+	echo '
 			</dl>
 			<p><label><input type="checkbox" name="agree" value="1"> ', sprintf($txt['bssl_signup_agree'], $scripturl . '?action=agreement'), '</label></p>';
 	if ($context['bssl_policy'])
@@ -309,6 +315,7 @@ function template_bssl_admin_settings()
 				<dt><label for="bssl_en">', $txt['bssl_set_enabled'], '</label></dt><dd><input type="checkbox" id="bssl_en" name="enabled" value="1"', $v('bssl_enabled') ? ' checked' : '', '></dd>
 				<dt><label for="bssl_su">', $txt['bssl_set_signup'], '</label><br><span class="smalltext">', $txt['bssl_set_signup_help'], '</span></dt><dd><input type="checkbox" id="bssl_su" name="signup" value="1"', $v('bssl_signup') ? ' checked' : '', '></dd>
 				<dt><label for="bssl_sa">', $txt['bssl_set_approval'], '</label></dt><dd><input type="checkbox" id="bssl_sa" name="signup_approval" value="1"', $v('bssl_signup_approval') ? ' checked' : '', '></dd>
+				<dt><label for="bssl_le">', $txt['bssl_set_lock_email'], '</label><br><span class="smalltext">', $txt['bssl_set_lock_email_help'], '</span></dt><dd><input type="checkbox" id="bssl_le" name="lock_email" value="1"', $v('bssl_lock_email', 1) ? ' checked' : '', '></dd>
 				<dt><label for="bssl_pk">', $txt['bssl_set_passkeys'], '</label><br><span class="smalltext">', $txt['bssl_set_passkeys_help'], '</span></dt><dd><input type="checkbox" id="bssl_pk" name="passkeys" value="1"', $v('bssl_passkeys') ? ' checked' : '', '></dd>
 				<dt><label for="bssl_af">', $txt['bssl_set_autofill'], '</label><br><span class="smalltext">', $txt['bssl_set_autofill_help'], '</span></dt><dd><input type="checkbox" id="bssl_af" name="autofill" value="1"', $v('bssl_autofill') ? ' checked' : '', '></dd>
 				<dt><label for="bssl_nt">', $txt['bssl_set_notify'], '</label><br><span class="smalltext">', $txt['bssl_set_notify_help'], '</span></dt><dd><input type="checkbox" id="bssl_nt" name="notify" value="1"', $v('bssl_notify') ? ' checked' : '', '></dd>

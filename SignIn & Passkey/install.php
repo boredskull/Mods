@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Sign-in & Passkeys 1.0.0 installer. ISC licence. Safe to run again (upgrades from test builds). */
+/** BoredSkull Sign-in & Passkeys 1.0.1 installer. ISC licence. Safe to run again (upgrades from test builds). */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');
@@ -52,7 +52,7 @@ BSSL_table('bssl_log', array(
 	$c('id_log', 'bigint', 20, null, true), $c('id_member', 'int', 10, 0), $c('event', 'varchar', 30, ''), $c('detail', 'varchar', 255, ''), $c('ip', 'varchar', 45, ''), $c('logged_at', 'int', 10, 0),
 ), array($i('primary', array('id_log')), $i('index', array('logged_at'), 'logged')));
 
-$defaults = array('bssl_enabled' => 0, 'bssl_signup' => 0, 'bssl_signup_approval' => 0, 'bssl_passkeys' => 1, 'bssl_autofill' => 1, 'bssl_notify' => 1, 'bssl_max_passkeys' => 10, 'bssl_rp_id' => '', 'bssl_mastodon_allow' => '');
+$defaults = array('bssl_enabled' => 0, 'bssl_signup' => 0, 'bssl_signup_approval' => 0, 'bssl_lock_email' => 1, 'bssl_passkeys' => 1, 'bssl_autofill' => 1, 'bssl_notify' => 1, 'bssl_max_passkeys' => 10, 'bssl_rp_id' => '', 'bssl_mastodon_allow' => '');
 $new = array();
 foreach ($defaults as $k => $v)
 	if (!isset($modSettings[$k]))

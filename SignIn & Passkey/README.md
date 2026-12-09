@@ -1,4 +1,4 @@
-# BoredSkull Sign-in & Passkeys v1.0.0
+# BoredSkull Sign-in & Passkeys v1.0.1
 
 SMF 2.1.x, PHP 7.0+ with cURL and OpenSSL, HTTPS forum, MySQL/MariaDB or PostgreSQL. ISC licence.
 
@@ -57,8 +57,17 @@ When an account is linked or a passkey is added, the member gets a short email n
 - During maintenance mode SMF only lets admins in, and only with their password.
 - Provider logos are not included. Each provider has brand guidelines if you want to add official buttons.
 
-## Upgrading from the 1.0.0 test build
-Uninstall the test build (leave "Remove all data" unticked), then install this package. Linked accounts and passkeys are kept.
+## Upgrading from 1.0.0 (or the test build)
+Uninstall the older version (leave "Remove all data" unticked), then install this package. Linked accounts and passkeys are kept.
 
 ## Uninstall
 Switches the mod off and keeps linked accounts and passkeys for a reinstall, unless you tick "Remove all data associated with this modification".
+
+## Changelog
+### 1.0.1
+- **Fixed:** on the "I'm new here" sign-up form, the email confirmed by the provider could be changed to a different address, so the new account was created with an unconfirmed email. The confirmed email is now fixed on the form and enforced on the server (anything the form sends is ignored).
+- **New setting:** "New accounts must use the email confirmed by the provider" (on by default). Turn it off to let members type a different address, which then goes through normal email activation (the 1.0.0 behaviour).
+- Providers that don't confirm an email (Microsoft, Facebook, X, Mastodon) still ask for one, with normal activation.
+
+### 1.0.0
+- First release.

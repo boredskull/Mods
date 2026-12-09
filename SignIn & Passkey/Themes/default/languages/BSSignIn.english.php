@@ -1,5 +1,5 @@
 <?php
-// BoredSkull Sign-in & Passkeys 1.0.0 - English. ISC licence.
+// BoredSkull Sign-in & Passkeys 1.0.1 - English. ISC licence.
 
 $txt['bssl_title'] = 'Sign-in & Passkeys';
 $txt['bssl_desc'] = 'Let members sign in with Google, Microsoft, Discord, GitHub, Facebook, X or a Mastodon/fediverse account, link those to their existing forum account, and sign in with passkeys instead of a password.';
@@ -41,6 +41,8 @@ $txt['bssl_set_enabled'] = 'Turn on Sign-in & Passkeys';
 $txt['bssl_set_signup'] = 'Allow new accounts through social sign-in';
 $txt['bssl_set_signup_help'] = 'Off: social accounts can only be linked to existing forum accounts. On: uses your normal registration rules (agreement, activation, approval). Not available while registration is disabled.';
 $txt['bssl_set_approval'] = 'Accounts created through social sign-in always need admin approval';
+$txt['bssl_set_lock_email'] = 'New accounts must use the email confirmed by the provider';
+$txt['bssl_set_lock_email_help'] = 'On (recommended): when Google, Discord or GitHub confirms the member\'s email, the sign-up form uses it and it can\'t be changed. Providers that don\'t confirm an email (Microsoft, Facebook, X, Mastodon) still ask for one, with normal activation. Off: members can type a different address, which then goes through normal email activation.';
 $txt['bssl_set_passkeys'] = 'Allow passkeys';
 $txt['bssl_set_passkeys_help'] = 'Members add passkeys in their profile and sign in with fingerprint, face or device PIN. Members with two-factor authentication are still asked for their code.';
 $txt['bssl_set_autofill'] = 'Offer passkeys in the username box';
@@ -95,6 +97,7 @@ $txt['bssl_signup_intro'] = 'You\'re creating a forum account with %1$s. You can
 $txt['bssl_signup_username'] = 'Username';
 $txt['bssl_signup_email'] = 'Email address';
 $txt['bssl_signup_email_verified'] = 'Confirmed by your provider.';
+$txt['bssl_signup_email_locked'] = 'Confirmed by %1$s. This is the address your account will use; you can change it later in your profile.';
 $txt['bssl_signup_email_check'] = 'Used for notifications and account recovery.';
 $txt['bssl_signup_agree'] = 'I agree to the <a href="%1$s" target="_blank" rel="noopener">registration agreement</a>.';
 $txt['bssl_signup_policy'] = 'I agree to the <a href="%1$s" target="_blank" rel="noopener">privacy policy</a>.';
