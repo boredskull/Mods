@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+  <id>BoredSkull:FriendlyURLs</id>
+  <name>Friendly URLs Pro</name>
+  <version>1.2.0</version>
+  <type>modification</type>
+  <install for="2.1 - 2.1.99">
+    <readme>README.txt</readme>
+    <license>LICENSE.txt</license>
+    <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLs.template.php" destination="$themedir" />
+    <require-file name="FriendlyURLs.english.php" destination="$languagedir" />
+    <hook hook="integrate_pre_load" function="BsfUrls::incoming" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_actions" function="BsfUrls::actions" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_buffer" function="BsfUrls::buffer" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_redirect" function="BsfUrls::redirect" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_display_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_messageindex_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_profile_areas" function="BsfUrls::profile" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_xml_data" function="BsfUrls::feedData" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_fix_url" function="BsfUrls::fixUrl" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_credits" function="BsfUrls::credits" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_admin_areas" function="bsfAdminAreas" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <hook hook="integrate_modify_modifications" function="bsfAdminTabs" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <code>setup.php</code>
+    <redirect url="?action=admin;area=modsettings;sa=bsfurls" timeout="3000" />
+  </install>
+  <upgrade from="1.0.1" for="2.1 - 2.1.99">
+    <readme>README.txt</readme>
+    <license>LICENSE.txt</license>
+    <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLs.template.php" destination="$themedir" />
+    <require-file name="FriendlyURLs.english.php" destination="$languagedir" />
+    <hook hook="integrate_pre_load" function="BsfUrls::incoming" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_actions" function="BsfUrls::actions" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_buffer" function="BsfUrls::buffer" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_redirect" function="BsfUrls::redirect" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_display_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_messageindex_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_profile_areas" function="BsfUrls::profile" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_xml_data" function="BsfUrls::feedData" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_fix_url" function="BsfUrls::fixUrl" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_credits" function="BsfUrls::credits" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_admin_areas" function="bsfAdminAreas" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <hook hook="integrate_modify_modifications" function="bsfAdminTabs" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <code>upgrade.php</code>
+    <code>setup.php</code>
+    <redirect url="?action=admin;area=modsettings;sa=bsfurls" timeout="3000" />
+  </upgrade>
+  <upgrade from="1.0.0, 1.0.2 - 1.1.99" for="2.1 - 2.1.99">
+    <readme>README.txt</readme>
+    <license>LICENSE.txt</license>
+    <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLs.template.php" destination="$themedir" />
+    <require-file name="FriendlyURLs.english.php" destination="$languagedir" />
+    <hook hook="integrate_pre_load" function="BsfUrls::incoming" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_actions" function="BsfUrls::actions" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_buffer" function="BsfUrls::buffer" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_redirect" function="BsfUrls::redirect" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_display_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_messageindex_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_profile_areas" function="BsfUrls::profile" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_xml_data" function="BsfUrls::feedData" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_fix_url" function="BsfUrls::fixUrl" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_credits" function="BsfUrls::credits" file="$sourcedir/FriendlyURLs.php" />
+    <hook hook="integrate_admin_areas" function="bsfAdminAreas" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <hook hook="integrate_modify_modifications" function="bsfAdminTabs" file="$sourcedir/FriendlyURLsAdmin.php" />
+    <code>setup.php</code>
+    <redirect url="?action=admin;area=modsettings;sa=bsfurls" timeout="3000" />
+  </upgrade>
+  <uninstall for="2.1 - 2.1.99">
+    <code>uninstall.php</code>
+    <database>uninstall-db.php</database>
+    <hook hook="integrate_pre_load" function="BsfUrls::incoming" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_actions" function="BsfUrls::actions" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_buffer" function="BsfUrls::buffer" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_redirect" function="BsfUrls::redirect" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_display_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_messageindex_buttons" function="BsfUrls::canonical" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_profile_areas" function="BsfUrls::profile" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_xml_data" function="BsfUrls::feedData" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_fix_url" function="BsfUrls::fixUrl" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_credits" function="BsfUrls::credits" file="$sourcedir/FriendlyURLs.php" reverse="true" />
+    <hook hook="integrate_admin_areas" function="bsfAdminAreas" file="$sourcedir/FriendlyURLsAdmin.php" reverse="true" />
+    <hook hook="integrate_modify_modifications" function="bsfAdminTabs" file="$sourcedir/FriendlyURLsAdmin.php" reverse="true" />
+    <remove-file name="$sourcedir/FriendlyURLs.php" />
+    <remove-file name="$sourcedir/FriendlyURLsRewrite.php" />
+    <remove-file name="$sourcedir/FriendlyURLsAdmin.php" />
+    <remove-file name="$sourcedir/FriendlyURLsImport.php" />
+    <remove-file name="$themedir/FriendlyURLs.template.php" />
+    <remove-file name="$languagedir/FriendlyURLs.english.php" />
+  </uninstall>
+</package-info>
