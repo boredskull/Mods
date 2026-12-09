@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SkullStore</id>
+	<name>Skull Store</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="skull-store-webhook.php" destination="$boarddir" />
+		<require-file name="Sources/SkullStore.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStorePayments.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreTasks.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullStore.template.php" destination="$themedir" />
+		<require-file name="Themes/default/SkullStoreAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/skullstore.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SkullStore.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="skst_actions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_menu_buttons" function="skst_buttons" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_load_permissions" function="skst_permissions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_admin_areas" function="skst_admin_areas" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_credits" function="skst_credits" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_whos_online" function="skst_whos_online" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" />
+		<redirect url="?action=admin;area=skullstore;sa=settings" />
+	</install>
+
+	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<require-file name="skull-store-webhook.php" destination="$boarddir" />
+		<require-file name="Sources/SkullStore.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStorePayments.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreTasks.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullStore.template.php" destination="$themedir" />
+		<require-file name="Themes/default/SkullStoreAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/skullstore.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SkullStore.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_general_mod_settings" function="skst_settings" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_actions" function="skst_actions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_menu_buttons" function="skst_buttons" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_load_permissions" function="skst_permissions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_admin_areas" function="skst_admin_areas" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_credits" function="skst_credits" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_whos_online" function="skst_whos_online" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" />
+		<redirect url="?action=admin;area=skullstore;sa=settings" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_actions" function="skst_actions" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="skst_buttons" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="skst_permissions" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="skst_admin_areas" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_credits" function="skst_credits" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="skst_whos_online" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" reverse="true" />
+		<code>uninstall-code.php</code>
+		<database>uninstall-db.php</database>
+		<remove-file name="$boarddir/skull-store-webhook.php" />
+		<remove-file name="$sourcedir/SkullStore.php" />
+		<remove-file name="$sourcedir/SkullStorePayments.php" />
+		<remove-file name="$sourcedir/SkullStoreAdmin.php" />
+		<remove-file name="$sourcedir/SkullStoreTasks.php" />
+		<remove-file name="$themedir/SkullStore.template.php" />
+		<remove-file name="$themedir/SkullStoreAdmin.template.php" />
+		<remove-file name="$themedir/css/skullstore.css" />
+		<remove-file name="$languagedir/SkullStore.english.php" />
+	</uninstall>
+</package-info>

@@ -1,0 +1,80 @@
+/* Skull Store 1.1.1 - BoredSkull. Uses theme colours where it can, so it follows the active theme. */
+.skst_nav, .skst_toolbar, .skst_pager { display: flex; flex-wrap: wrap; gap: .4em; margin: .8em 0; }
+.skst_nav .amt { margin-left: .3em; }
+.skst_filter { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin: .8em 0; }
+.skst_heading { margin: 1em 0 .4em; }
+.skst_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1em; margin: 1em 0; }
+.skst_grid_featured { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.skst_card { display: flex; flex-direction: column; gap: .3em; margin: 0; }
+.skst_card h4 { margin: .2em 0; font-size: 1.05em; }
+.skst_card_img { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: rgba(127, 127, 127, .08); }
+.skst_card_img img { width: 100%; height: 100%; object-fit: contain; }
+.skst_meta { opacity: .8; font-size: .92em; margin: .2em 0; }
+.skst_price { font-weight: bold; }
+.skst_price_big { font-size: 1.5em; }
+.skst_badge { display: inline-block; padding: .05em .5em; border-radius: 1em; font-size: .82em; border: 1px solid rgba(127, 127, 127, .35); }
+.skst_badge_ok { border-color: #5a9a4c; }
+.skst_badge_out { border-color: #b4433a; }
+.skst_badge_off { opacity: .7; }
+.skst_good { font-weight: bold; }
+.skst_stars { color: #e3a21a; letter-spacing: 1px; white-space: nowrap; }
+.skst_stars_off { opacity: .25; }
+.skst_product_cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5em; }
+.skst_gallery_main { width: 100%; max-height: 28rem; object-fit: contain; border-radius: 4px; }
+.skst_thumbs { display: flex; flex-wrap: wrap; gap: .4em; margin-top: .5em; }
+.skst_thumbs img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 3px; }
+.skst_buybox h2 { margin-top: 0; }
+.skst_addform { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin: 1em 0; }
+.skst_inline { display: inline-block; margin: .2em .3em .2em 0; }
+.skst_body { margin-top: 1em; line-height: 1.55; }
+.skst_reviews { margin-top: 1em; }
+.skst_review p { margin: .4em 0 0; }
+.skst_wide { width: 100%; box-sizing: border-box; }
+.skst_small { width: 5em; }
+.skst_editor fieldset { margin: 0 0 1em; padding: .6em 1em; border: 1px solid rgba(127, 127, 127, .3); border-radius: 4px; }
+.skst_editor legend { font-weight: bold; padding: 0 .4em; }
+.skst_checks label { display: inline-block; margin: .2em 1em .2em 0; }
+.skst_thumb_edit { display: inline-block; text-align: center; margin: 0 .6em .6em 0; }
+.skst_thumb_edit img { width: 6rem; height: 6rem; object-fit: cover; border-radius: 3px; }
+.skst_table { width: 100%; margin: .6em 0; }
+.skst_table td, .skst_table th { padding: .45em .6em; vertical-align: top; }
+.skst_num { text-align: right; white-space: nowrap; }
+.skst_totals { display: grid; grid-template-columns: max-content max-content; gap: .25em 2em; margin: 1em 0 1em auto; width: max-content; }
+.skst_totals dd { margin: 0; text-align: right; }
+.skst_total { font-weight: bold; font-size: 1.1em; }
+.skst_lines { padding-left: 1.2em; }
+.skst_address { white-space: normal; padding: .5em .8em; border-left: 3px solid rgba(127, 127, 127, .35); }
+.skst_state { display: inline-block; padding: .05em .55em; border-radius: 1em; font-size: .8em; vertical-align: middle; border: 1px solid rgba(127, 127, 127, .4); }
+.skst_state_paid { border-color: #2f7fb8; }
+.skst_state_fulfilled { border-color: #5a9a4c; }
+.skst_state_cancelled, .skst_state_refunded { opacity: .7; }
+.skst_staff { margin-top: 1.2em; padding-top: .8em; border-top: 1px dashed rgba(127, 127, 127, .4); }
+.skst_refund { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-top: .6em; }
+.skst_stats { display: flex; flex-wrap: wrap; gap: 1em; }
+.skst_stat { display: flex; flex-direction: column; min-width: 7em; }
+.skst_stat_value { font-size: 1.4em; font-weight: bold; }
+.skst_stat_label { font-size: .85em; opacity: .8; }
+@media (max-width: 720px) {
+	.skst_product_cols { grid-template-columns: 1fr; }
+	.skst_totals { margin-left: 0; }
+}
+
+/* Printable receipt and packing slip */
+.skst_print { background: #fff; color: #111; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; }
+.skst_paper { max-width: 52rem; margin: 2rem auto; padding: 2rem; }
+.skst_paper h1 { margin: 0 0 .2em; }
+.skst_print_table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+.skst_print_table th, .skst_print_table td { border-bottom: 1px solid #ccc; padding: .4em .5em; text-align: left; }
+@media print {
+	.skst_noprint { display: none; }
+	.skst_paper { margin: 0; padding: 0; }
+}
+
+/* 1.1.1 */
+.skst_buybox .skst_title { font-size: 1.6em; line-height: 1.25; margin: 0 0 .3em; }
+.skst_thumb img { opacity: .65; transition: opacity .15s; }
+.skst_thumb:hover img, .skst_thumb_on img { opacity: 1; }
+.skst_thumb_on img { outline: 2px solid currentColor; outline-offset: 1px; }
+.skst_restock { display: inline-flex; flex-wrap: wrap; gap: .2em .8em; align-items: center; }
+.skst_staffnote { margin-top: 1em; }
+.skst_body img { max-width: 100%; height: auto; }
