@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:signin_passkeys</id>
+	<name>Sign-in &amp; Passkeys</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/BSSignIn.php" destination="$sourcedir" />
+		<require-file name="Sources/BSSignInAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/BSWebAuthn.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BSSignIn.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/BSSignIn.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/scripts/bssignin.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/bssignin.css" destination="$themedir/css" />
+		<code>install.php</code>
+		<hook hook="integrate_actions" function="BSSL_actions" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_load_theme" function="BSSL_load_theme" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_delete_members" function="BSSL_delete_members" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_reset_pass" function="BSSL_reset_pass" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_daily_maintenance" function="BSSL_maintenance" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_credits" function="BSSL_credits" file="$sourcedir/BSSignIn.php" />
+		<hook hook="integrate_admin_areas" function="BSSL_admin_areas" file="$sourcedir/BSSignInAdmin.php" />
+		<hook hook="integrate_modify_modifications" function="BSSL_admin_tab" file="$sourcedir/BSSignInAdmin.php" />
+		<hook hook="integrate_profile_areas" function="BSSL_profile_areas" file="$sourcedir/BSSignInAdmin.php" />
+		<redirect url="?action=admin;area=modsettings;sa=bssl" timeout="3000" />
+	</install>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_actions" function="BSSL_actions" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="BSSL_load_theme" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="BSSL_delete_members" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_reset_pass" function="BSSL_reset_pass" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="BSSL_maintenance" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_credits" function="BSSL_credits" file="$sourcedir/BSSignIn.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="BSSL_admin_areas" file="$sourcedir/BSSignInAdmin.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="BSSL_admin_tab" file="$sourcedir/BSSignInAdmin.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="BSSL_profile_areas" file="$sourcedir/BSSignInAdmin.php" reverse="true" />
+		<code>uninstall.php</code>
+		<database>uninstall_db.php</database>
+		<remove-file name="$sourcedir/BSSignIn.php" />
+		<remove-file name="$sourcedir/BSSignInAdmin.php" />
+		<remove-file name="$sourcedir/BSWebAuthn.php" />
+		<remove-file name="$themedir/BSSignIn.template.php" />
+		<remove-file name="$languagedir/BSSignIn.english.php" />
+		<remove-file name="$themedir/scripts/bssignin.js" />
+		<remove-file name="$themedir/css/bssignin.css" />
+	</uninstall>
+</package-info>

@@ -1,0 +1,11 @@
+/* BoredSkull Sign-in & Passkeys - ISC licence. Neutral styles that inherit the theme's buttons. */
+.bssl_alt { margin-top: 1em; padding-top: 0.8em; border-top: 1px solid rgba(0, 0, 0, 0.12); }
+.bssl_or { margin: 0 0 0.6em; font-size: 0.9em; opacity: 0.85; }
+.bssl_buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.bssl_buttons .button, .bssl_btn { margin: 0; min-height: 36px; display: inline-flex; align-items: center; }
+.bssl_inline { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.bssl_fedi { margin-top: 1.2em; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bssl_choices { display: flex; flex-wrap: wrap; gap: 12px; margin: 1em 0; }
+.bssl_choices > div { flex: 1 1 260px; }
+.bssl_add_passkey { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 1em; }
+.bssl_status { font-size: 0.9em; }
