@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
@@ -41,6 +41,7 @@ class BBM_Admin
 			'history' => 'history',
 			'diagnostics' => 'diagnostics',
 			'settings' => 'settings',
+			'appearance' => 'appearance',
 			'preview' => 'preview',
 		);
 		$parents = array('edittag' => 'tags', 'editprofile' => 'profiles', 'editrule' => 'rules');
@@ -56,7 +57,7 @@ class BBM_Admin
 			'tabs' => array(
 				'tags' => array(), 'library' => array(), 'profiles' => array(), 'rules' => array(),
 				'buttons' => array(), 'transfer' => array(), 'history' => array(),
-				'diagnostics' => array(), 'settings' => array(),
+				'diagnostics' => array(), 'settings' => array(), 'appearance' => array(),
 			),
 		);
 		if (isset($parents[$sa]))
@@ -1408,7 +1409,7 @@ class BBM_Admin
 
 	public static function settingKeys()
 	{
-		return array('bbm_enabled', 'bbm_admin_bypass', 'bbm_wysiwyg', 'bbm_palette', 'bbm_mobile_toolbar', 'bbm_revisions_keep', 'bbm_custom_css');
+		return array('bbm_enabled', 'bbm_admin_bypass', 'bbm_wysiwyg', 'bbm_palette', 'bbm_mobile_toolbar', 'bbm_revisions_keep', 'bbm_custom_css', 'bbm_appearance');
 	}
 
 	/**
@@ -1442,7 +1443,7 @@ class BBM_Admin
 
 		$settings = array();
 		foreach (self::settingKeys() as $key)
-			$settings[$key] = isset($modSettings[$key]) ? $modSettings[$key] : '';
+			$settings[$key] = isset($modSettings[$key]) ? $modSettings[$key] : ($key === 'bbm_appearance' ? '{}' : '');
 
 		return array(
 			'format' => 'bbm',
@@ -1636,14 +1637,48 @@ class BBM_Admin
 			else
 				foreach (self::settingKeys() as $key)
 				{
+					// Older backups have no appearance settings; retain the current value.
+					if ($key === 'bbm_appearance' && !array_key_exists($key, $state['settings']))
+						continue;
 					if (!array_key_exists($key, $state['settings']) || !is_scalar($state['settings'][$key]))
 					{
 						$errors[] = $txt['bbm_import_bad_settings'];
 						continue;
 					}
-					$new_settings[$key] = $key === 'bbm_custom_css'
-						? str_replace('<', '', BBM::textSubstr((string) $state['settings'][$key], 0, 20000))
-						: ($key === 'bbm_revisions_keep' ? max(10, min(500, (int) $state['settings'][$key])) : (empty($state['settings'][$key]) ? 0 : 1));
+					if ($key === 'bbm_appearance')
+					{
+						$schemes = json_decode((string) $state['settings'][$key], true);
+						if (!is_array($schemes) || count($schemes) > 100)
+						{
+							$errors[] = $txt['bbm_import_bad_settings'];
+							continue;
+						}
+						$clean = array();
+						foreach ($schemes as $theme => $scheme)
+						{
+							if (!preg_match('/^(0|[1-9][0-9]{0,6})$/D', (string) $theme) || !is_array($scheme))
+							{
+								$errors[] = $txt['bbm_import_bad_settings'];
+								break;
+							}
+							$clean[(string) $theme] = array('enabled' => !empty($scheme['enabled']) ? 1 : 0);
+							foreach (array('text', 'background', 'border', 'title_text', 'title_background') as $color_key)
+							{
+								$value = isset($scheme[$color_key]) ? $scheme[$color_key] : '';
+								if (!is_string($value) || ($value !== '' && !preg_match('/^#[0-9a-fA-F]{6}$/D', $value)))
+								{
+									$errors[] = $txt['bbm_import_bad_settings'];
+									break 2;
+								}
+								$clean[(string) $theme][$color_key] = $value;
+							}
+						}
+						$new_settings[$key] = json_encode($clean);
+					}
+					else
+						$new_settings[$key] = $key === 'bbm_custom_css'
+							? str_replace('<', '', BBM::textSubstr((string) $state['settings'][$key], 0, 20000))
+							: ($key === 'bbm_revisions_keep' ? max(10, min(500, (int) $state['settings'][$key])) : (empty($state['settings'][$key]) ? 0 : 1));
 				}
 		}
 
@@ -2044,6 +2079,76 @@ class BBM_Admin
 
 		prepareDBSettingContext($config_vars);
 		$context['sub_template'] = 'show_settings';
+	}
+
+
+	/** Configure global or individual-theme BBCode colours. */
+	public static function appearance()
+	{
+		global $context, $txt, $modSettings, $smcFunc;
+		$stored = !empty($modSettings['bbm_appearance']) ? json_decode($modSettings['bbm_appearance'], true) : array();
+		if (!is_array($stored)) $stored = array();
+		$themes = array(0 => $txt['bbm_appearance_global']);
+		$request = $smcFunc['db_query']('', '
+			SELECT id_theme, value
+			FROM {db_prefix}themes
+			WHERE variable = {string:variable}
+			ORDER BY id_theme', array('variable' => 'name'));
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$themes[(int) $row['id_theme']] = $row['value'];
+		$smcFunc['db_free_result']($request);
+		$id = isset($_POST['theme_id']) ? (int) $_POST['theme_id'] : (isset($_GET['theme']) ? (int) $_GET['theme'] : 0);
+		if (!isset($themes[$id])) $id = 0;
+		$errors = array();
+		if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['bbm_save_appearance']))
+		{
+			checkSession();
+			validateToken('bbm_appearance');
+			$enabled = !empty($_POST['bbm_appearance_enabled']);
+			$scheme = array('enabled' => $enabled ? 1 : 0);
+			foreach (array('text', 'background', 'border', 'title_text', 'title_background') as $key)
+			{
+				$value = isset($_POST['bbm_' . $key]) && is_string($_POST['bbm_' . $key]) ? trim($_POST['bbm_' . $key]) : '';
+				if ($value !== '' && !preg_match('/^#[0-9a-fA-F]{6}$/D', $value))
+					$errors[] = $txt['bbm_appearance_bad_color'];
+				else $scheme[$key] = $value;
+			}
+			if (!$errors)
+			{
+				self::baseline();
+				if ($enabled) $stored[(string) $id] = $scheme;
+				else unset($stored[(string) $id]);
+				updateSettings(array('bbm_appearance' => json_encode($stored)));
+				self::afterChange($txt['bbm_appearance_saved']);
+				self::notice($txt['bbm_appearance_saved']);
+				self::back('appearance', ';theme=' . $id);
+			}
+		}
+		$context['bbm_appearance_themes'] = $themes;
+		$context['bbm_appearance_theme'] = $id;
+		$context['bbm_appearance_scheme'] = $errors ? $scheme : (isset($stored[(string) $id]) ? $stored[(string) $id] : array());
+		$context['bbm_errors'] = $errors;
+		$shown = $context['bbm_appearance_scheme'];
+		if (!empty($shown['enabled']) && !empty($shown['text']) && !empty($shown['background']))
+		{
+			$luminance = function ($hex) {
+				$rgb = array(hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2)));
+				foreach ($rgb as &$v) {
+					$v /= 255;
+					$v = $v <= 0.04045 ? $v / 12.92 : pow(($v + 0.055) / 1.055, 2.4);
+				}
+				unset($v);
+				return 0.2126 * $rgb[0] + 0.7152 * $rgb[1] + 0.0722 * $rgb[2];
+			};
+			if (preg_match('/^#[0-9a-fA-F]{6}$/D', $shown['text']) && preg_match('/^#[0-9a-fA-F]{6}$/D', $shown['background']))
+			{
+				$a = $luminance($shown['text']); $b = $luminance($shown['background']);
+				$ratio = (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
+				if ($ratio < 4.5) $context['bbm_appearance_contrast_warning'] = $txt['bbm_appearance_contrast_warning'];
+			}
+		}
+		createToken('bbm_appearance');
+		$context['sub_template'] = 'bbm_appearance';
 	}
 
 	/* ------------------------------------------------------------------

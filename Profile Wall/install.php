@@ -102,6 +102,8 @@ $defaults = array(
 	'pw_owner_privacy' => 1,
 	'pw_summary_count' => 3,
 	'pw_pm_notify' => 0,
+	'pw_bbc_toolbar' => 1,
+	'pw_smileys' => 1,
 );
 $new_settings = array();
 foreach ($defaults as $key => $value)

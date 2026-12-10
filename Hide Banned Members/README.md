@@ -1,4 +1,4 @@
-# Hide Banned Members
+# BoredSkull Hide Banned Members 1.0.3
 
 SMF 2.1.x · ISC · hooks only. Fix for Admin > Members List and SMF banned-status accounts.
 
@@ -14,19 +14,12 @@ SMF 2.1.x · ISC · hooks only. Fix for Admin > Members List and SMF banned-stat
 
 ## Upgrade
 
-Uninstall 1.0.0 using Package Manager, then install 1.0.2. No database deletion or migration is needed. Clear forum cache afterwards.
+Upgrade in place from 1.0.0, 1.0.1 or 1.0.2 through the Package Manager; there is no need to uninstall first. No database changes. Clear forum cache afterwards.
 
 ## Testing
 
 Static syntax, XML and ZIP checks included. Live MariaDB and SMF rendering require verification on staging. Test with the banned member shown in Admin > Members List, the public member list, and a newly unbanned member.
 
-
-## Changelog
-
-### 1.0.3 - Follow-up build
-
-- The follow-up notes list the settings under Admin > Members > Members List > Hide Banned Members.
-- The newer package is pending reconciliation with the source in this repository.
 
 ## Real settings page (v1.0.2 settings edition)
 
@@ -34,8 +27,12 @@ Admin → Members → Members List → **Hide Banned Members** tab. Requires for
 
 Options: enable modification; filter public member directory; filter Admin Members List; filter member search results; display forum-wide hidden-member count notice on the admin list. These are all enabled by default, including after upgrading from an installation without settings. Changing them never deletes accounts, posts, bans, or database tables. The settings tab appears only for forum administrators. The notice is informational and does not appear on the public member list.
 
-To upgrade an already installed 1.0.2 build, uninstall the previous package (no data deletion), then install this settings edition. Ensure SMF actually executes its uninstall hooks and has removed the previous package before installing the replacement. Clear SMF cache afterward.
-
 ## v1.0.2 fix
 
-Load SMF 2.1 `Sources/ManageServer.php` in the custom Members administration settings action before calling `prepareDBSettingContext()` or `saveDBSettings()`. Fixes fatal undefined-function error. Uninstall the prior package and install 1.0.2. Existing member and ban records are not deleted.
+Load SMF 2.1 `Sources/ManageServer.php` in the custom Members administration settings action before calling `prepareDBSettingContext()` or `saveDBSettings()`. Fixes fatal undefined-function error. Existing member and ban records are not deleted.
+
+## v1.0.3
+
+- Fixed permanent bans (no expiry date) not being recognised. SMF stores these with an empty (NULL) expiry, which the ban check skipped, so a permanently banned member stayed visible unless SMF had already flagged the account.
+- Added an upgrade path from 1.0.0 to 1.0.2, so you no longer need to uninstall before updating.
+- Added the readme and ISC licence to the Package Manager screens, and a credits line on the forum credits page.

@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.1
+ * @version 1.0.3
  */
 
 if (!defined('SMF'))
@@ -22,7 +22,6 @@ function yuletide_admin()
 	loadTemplate('Yuletide');
 	loadCSSFile('yuletide.css', array('minimize' => true), 'smf_yuletide');
 	require_once($sourcedir . '/ManageServer.php');
-	require_once($sourcedir . '/Yuletide.php');
 
 	$subActions = array(
 		'settings' => 'yuletide_admin_settings',
@@ -85,6 +84,10 @@ function yuletide_admin_settings($return_config = false)
 			'mixed' => $txt['yuletide_snow_style_mixed'],
 		)),
 		array('check', 'yuletide_snow_wind'),
+		array('select', 'yuletide_snow_layer', array(
+			'front' => $txt['yuletide_snow_layer_front'],
+			'behind' => $txt['yuletide_snow_layer_behind'],
+		)),
 		'',
 		array('check', 'yuletide_lights'),
 		array('select', 'yuletide_lights_style', array(
@@ -94,11 +97,24 @@ function yuletide_admin_settings($return_config = false)
 		)),
 		array('check', 'yuletide_sleigh'),
 		array('int', 'yuletide_sleigh_interval', 'min' => 20, 'max' => 3600),
+		array('select', 'yuletide_sleigh_team', array(
+			'4' => $txt['yuletide_sleigh_team_4'],
+			'2' => $txt['yuletide_sleigh_team_2'],
+		)),
 		array('check', 'yuletide_hats'),
 		array('check', 'yuletide_caps'),
 		'',
 		array('check', 'yuletide_toggle'),
+		array('check', 'yuletide_profile_options'),
 		array('check', 'yuletide_reduced_motion'),
+
+		array('title', 'yuletide_settings_exempt'),
+		array('select', 'yuletide_exempt_mode', array(
+			'all' => $txt['yuletide_exempt_mode_all'],
+			'effects' => $txt['yuletide_exempt_mode_effects'],
+		)),
+		array('callback', 'yuletide_exempt'),
+		array('text', 'yuletide_exempt_extra', 40),
 
 		array('title', 'yuletide_settings_features'),
 		array('check', 'yuletide_advent', 'text_label' => $txt['yuletide_set_advent']),
@@ -139,15 +155,103 @@ function yuletide_admin_settings($return_config = false)
 			$_POST[$key] = max($range[0], min($range[1], $value));
 		}
 
+		// Exempt pages: the ticked boxes, plus any typed in by hand.
+		$_POST['yuletide_exempt_extra'] = implode(', ', yuletide_clean_actions(isset($_POST['yuletide_exempt_extra']) ? $_POST['yuletide_exempt_extra'] : ''));
+		$ticked = yuletide_clean_actions(isset($_POST['yt_exempt']) && is_array($_POST['yt_exempt']) ? $_POST['yt_exempt'] : array());
+
 		saveDBSettings($config_vars);
+		updateSettings(array('yuletide_exempt_actions' => implode(',', $ticked)));
 		$_SESSION['adm-save'] = true;
 		redirectexit('action=admin;area=yuletide;sa=settings');
 	}
 
+	$context['yuletide_exempt'] = yuletide_exempt_choices();
 	$context['post_url'] = $scripturl . '?action=admin;area=yuletide;sa=settings;save';
 	$context['settings_title'] = $txt['yuletide_admin_settings'];
 	$context['sub_template'] = 'show_settings';
 	prepareDBSettingContext($config_vars);
+}
+
+/**
+ * The forum's own actions in SMF 2.1. Anything else is added by a mod.
+ */
+function yuletide_core_actions()
+{
+	return array(
+		'about:unknown', 'acceptagreement', 'activate', 'admin', 'agreement', 'announce', 'attachapprove', 'autocomplete',
+		'buddy', 'calendar', 'clock', 'coppa', 'credits', 'deletemsg', 'dlattach', 'editpoll', 'editpoll2', 'findmember',
+		'groups', 'help', 'helpadmin', 'im', 'jsmodify', 'jsoption', 'keepalive', 'likes', 'loadeditorlocale', 'lock',
+		'lockvoting', 'login', 'login2', 'logintfa', 'logout', 'markasread', 'mergetopics', 'mlist', 'moderate',
+		'modifycat', 'movetopic', 'movetopic2', 'notifyannouncements', 'notifyboard', 'notifytopic', 'pm', 'post',
+		'post2', 'printpage', 'profile', 'quotefast', 'quickmod', 'quickmod2', 'recent', 'reminder', 'removepoll',
+		'removetopic2', 'reporttm', 'requestmembers', 'restoretopic', 'search', 'search2', 'sendactivation', 'signup',
+		'signup2', 'smstats', 'suggest', 'splittopics', 'stats', 'sticky', 'theme', 'trackip', 'unread',
+		'unreadreplies', 'uploadAttach', 'verificationcode', 'viewprofile', 'vote', 'viewquery', 'viewsmfile', 'who',
+		'.xml', 'xmlhttp', 'yuletide',
+	);
+}
+
+/**
+ * Ask every installed mod which actions it adds (through integrate_actions,
+ * the same way index.php does) and return the ones SMF doesn't have itself.
+ */
+function yuletide_detect_actions()
+{
+	$core = yuletide_core_actions();
+	$actions = array();
+	foreach ($core as $name)
+		$actions[$name] = array('', '');
+
+	try
+	{
+		call_integration_hook('integrate_actions', array(&$actions));
+	}
+	catch (Throwable $e)
+	{
+		// A mod's hook fell over without SMF's full action list; work with what we have.
+	}
+
+	$found = array();
+	foreach (array_diff(array_keys($actions), $core) as $name)
+	{
+		$name = (string) $name;
+		if (yuletide_clean_actions(array($name)) === array($name))
+			$found[] = $name;
+	}
+	natcasesort($found);
+
+	return array_values($found);
+}
+
+/**
+ * Everything the "Pages without Christmas" checkboxes need.
+ */
+function yuletide_exempt_choices()
+{
+	global $txt, $modSettings;
+
+	$forum = array();
+	foreach (array('_index', '_board', '_topic', 'calendar', 'profile', 'pm', 'search', 'recent', 'unread',
+		'unreadreplies', 'mlist', 'who', 'stats', 'groups', 'help', 'post', 'moderate', 'admin', 'login', 'signup') as $key)
+		$forum[$key] = isset($txt['yuletide_exempt_page_' . $key]) ? $txt['yuletide_exempt_page_' . $key] : $key;
+
+	$mods = array();
+	foreach (yuletide_detect_actions() as $name)
+		$mods[$name] = $name;
+
+	// Ticked earlier but not found now (the mod may be switched off): keep them so they aren't lost on save.
+	$ticked = yuletide_clean_actions(isset($modSettings['yuletide_exempt_actions']) ? $modSettings['yuletide_exempt_actions'] : '');
+	$missing = array();
+	foreach ($ticked as $name)
+		if (!isset($forum[$name]) && !isset($mods[$name]))
+			$missing[$name] = $name;
+
+	return array(
+		'forum' => $forum,
+		'mods' => $mods,
+		'missing' => $missing,
+		'ticked' => array_flip($ticked),
+	);
 }
 
 /* ---------------- Advent calendar editor ---------------- */
@@ -221,8 +325,9 @@ function yuletide_admin_advent()
 
 	$context['yuletide_admin_doors'] = $doors;
 	$context['yuletide_admin_year'] = $state['year'];
-	$context['yuletide_saved'] = !empty($_SESSION['adm-save']);
-	unset($_SESSION['adm-save']);
+	// Admin.php normally turns adm-save into saved_successful before we get here.
+	$context['yuletide_saved'] = !empty($context['saved_successful']) || !empty($_SESSION['adm-save']);
+	unset($_SESSION['adm-save'], $context['saved_successful']);
 	$context['post_url'] = $scripturl . '?action=admin;area=yuletide;sa=advent;save';
 	$context['sub_template'] = 'yuletide_admin_advent';
 }
@@ -377,9 +482,11 @@ function yuletide_santa_draw()
 		'username' => $user_info['username'],
 	);
 
+	$forum_name = isset($context['forum_name_html_safe']) ? $context['forum_name_html_safe'] : $smcFunc['htmlspecialchars']($context['forum_name'], ENT_QUOTES);
 	foreach ($pairs as $pair)
 	{
-		$body = sprintf($body_template, $members[$pair[1]], $scripturl . '?action=yuletide;sa=santa', $context['forum_name']);
+		$body = sprintf($body_template, $members[$pair[1]], $scripturl . '?action=yuletide;sa=santa', $forum_name);
+		preparsecode($body);
 		sendpm(array('to' => array($pair[0]), 'bcc' => array()), $subject, $body, false, $from);
 	}
 

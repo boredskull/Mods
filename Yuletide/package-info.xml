@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:Yuletide</id>
 	<name>Yuletide</name>
-	<version>1.0.1</version>
+	<version>1.0.3</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -28,11 +28,12 @@
 		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" />
 		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" />
+		<hook hook="integrate_theme_options" function="yuletide_theme_options" />
 
 		<redirect url="?action=admin;area=yuletide;sa=settings" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0" for="2.1.*">
+	<upgrade from="1.0.0-1.0.2" for="2.1.*">
 		<require-file name="Sources/Yuletide.php" destination="$sourcedir" />
 		<require-file name="Sources/Yuletide-Admin.php" destination="$sourcedir" />
 		<require-file name="Themes/default/Yuletide.template.php" destination="$themedir" />
@@ -51,6 +52,7 @@
 		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" />
 		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" />
+		<hook hook="integrate_theme_options" function="yuletide_theme_options" />
 
 		<redirect url="?action=admin;area=yuletide;sa=settings" timeout="3000" />
 	</upgrade>
@@ -65,6 +67,7 @@
 		<hook hook="integrate_load_permissions" function="yuletide_load_permissions" reverse="true" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="yuletide_illegal_guest_permissions" reverse="true" />
 		<hook hook="integrate_bbc_codes" function="yuletide_bbc_codes" reverse="true" />
+		<hook hook="integrate_theme_options" function="yuletide_theme_options" reverse="true" />
 
 		<database>uninstall.php</database>
 

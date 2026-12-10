@@ -99,6 +99,7 @@ $defaults = array(
 	'bbm_mobile_toolbar' => 1,
 	'bbm_revisions_keep' => 50,
 	'bbm_custom_css' => '',
+	'bbm_appearance' => '{}',
 	'bbm_tooltips' => '',
 );
 

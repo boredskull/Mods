@@ -26,7 +26,7 @@ function pw_credits()
 	global $context, $txt;
 
 	loadLanguage('ProfileWall');
-	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.1.2');
+	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.1.3');
 }
 
 /**

@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 function bbm_h($s)
@@ -790,4 +790,40 @@ function template_bbm_diagnostics()
 		echo '<code>[', bbm_h($tag), ']</code> ';
 	echo '</p>
 	</div>';
+}
+
+/* Theme-aware appearance controls */
+function template_bbm_appearance()
+{
+	global $context, $txt;
+	template_bbm_notices();
+	template_bbm_title($txt['bbm_tab_appearance'], $txt['bbm_appearance_intro']);
+	if (!empty($context['bbm_appearance_contrast_warning']))
+		echo '<div class="noticebox">', bbm_h($context['bbm_appearance_contrast_warning']), '</div>';
+	$id = (int) $context['bbm_appearance_theme'];
+	$scheme = $context['bbm_appearance_scheme'];
+	echo '<form method="get" action="', $context['bbm_url'], '">
+		<input type="hidden" name="action" value="admin"><input type="hidden" name="area" value="bbcmanager">
+		<input type="hidden" name="sa" value="appearance">
+		<label for="bbm-theme">', $txt['bbm_appearance_theme'], '</label>
+		<select id="bbm-theme" name="theme">';
+	foreach ($context['bbm_appearance_themes'] as $theme_id => $name)
+		echo '<option value="', (int) $theme_id, '"', $id === (int) $theme_id ? ' selected' : '', '>', bbm_h($name), '</option>';
+	echo '</select> <button class="button" type="submit">', $txt['bbm_appearance_select'], '</button></form>
+	<form class="bbm_form windowbg" method="post" action="', $context['bbm_url'], ';sa=appearance">
+		<input type="hidden" name="theme_id" value="', $id, '">
+		<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+		<input type="hidden" name="', $context['bbm_appearance_token_var'], '" value="', $context['bbm_appearance_token'], '">
+		<dl class="settings"><dt>', $txt['bbm_appearance_custom'], '</dt><dd><input type="checkbox" name="bbm_appearance_enabled" value="1"', !empty($scheme['enabled']) ? ' checked' : '', '></dd>';
+	foreach (array('text' => 'bbm_appearance_text', 'background' => 'bbm_appearance_background',
+		'border' => 'bbm_appearance_border', 'title_text' => 'bbm_appearance_title_text',
+		'title_background' => 'bbm_appearance_title_background') as $key => $label)
+	{
+		$value = isset($scheme[$key]) ? $scheme[$key] : '';
+		echo '<dt><label for="bbm-', $key, '">', $txt[$label], '</label></dt>
+		<dd><input type="text" id="bbm-', $key, '" name="bbm_', $key, '" value="', bbm_h($value),
+			'" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#336699"> <span class="smalltext">', $txt['bbm_appearance_optional'], '</span></dd>';
+	}
+	echo '</dl><p class="smalltext">', $txt['bbm_appearance_note'], '</p>
+	<div class="righttext"><button class="button" type="submit" name="bbm_save_appearance" value="1">', $txt['bbm_save'], '</button></div></form>';
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull Hide Banned Members 1.0.2
+ * BoredSkull Hide Banned Members 1.0.3
  * SMF 2.1.x; ISC license.
  * No core edits, no additional database tables.
  */
@@ -78,7 +78,7 @@ function bshbm_settings($return_config = false)
 /**
  * Fetch account-specific, active access/login bans.
  * An IP, hostname or email match is deliberately NOT treated as an account ban.
- * Expired or future-dated rules are excluded. The cache is intentionally short,
+ * Expired or future-dated rules are excluded. SMF stores permanent bans with a NULL expiry. The cache is intentionally short,
  * so ban changes show up promptly without introducing stale permanent state.
  *
  * @return array<int,bool> Member IDs as a membership set.
@@ -98,7 +98,7 @@ function bshbm_banned_ids()
             INNER JOIN {db_prefix}ban_groups AS bg ON (bg.id_ban_group = bi.id_ban_group)
         WHERE bi.id_member > {int:zero}
             AND bg.ban_time <= {int:now}
-            AND (bg.expire_time = {int:zero} OR bg.expire_time > {int:now})
+            AND (bg.expire_time IS NULL OR bg.expire_time = {int:zero} OR bg.expire_time > {int:now})
             AND (bg.cannot_access = {int:yes} OR bg.cannot_login = {int:yes})',
         array('zero' => 0, 'now' => $now, 'yes' => 1)
     );
@@ -193,7 +193,7 @@ function bshbm_admin_member_list(&$options)
                     ON bshbg.id_ban_group = bshbi.id_ban_group
             WHERE bshbi.id_member = mem.id_member
                 AND bshbg.ban_time <= {int:bshbm_now}
-                AND (bshbg.expire_time = {int:bshbm_zero} OR bshbg.expire_time > {int:bshbm_now})
+                AND (bshbg.expire_time IS NULL OR bshbg.expire_time = {int:bshbm_zero} OR bshbg.expire_time > {int:bshbm_now})
                 AND (bshbg.cannot_access = {int:bshbm_yes} OR bshbg.cannot_login = {int:bshbm_yes})
         )';
     $params_extra = array('bshbm_banned_status' => 10, 'bshbm_now' => time(), 'bshbm_zero' => 0, 'bshbm_yes' => 1);
@@ -228,4 +228,12 @@ function bshbm_admin_notice(&$options)
         'position' => 'top_of_list',
         'value' => '<div class="information">' . sprintf($txt['bshbm_hidden_count'], $n) . '</div>',
     );
+}
+
+/** integrate_credits */
+function bshbm_credits()
+{
+    global $context, $txt;
+    loadLanguage('BsHideBannedMembers');
+    $context['copyrights']['mods'][] = sprintf($txt['bshbm_credits'], $txt['bshbm_by']);
 }

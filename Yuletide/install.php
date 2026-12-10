@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.1
+ * @version 1.0.3
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -87,6 +87,9 @@ foreach ($tables as $name => $table)
 
 /* ---------------- Settings (only ones not already set) ---------------- */
 
+// A fresh install, rather than an upgrade over an earlier version?
+$yuletide_fresh = !isset($modSettings['yuletide_mode']);
+
 $defaults = array(
 	'yuletide_mode' => 'auto',
 	'yuletide_season_start' => '12-01',
@@ -102,13 +105,16 @@ $defaults = array(
 	'yuletide_snow_density' => 90,
 	'yuletide_snow_style' => 'mixed',
 	'yuletide_snow_wind' => 1,
+	'yuletide_snow_layer' => 'front',
 	'yuletide_lights' => 1,
 	'yuletide_lights_style' => 'multi',
 	'yuletide_sleigh' => 1,
 	'yuletide_sleigh_interval' => 90,
+	'yuletide_sleigh_team' => 4,
 	'yuletide_hats' => 1,
 	'yuletide_caps' => 1,
 	'yuletide_toggle' => 1,
+	'yuletide_profile_options' => 1,
 	'yuletide_reduced_motion' => 1,
 	'yuletide_advent' => 1,
 	'yuletide_advent_25' => 1,
@@ -120,6 +126,9 @@ $defaults = array(
 	'yuletide_hunt' => 1,
 	'yuletide_hunt_chance' => 8,
 	'yuletide_hunt_cap' => 10,
+	'yuletide_exempt_mode' => 'all',
+	'yuletide_exempt_actions' => '',
+	'yuletide_exempt_extra' => '',
 );
 
 $new = array();
@@ -131,15 +140,17 @@ if (!empty($new))
 
 /* ---------------- Permissions: regular members can play ---------------- */
 
-$smcFunc['db_insert']('ignore',
-	'{db_prefix}permissions',
-	array('id_group' => 'int', 'permission' => 'string', 'add_deny' => 'int'),
-	array(
-		array(0, 'yuletide_santa', 1),
-		array(0, 'yuletide_hunt', 1),
-	),
-	array('id_group', 'permission')
-);
+// Only on a fresh install, so an upgrade doesn't undo changes the admin has made.
+if ($yuletide_fresh)
+	$smcFunc['db_insert']('ignore',
+		'{db_prefix}permissions',
+		array('id_group' => 'int', 'permission' => 'string', 'add_deny' => 'int'),
+		array(
+			array(0, 'yuletide_santa', 1),
+			array(0, 'yuletide_hunt', 1),
+		),
+		array('id_group', 'permission')
+	);
 
 /* ---------------- Starter Advent calendar ---------------- */
 

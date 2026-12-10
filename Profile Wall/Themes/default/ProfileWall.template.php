@@ -53,7 +53,7 @@ function template_pw_wall()
 		<form action="', $pw['url'], ';sa=post" method="post" accept-charset="', $context['character_set'], '" id="pw_post_form" class="windowbg pw_post_form">
 			<h4 class="pw_form_title">', $pw['is_owner'] ? $txt['pw_post_own'] : $txt['pw_leave_comment'], '</h4>';
 
-		template_control_richedit($pw['editor_id'], null, null);
+		template_pw_editor($pw['editor_id']);
 
 		echo '
 			<div class="pw_form_buttons">';
@@ -273,7 +273,7 @@ function template_pw_edit()
 		<textarea name="pw_reply_body" rows="5" required', !empty($pw['max_length']) ? ' data-pw-max="' . $pw['max_length'] . '"' : '', '>', htmlspecialchars(un_htmlspecialchars($pw['value']), ENT_QUOTES, 'UTF-8'), '</textarea>
 		<span class="pw_counter smalltext"></span>';
 	else
-		template_control_richedit('pw_body', null, null);
+		template_pw_editor('pw_body');
 
 	echo '
 		<div class="pw_form_buttons">
@@ -457,4 +457,19 @@ function template_pw_admin_reports()
 			<li><a href="', $scripturl, '?action=admin;area=profilewall;sa=reports;remove=', $item['report_id'], ';', $session, '" class="you_sure" data-confirm="', $txt['pw_delete_confirm'], '"><span class="main_icons remove_button"></span> ', $txt['pw_delete_comment'], '</a></li>
 		</ul>
 	</div>';
+}
+
+/**
+ * The rich editor, with the BBC toolbar and smileys shown or hidden
+ * according to the admin settings (null hides them, as in SMF core).
+ */
+function template_pw_editor($editor_id)
+{
+	global $modSettings;
+
+	template_control_richedit(
+		$editor_id,
+		!empty($modSettings['pw_smileys']) ? 'smileyBox_' . $editor_id : null,
+		!empty($modSettings['pw_bbc_toolbar']) && !empty($modSettings['enableBBC']) ? 'bbcBox_' . $editor_id : null
+	);
 }
