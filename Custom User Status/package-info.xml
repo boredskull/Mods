@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+<id>boredskull:custom-user-status</id><name>Custom User Status</name><version>1.1.1</version><type>modification</type>
+<install for="2.1 - 2.1.99">
+<readme type="file" parsebbc="false">README.md</readme>
+<license type="file" parsebbc="false">LICENSE.txt</license>
+<require-file name="Sources/BoredSkullCustomStatus.php" destination="$sourcedir" />
+<require-file name="Themes/default/BoredSkullCustomStatus.template.php" destination="$themedir" />
+<require-file name="Themes/default/css/bscus.css" destination="$themedir/css" />
+<require-file name="Themes/default/languages/BoredSkullCustomStatus.english.php" destination="$languagedir" />
+<database>install.php</database>
+<hook hook="integrate_modify_modifications" function="BSCUS_admin_tab" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_profile_areas" function="BSCUS_profile_areas" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_prepare_display_context" function="BSCUS_display" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_bscus_away_info" function="BSCUS_provide_away_info" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_daily_maintenance" function="BSCUS_daily_cleanup" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_display_message_list" function="BSCUS_display_message_list" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_custom_profile_fields" function="BSCUS_profile_fields" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_theme" function="BSCUS_load_theme" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_credits" function="BSCUS_credits" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_permissions" function="BSCUS_permissions" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_moderate_areas" function="BSCUS_moderate_areas" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_fetch_alerts" function="BSCUS_fetch_alerts" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_bsar_triggers" function="BSCUS_bsar_triggers" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_prepare_pm_context" function="BSCUS_pm_display" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_delete_members" function="BSCUS_delete_members" file="$sourcedir/BoredSkullCustomStatus.php" />
+<redirect url="$scripturl?action=admin;area=modsettings;sa=bscus" timeout="1500" />
+</install>
+<upgrade from="1.0.7 - 1.1.0" for="2.1 - 2.1.99">
+<readme type="file" parsebbc="false">README.md</readme>
+<require-file name="Sources/BoredSkullCustomStatus.php" destination="$sourcedir" />
+<require-file name="Themes/default/BoredSkullCustomStatus.template.php" destination="$themedir" />
+<require-file name="Themes/default/css/bscus.css" destination="$themedir/css" />
+<require-file name="Themes/default/languages/BoredSkullCustomStatus.english.php" destination="$languagedir" />
+<database>install.php</database>
+<hook hook="integrate_modify_modifications" function="BSCUS_admin_tab" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_profile_areas" function="BSCUS_profile_areas" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_prepare_display_context" function="BSCUS_display" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_bscus_away_info" function="BSCUS_provide_away_info" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_daily_maintenance" function="BSCUS_daily_cleanup" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_display_message_list" function="BSCUS_display_message_list" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_custom_profile_fields" function="BSCUS_profile_fields" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_theme" function="BSCUS_load_theme" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_credits" function="BSCUS_credits" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_load_permissions" function="BSCUS_permissions" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_moderate_areas" function="BSCUS_moderate_areas" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_fetch_alerts" function="BSCUS_fetch_alerts" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_bsar_triggers" function="BSCUS_bsar_triggers" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_prepare_pm_context" function="BSCUS_pm_display" file="$sourcedir/BoredSkullCustomStatus.php" />
+<hook hook="integrate_delete_members" function="BSCUS_delete_members" file="$sourcedir/BoredSkullCustomStatus.php" />
+<redirect url="$scripturl?action=admin;area=modsettings;sa=bscus" timeout="1500" />
+</upgrade>
+<uninstall for="2.1 - 2.1.99">
+<database>uninstall-db.php</database>
+<hook hook="integrate_modify_modifications" function="BSCUS_admin_tab" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_profile_areas" function="BSCUS_profile_areas" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_prepare_display_context" function="BSCUS_display" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_bscus_away_info" function="BSCUS_provide_away_info" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_daily_maintenance" function="BSCUS_daily_cleanup" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_display_message_list" function="BSCUS_display_message_list" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_load_custom_profile_fields" function="BSCUS_profile_fields" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_load_theme" function="BSCUS_load_theme" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_credits" function="BSCUS_credits" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_load_permissions" function="BSCUS_permissions" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_moderate_areas" function="BSCUS_moderate_areas" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_fetch_alerts" function="BSCUS_fetch_alerts" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_bsar_triggers" function="BSCUS_bsar_triggers" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_prepare_pm_context" function="BSCUS_pm_display" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<hook hook="integrate_delete_members" function="BSCUS_delete_members" file="$sourcedir/BoredSkullCustomStatus.php" reverse="true" />
+<remove-file name="$sourcedir/BoredSkullCustomStatus.php" />
+<remove-file name="$themedir/BoredSkullCustomStatus.template.php" />
+<remove-file name="$themedir/css/bscus.css" />
+<remove-file name="$languagedir/BoredSkullCustomStatus.english.php" />
+</uninstall>
+</package-info>

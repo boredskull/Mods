@@ -1,0 +1,18 @@
+/* Custom User Status 1.1.1 - BoredSkull */
+.bscus-status { margin-top: .35em; max-width: 100%; }
+.bscus-status-text { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+.bscus-away { display: inline-block; padding: .05em .5em; border-radius: .7em; font-size: .85em; line-height: 1.35; border: 1px solid rgba(127, 127, 127, .45); }
+.bscus-is-away .bscus-status-text { opacity: .9; }
+.bscus-presets { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: 1em; }
+.bscus-presets-label { font-weight: bold; margin-right: .3em; }
+.bscus-remove { display: inline-flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .5em 0 0; }
+.bscus-find { display: flex; gap: .5em; align-items: center; }
+.bscus-table { width: 100%; }
+.bscus-table td, .bscus-table th { padding: .45em .6em; vertical-align: top; }
+.bscus-find { flex-wrap: wrap; }
+.bscus-total { margin-left: auto; opacity: .8; }
+.bscus-preview-wrap { display: flex; gap: .6em; align-items: flex-start; margin-bottom: 1em; padding-bottom: .8em; border-bottom: 1px solid rgba(127, 127, 127, .25); }
+.bscus-preview { min-width: 12em; }
+.bscus-preview .bscus-status { margin-top: 0; }
+.bscus-count.bscus-over { color: #c00; font-weight: bold; }
+#bscus_date[hidden] { display: none; }

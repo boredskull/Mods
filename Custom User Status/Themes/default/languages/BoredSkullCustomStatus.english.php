@@ -1,0 +1,78 @@
+<?php
+// Custom User Status 1.1.1 - English. BoredSkull, ISC licence.
+if (!defined('SMF')) die('No direct access...');
+
+$txt['bscus_title'] = 'Custom User Status';
+$txt['bscus_admin_desc'] = 'Configure custom member statuses.';
+$txt['bscus_admin_perms'] = 'Who can set a status ("Set a custom status") and who can remove other members\' statuses ("Remove members\' custom statuses") is set in <a href="%s">Permissions</a>.';
+$txt['bscus_enabled'] = 'Enable Custom User Status';
+$txt['bscus_allow_away'] = 'Allow members to mark themselves away';
+$txt['bscus_max_days'] = 'Maximum expiry duration in days';
+$txt['bscus_max_chars'] = 'Maximum status message length';
+$txt['bscus_placement'] = 'Where statuses show in posts';
+$txt['bscus_place_below_avatar'] = 'Below the avatar';
+$txt['bscus_place_above_member'] = 'Above the member name';
+$txt['bscus_place_bottom_poster'] = 'Bottom of the poster info';
+$txt['bscus_place_above_signature'] = 'Above the signature';
+$txt['bscus_place_below_signature'] = 'Below the signature';
+$txt['bscus_show_label'] = 'Show the "STATUS:" label';
+$txt['bscus_show_posts'] = 'Show statuses on topic posts';
+$txt['bscus_show_pm'] = 'Show statuses on personal messages';
+$txt['bscus_show_profile'] = 'Show statuses on profile summaries';
+$txt['bscus_presets'] = 'Quick statuses';
+$txt['bscus_presets_help'] = 'One per line: emoji|text|duration|away. Durations: never, 30m, 1h, 4h, today, week. Add |away to also mark the member away. Up to 12.';
+$txt['bscus_emoji'] = 'Emoji or symbol';
+$txt['bscus_emoji_suggestions'] = '😀 😎 🎮 📚 💼 🌴 ✈️ 🤒 🎉 🎧 🏠 🔕 ☕ 💤 🛠️ ❤️';
+$txt['bscus_message'] = 'Status message';
+$txt['bscus_expires'] = 'Expiry date';
+$txt['bscus_clear_after'] = 'Clear after';
+$txt['bscus_dur_never'] = 'Don\'t clear';
+$txt['bscus_dur_30m'] = '30 minutes';
+$txt['bscus_dur_1h'] = '1 hour';
+$txt['bscus_dur_4h'] = '4 hours';
+$txt['bscus_dur_today'] = 'Today';
+$txt['bscus_dur_week'] = 'This week';
+$txt['bscus_dur_date'] = 'On a date:';
+$txt['bscus_dur_keep'] = 'Keep current (%s)';
+$txt['bscus_tz_help'] = 'Dates end at 23:59 in your time zone (%s).';
+$txt['bscus_quick'] = 'Quick status:';
+$txt['bscus_away'] = 'Away';
+$txt['bscus_away_until'] = 'Away until %s';
+$txt['bscus_until'] = 'Until %s';
+$txt['bscus_away_help'] = 'Indicates to other members that you are currently away.';
+$txt['bscus_mention_warning_help'] = 'Compatible mention extensions can display an away warning. This does not suppress SMF notifications.';
+$txt['bscus_save'] = 'Save status';
+$txt['bscus_invalid_date'] = 'Choose a time in the future, within the allowed duration.';
+$txt['bscus_invalid_emoji'] = 'The emoji or symbol contains invalid characters or is too long.';
+$txt['bscus_clear_help'] = 'Use Clear status to remove the message, emoji, expiry and Away flag.';
+$txt['bscus_invalid_input'] = 'The submitted status contains invalid data. Please try again.';
+$txt['bscus_status_label'] = 'STATUS:';
+$txt['bscus_clear'] = 'Clear status';
+$txt['bscus_max_help'] = 'Maximum %d characters.';
+$txt['bscus_chars_left'] = '%d characters left';
+$txt['bscus_preview'] = 'Preview:';
+$txt['bscus_preview_empty'] = 'No status set.';
+$txt['bscus_too_long'] = 'Your status message is longer than the permitted character limit.';
+$txt['bscus_credits'] = 'Custom User Status %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+
+// Staff
+$txt['bscus_none'] = 'This member has no status.';
+$txt['bscus_remove'] = 'Remove status';
+$txt['bscus_remove_reason'] = 'Reason (sent to the member)';
+$txt['bscus_remove_help'] = 'The member gets an alert. They can set a new status afterwards.';
+$txt['bscus_find'] = 'Search statuses or members';
+$txt['bscus_search'] = 'Search';
+$txt['bscus_none_found'] = 'No current statuses.';
+$txt['bscus_member'] = 'Member';
+$txt['bscus_updated'] = 'Set';
+$txt['bscus_away_only'] = 'Away only';
+$txt['bscus_total'] = '%d current statuses';
+$txt['bscus_removed_done'] = 'The status was removed and the member has been alerted.';
+$txt['bscus_bsar_away'] = 'Custom User Status: member set Away';
+
+$txt['permissionname_bscus_set'] = 'Set a custom status';
+$txt['permissionhelp_bscus_set'] = 'Lets members set their own status message, emoji, end time and Away flag.';
+$txt['permissionname_bscus_moderate'] = 'Remove members\' custom statuses';
+$txt['permissionhelp_bscus_moderate'] = 'Lets staff see and remove any member\'s status, from their profile or Moderation Center › Custom User Status.';
+$txt['alert_bscus_removed'] = 'A moderator removed your <a href="{content_link}">status</a>.{reason}';
+$txt['bscus_alert_reason'] = ' Reason: %s';
