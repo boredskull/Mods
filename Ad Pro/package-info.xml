@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:AdPro</id>
+	<name>AdPro</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="adpro-webhook.php" destination="$boarddir" />
+		<require-file name="Sources/AdPro.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProPayments.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProTasks.php" destination="$sourcedir" />
+		<require-file name="Themes/default/AdPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/AdProAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/adpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/adpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/AdPro.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="adp_actions" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_menu_buttons" function="adp_buttons" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_permissions" function="adp_permissions" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_admin_areas" function="adp_admin_areas" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_credits" function="adp_credits" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_whos_online" function="adp_whos_online" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_fetch_alerts" function="adp_fetch_alerts" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_bsar_triggers" function="adp_bsar_triggers" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_theme" function="adp_load_theme" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_prepare_display_context" function="adp_display_context" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_buffer" function="adp_buffer" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="adp_illegal_guest_permissions" file="$sourcedir/AdPro.php" />
+		<redirect url="$scripturl?action=admin;area=adpro;sa=settings" />
+	</install>
+
+	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="adpro-webhook.php" destination="$boarddir" />
+		<require-file name="Sources/AdPro.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProPayments.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/AdProTasks.php" destination="$sourcedir" />
+		<require-file name="Themes/default/AdPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/AdProAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/adpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/adpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/AdPro.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<!-- 1.0.0 added link words from the post cache hook; 1.1.0 adds them per visitor instead. -->
+		<hook hook="integrate_post_parsebbc" function="adp_link_words" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_actions" function="adp_actions" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_menu_buttons" function="adp_buttons" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_permissions" function="adp_permissions" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_admin_areas" function="adp_admin_areas" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_credits" function="adp_credits" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_whos_online" function="adp_whos_online" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_fetch_alerts" function="adp_fetch_alerts" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_bsar_triggers" function="adp_bsar_triggers" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_theme" function="adp_load_theme" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_prepare_display_context" function="adp_display_context" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_buffer" function="adp_buffer" file="$sourcedir/AdPro.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="adp_illegal_guest_permissions" file="$sourcedir/AdPro.php" />
+		<redirect url="$scripturl?action=admin;area=adpro;sa=overview" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_actions" function="adp_actions" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="adp_buttons" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="adp_permissions" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="adp_admin_areas" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="adp_credits" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="adp_whos_online" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="adp_fetch_alerts" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="adp_bsar_triggers" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="adp_load_theme" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="adp_display_context" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_buffer" function="adp_buffer" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="adp_illegal_guest_permissions" file="$sourcedir/AdPro.php" reverse="true" />
+		<hook hook="integrate_post_parsebbc" function="adp_link_words" file="$sourcedir/AdPro.php" reverse="true" />
+		<code>uninstall-code.php</code>
+		<database>uninstall-db.php</database>
+		<remove-file name="$boarddir/adpro-webhook.php" />
+		<remove-file name="$sourcedir/AdPro.php" />
+		<remove-file name="$sourcedir/AdProPayments.php" />
+		<remove-file name="$sourcedir/AdProAdmin.php" />
+		<remove-file name="$sourcedir/AdProTasks.php" />
+		<remove-file name="$themedir/AdPro.template.php" />
+		<remove-file name="$themedir/AdProAdmin.template.php" />
+		<remove-file name="$themedir/css/adpro.css" />
+		<remove-file name="$themedir/scripts/adpro.js" />
+		<remove-file name="$languagedir/AdPro.english.php" />
+	</uninstall>
+</package-info>
