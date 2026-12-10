@@ -1,11 +1,11 @@
-[size=14pt][b]Profile Wall v1.1.2[/b][/size] for SMF 2.1.x
+[size=14pt][b]Profile Wall v1.1.3[/b][/size] for SMF 2.1.x
 
 Adds a comment "Wall" tab to every member's profile. Written from scratch, 100% hook-based: no core files are edited.
 
 [b]Core features[/b]
 [list]
 [li]Wall tab on each profile with paginated comments (per-page setting)[/li]
-[li]Full SMF editor with BBCode and smileys[/li]
+[li]Full SMF editor with BBCode and smileys, with optional BBC toolbar and smiley picker (admin settings)[/li]
 [li]Edit / delete own or any comments (own/any permissions)[/li]
 [li]Poster info box: avatar, group, post count, online dot[/li]
 [li]Approval queue for groups without the "post without approval" permission[/li]
@@ -34,6 +34,13 @@ Adds a comment "Wall" tab to every member's profile. Written from scratch, 100% 
 [b]Permissions:[/b] Admin > Members > Permissions > (group) > "Profile Wall"
 
 Default permissions on install: guests can view; regular members can view, post, edit/delete own; global moderators can moderate.
+
+[b]Version 1.1.3 changes[/b]
+[list]
+[li]Added the BBC toolbar to the wall comment box, matching the normal post editor, with an admin setting to show or hide it.[/li]
+[li]Added an admin setting to show or hide the smiley picker on the wall comment box.[/li]
+[li]Both apply to new comments and to editing comments; both are on by default.[/li]
+[/list]
 
 [b]Version 1.1.2 changes[/b]
 [list]

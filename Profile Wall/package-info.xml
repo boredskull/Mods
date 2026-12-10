@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:ProfileWall</id>
 	<name>Profile Wall</name>
-	<version>1.1.2</version>
+	<version>1.1.3</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -34,6 +34,7 @@
 	<!-- Data-preserving upgrade: reuse existing tables, settings and installed hooks. -->
 	<upgrade from="1.0.*" for="2.1.*">
 		<readme parsebbc="true">readme.txt</readme>
+		<database>install.php</database>
 		<require-file name="Sources/ProfileWall.php" destination="$sourcedir" />
 		<require-file name="Sources/ProfileWall-Hooks.php" destination="$sourcedir" />
 		<require-file name="Themes/default/ProfileWall.template.php" destination="$themedir" />
@@ -43,8 +44,9 @@
 		<hook hook="integrate_fetch_alerts" function="pw_fetch_alerts" file="$sourcedir/ProfileWall-Hooks.php" />
 	</upgrade>
 
-	<upgrade from="1.1.0,1.1.1" for="2.1.*">
+	<upgrade from="1.1.0-1.1.2" for="2.1.*">
 		<readme parsebbc="true">readme.txt</readme>
+		<database>install.php</database>
 		<require-file name="Sources/ProfileWall.php" destination="$sourcedir" />
 		<require-file name="Sources/ProfileWall-Hooks.php" destination="$sourcedir" />
 		<require-file name="Themes/default/ProfileWall.template.php" destination="$themedir" />
