@@ -1,0 +1,46 @@
+.mp-workspace {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(15em, 2fr);
+	align-items: start;
+	gap: 1em;
+	margin-top: 1em;
+}
+.mp-workspace fieldset {
+	margin: 0 0 .8em;
+	padding: .8em;
+	min-width: 0;
+	border: 1px solid rgba(128, 128, 128, .4);
+	border-radius: .4em;
+}
+.mp-workspace legend, .mp-details summary { font-weight: 600; }
+.mp-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+	gap: .4em;
+	margin-bottom: .5em;
+}
+.mp-choice {
+	display: flex;
+	align-items: center;
+	gap: .55em;
+	padding: .55em .7em;
+	border: 1px solid rgba(128, 128, 128, .35);
+	border-radius: .35em;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.mp-choice:focus-within, .mp-choice:has(input:checked) { outline: 1px solid currentColor; }
+.mp-choice input { flex: none; margin: 0; }
+.mp-choice small { display: block; }
+.mp-controls label, .mp-controls select { display: block; width: 100%; box-sizing: border-box; }
+.mp-controls select { margin: .2em 0 .65em; }
+.mp-buttons { display: flex; flex-wrap: wrap; gap: .4em; }
+.mp-controls .button, .mp-details .button { float: none; margin: 0; }
+.mp-details summary { cursor: pointer; padding: .65em 0; }
+@media (max-width: 760px) {
+	.mp-workspace { grid-template-columns: minmax(0, 1fr); gap: .5em; }
+}
+.mp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin-top: .8em; padding-top: .8em; border-top: 1px solid rgba(128, 128, 128, .3); }
+.mp-tools .button { float: none; margin: 0; }
+.mp-import { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; margin: 0 0 0 auto; }
+.mp-note { margin: .6em 0 0; }

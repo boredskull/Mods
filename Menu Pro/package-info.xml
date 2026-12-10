@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info">
+  <id>BoredSkull:MenuPro</id>
+  <name>MenuPro</name>
+  <version>1.2.1</version>
+  <type>modification</type>
+  <install for="2.1.*">
+    <readme type="file" parsebbc="true">readme.txt</readme>
+    <license type="file" parsebbc="false">LICENSE.txt</license>
+    <require-file name="MenuPro.php" destination="$sourcedir" />
+    <require-file name="MenuProLayout.php" destination="$sourcedir" />
+    <require-file name="MenuProAdmin.php" destination="$sourcedir" />
+    <require-file name="menupro-admin.css" destination="$themedir/css" />
+    <require-file name="MenuPro.template.php" destination="$themedir" />
+    <require-file name="MenuProDefaults.english.php" destination="$languagedir" />
+    <require-file name="MenuPro.english.php" destination="$languagedir" />
+    <database>install.php</database>
+    <hook hook="integrate_modify_modifications" function="MenuPro::modSettings" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_menu_buttons" function="MenuPro::captureButtons" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_theme_context" function="MenuPro::themeContext" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_credits" function="MenuPro::credits" file="$sourcedir/MenuPro.php" />
+    <redirect url="$scripturl?action=admin;area=modsettings;sa=general" timeout="3000" />
+  </install>
+  <!-- One path for every earlier build. Hooks retired in 1.1.0 are removed if still present. -->
+  <upgrade from="1.0.0-1.2.0" for="2.1.*">
+    <readme type="file" parsebbc="true">readme.txt</readme>
+    <require-file name="MenuPro.php" destination="$sourcedir" />
+    <require-file name="MenuProLayout.php" destination="$sourcedir" />
+    <require-file name="MenuProAdmin.php" destination="$sourcedir" />
+    <require-file name="menupro-admin.css" destination="$themedir/css" />
+    <require-file name="MenuPro.template.php" destination="$themedir" />
+    <require-file name="MenuProDefaults.english.php" destination="$languagedir" />
+    <require-file name="MenuPro.english.php" destination="$languagedir" />
+    <database>install.php</database>
+    <hook hook="integrate_admin_areas" function="MenuPro::adminAreas" file="$sourcedir/MenuPro.php" reverse="true" />
+    <hook hook="integrate_current_action" function="MenuPro::currentAction" file="$sourcedir/MenuPro.php" reverse="true" />
+    <hook hook="integrate_modify_modifications" function="MenuPro::modSettings" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_menu_buttons" function="MenuPro::captureButtons" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_theme_context" function="MenuPro::themeContext" file="$sourcedir/MenuPro.php" />
+    <hook hook="integrate_credits" function="MenuPro::credits" file="$sourcedir/MenuPro.php" />
+    <redirect url="$scripturl?action=admin;area=modsettings;sa=general" timeout="3000" />
+  </upgrade>
+  <uninstall for="2.1.*">
+    <hook hook="integrate_modify_modifications" function="MenuPro::modSettings" file="$sourcedir/MenuPro.php" reverse="true" />
+    <hook hook="integrate_menu_buttons" function="MenuPro::captureButtons" file="$sourcedir/MenuPro.php" reverse="true" />
+    <hook hook="integrate_theme_context" function="MenuPro::themeContext" file="$sourcedir/MenuPro.php" reverse="true" />
+    <hook hook="integrate_credits" function="MenuPro::credits" file="$sourcedir/MenuPro.php" reverse="true" />
+    <database>remove-data.php</database>
+    <remove-file name="$sourcedir/MenuPro.php" />
+    <remove-file name="$sourcedir/MenuProLayout.php" />
+    <remove-file name="$sourcedir/MenuProAdmin.php" />
+    <remove-file name="$themedir/css/menupro-admin.css" />
+    <remove-file name="$themedir/MenuPro.template.php" />
+    <remove-file name="$languagedir/MenuProDefaults.english.php" />
+    <remove-file name="$languagedir/MenuPro.english.php" />
+  </uninstall>
+</package-info>
