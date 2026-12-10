@@ -1,7 +1,7 @@
 <?php
 /**
  * Skull Classifieds - install and upgrade (safe to run again).
- * Upgrading from 1.0.0 or 1.1.0: uninstall the old version WITHOUT removing data, then install this package.
+ * Upgrading from 1.0.0, 1.1.0 or 1.1.1: uninstall the old version WITHOUT removing data, then install this package.
  *
  * @package Skull Classifieds
  * @copyright 2026 BoredSkull
@@ -216,9 +216,17 @@ if (empty($modSettings['skc_initialized']))
 	updateSettings(array('skc_initialized' => 1));
 }
 
+// The callable names its file, so SMF loads it before running the task (2.1 has no autotask include hook).
+$skc_callable = '$sourcedir/SkullClassifieds-Subs.php|skc_task';
 if (!skc_rows('SELECT id_task FROM {db_prefix}scheduled_tasks WHERE task = {string:task}', array('task' => 'skc_task')))
 	$smcFunc['db_insert']('insert', '{db_prefix}scheduled_tasks',
 		array('next_time' => 'int', 'time_offset' => 'int', 'time_regularity' => 'int', 'time_unit' => 'string', 'disabled' => 'int', 'task' => 'string', 'callable' => 'string'),
-		array(time(), 0, 15, 'm', 0, 'skc_task', 'skc_task'), array('id_task'));
+		array(time(), 0, 15, 'm', 0, 'skc_task', $skc_callable), array('id_task'));
+else
+	$smcFunc['db_query']('', 'UPDATE {db_prefix}scheduled_tasks SET callable = {string:callable} WHERE task = {string:task}',
+		array('callable' => $skc_callable, 'task' => 'skc_task'));
+
+// Builds before 1.1.2 registered a hook that SMF 2.1 never calls; tidy it away.
+remove_integration_function('integrate_autotask_include', '$sourcedir/SkullClassifieds-Subs.php');
 
 skc_photo_dir();

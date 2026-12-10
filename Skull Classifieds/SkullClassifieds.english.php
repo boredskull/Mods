@@ -79,7 +79,7 @@ $skc_labels = array(
 	'max_photos' => 'Photos per listing', 'photo_mb' => 'Largest photo upload', 'feature_days' => 'Featured placement length',
 	'unit_currency' => 'in the listing currency', 'unit_hours' => 'hours', 'unit_days' => 'days',
 	'stripe_enabled' => 'Accept card payments with Stripe Connect', 'no_curl' => 'The PHP cURL extension is missing, so Stripe cannot be reached.',
-	'stripe_secret' => 'Stripe secret key', 'stripe_secret_sub' => 'Starts with sk_live_ or sk_test_. A restricted key needs write access to Accounts, Account Links, Checkout Sessions and Login Links.',
+	'stripe_secret' => 'Stripe secret key', 'stripe_secret_sub' => 'Starts with sk_live_ or sk_test_. A restricted key needs write access to Accounts, Account Links, Checkout Sessions, Login Links and Refunds.',
 	'stripe_whsec' => 'Webhook signing secret (your account)', 'stripe_whsec_sub' => 'Add an endpoint for %1$s listening to checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired and charge.refunded.',
 	'stripe_whsec_connect' => 'Webhook signing secret (connected accounts)', 'stripe_whsec_connect_sub' => 'Optional. A Connect endpoint for %1$s listening to account.updated keeps seller status current.',
 	'fee_percent' => 'Forum fee on card sales', 'feature_price' => 'Price for sellers to buy featured placement',
@@ -124,6 +124,7 @@ $skc_labels = array(
 	'alert_paid' => 'Your card payment of {amount} for {listing} went through',
 	'alert_payment_received' => 'You received a card payment of {amount} for {listing}',
 	'alert_refunded' => 'The card payment of {amount} for {listing} was refunded',
+	'alert_auto_refunded' => 'Your card payment of {amount} for {listing} was refunded in full because the listing was no longer reserved for you',
 	'alert_reported' => '{member} reported the listing {listing}',
 	'alert_pending' => '{member} posted {listing}, which is waiting for approval',
 );

@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullClassifieds</id>
 	<name>Skull Classifieds</name>
-	<version>1.1.1</version>
+	<version>1.1.2</version>
 	<type>modification</type>
 
 	<install for="2.1 - 2.1.99">
@@ -27,7 +27,6 @@
 		<hook hook="integrate_fetch_alerts" function="skc_fetch_alerts" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_whos_online" function="skc_whos_online" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_credits" function="skc_credits" file="$sourcedir/SkullClassifieds.php" />
-		<hook hook="integrate_autotask_include" function="$sourcedir/SkullClassifieds-Subs.php" />
 		<redirect url="?action=admin;area=classifieds" timeout="3000">installed.txt</redirect>
 	</install>
 
@@ -42,7 +41,6 @@
 		<hook hook="integrate_fetch_alerts" function="skc_fetch_alerts" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_whos_online" function="skc_whos_online" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_credits" function="skc_credits" file="$sourcedir/SkullClassifieds.php" reverse="true" />
-		<hook hook="integrate_autotask_include" function="$sourcedir/SkullClassifieds-Subs.php" reverse="true" />
 		<database>cleanup.php</database>
 		<remove-file name="$sourcedir/SkullClassifieds.php" />
 		<remove-file name="$sourcedir/SkullClassifieds-Subs.php" />

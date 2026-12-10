@@ -35,3 +35,4 @@ $smcFunc['db_query']('', '
 	WHERE m.alerts > 0');
 
 cache_put_data('skc_categories', null);
+cache_put_data('modSettings', null);

@@ -492,7 +492,7 @@ function template_skc_view()
 		}
 	}
 
-	if ($pm && !$owner)
+	if ($pm && !$owner && $r['seller_since'] > 0)
 		echo '
 					<a class="button" href="', skc_escape($scripturl . '?action=pm;sa=send;u=' . (int) $r['owner']), '">', skc_t('contact'), '</a>';
 
@@ -554,7 +554,9 @@ function template_skc_view()
 	echo '
 			<div class="windowbg skc_seller">
 				<strong>', skc_t('seller'), '</strong>
-				<p><a href="', skc_escape($scripturl . '?action=profile;u=' . (int) $r['owner']), '">', $r['seller'], '</a><br><span class="smalltext">', skc_t('member_since'), ' ', timeformat($r['seller_since'], '%B %Y'), '</span></p>
+				<p>', $r['seller_since'] > 0
+					? '<a href="' . skc_escape($scripturl . '?action=profile;u=' . (int) $r['owner']) . '">' . $r['seller'] . '</a><br><span class="smalltext">' . skc_t('member_since') . ' ' . timeformat($r['seller_since'], '%B %Y') . '</span>'
+					: $r['seller'], '</p>
 			</div>';
 
 	if (!$owner && !$guest && $r['report'] === '' && in_array($r['status'], skc_public_states(), true))

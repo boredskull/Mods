@@ -10,7 +10,7 @@
 if (!defined('SMF')) die('No direct access');
 
 if (!defined('SKC_VERSION'))
-	define('SKC_VERSION', '1.1.1');
+	define('SKC_VERSION', '1.1.2');
 
 /* ---------------------------------------------------------------------
  * Small helpers
@@ -179,6 +179,9 @@ function skc_store_image($path)
 
 	if (!$info || !in_array($info[2], $types, true) || $info[0] < 1 || $info[1] < 1 || $info[0] > 8000 || $info[1] > 8000 || $info[0] * $info[1] > 40000000)
 		return 'photo_error';
+
+	// Roughly 5 bytes per pixel while decoding and resizing.
+	setMemoryLimit(max(128, (int) ceil($info[0] * $info[1] * 5 / 1048576) + 64) . 'M');
 
 	$src = @imagecreatefromstring((string) @file_get_contents($path));
 	if (!$src)
@@ -351,7 +354,7 @@ function skc_alert_group($action)
 		'withdrawn' => 'skc_offers', 'bought' => 'skc_offers', 'released' => 'skc_offers',
 		'bid' => 'skc_bids', 'outbid' => 'skc_bids', 'won' => 'skc_bids', 'auction_sold' => 'skc_bids', 'auction_ended' => 'skc_bids',
 		'expired' => 'skc_listings', 'approved' => 'skc_listings', 'hidden' => 'skc_listings', 'featured' => 'skc_listings',
-		'paid' => 'skc_payments', 'payment_received' => 'skc_payments', 'refunded' => 'skc_payments',
+		'paid' => 'skc_payments', 'payment_received' => 'skc_payments', 'refunded' => 'skc_payments', 'auto_refunded' => 'skc_payments',
 		'reported' => 'skc_reports', 'pending' => 'skc_reports',
 	);
 	return isset($map[$action]) ? $map[$action] : 'skc_listings';

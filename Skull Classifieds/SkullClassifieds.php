@@ -110,9 +110,16 @@ function skc_fetch_alerts(&$alerts, &$formats)
 		if (!is_array($extra))
 			$extra = array();
 		$url = $scripturl . '?action=classifieds;sa=view;id=' . (int) $alert['content_id'];
-		$member = !empty($alert['id_member_started'])
-			? '<a href="' . $scripturl . '?action=profile;u=' . (int) $alert['id_member_started'] . '">' . $alert['member_name'] . '</a>'
-			: $txt['skc_someone'];
+
+		// fetch_alerts() selects the sender as sender_id / sender_name (not id_member_started / member_name).
+		$sender_id = !empty($alert['sender_id']) ? (int) $alert['sender_id'] : 0;
+		$sender_name = isset($alert['sender_name']) && $alert['sender_name'] !== '' ? $alert['sender_name'] : '';
+		if ($sender_id && $sender_name !== '')
+			$member = '<a href="' . $scripturl . '?action=profile;u=' . $sender_id . '">' . $sender_name . '</a>';
+		elseif ($sender_name !== '')
+			$member = '<strong>' . $sender_name . '</strong>';
+		else
+			$member = $txt['skc_someone'];
 
 		$key = 'skc_alert_' . $alert['content_action'];
 		$alerts[$id]['text'] = strtr(isset($txt[$key]) ? $txt[$key] : $txt['skc_alert_generic'], array(
@@ -224,8 +231,15 @@ function skc_listing($id)
 		skc_error('missing');
 
 	foreach (array('id', 'owner', 'price', 'bidder', 'revision', 'soft_close', 'extensions', 'terms', 'reserved_for', 'deal_price',
-		'created', 'expires', 'duration', 'id_cat', 'bumped', 'featured_until', 'reserved_until', 'notified') as $int)
+		'created', 'expires', 'duration', 'id_cat', 'bumped', 'featured_until', 'reserved_until', 'notified', 'seller_since') as $int)
 		$rows[0][$int] = (int) $rows[0][$int];
+
+	// The seller's account may have been deleted.
+	if ($rows[0]['seller'] === null)
+	{
+		global $txt;
+		$rows[0]['seller'] = $txt['guest_title'];
+	}
 
 	return $rows[0];
 }
@@ -933,6 +947,16 @@ function skc_offer($id, $action)
 	$events = array('offer' => 'offer', 'counter' => 'counter', 'accept' => 'accepted', 'decline' => 'declined', 'withdraw' => 'withdrawn');
 	$shown = $action === 'accept' ? (int) $offers[0]['amount'] : $amount;
 	skc_alert(array($other), $events[$action], $id, $row['title'], $shown ? array('amount' => skc_money($shown, $row['currency'])) : array());
+
+	call_integration_hook('integrate_skull_classifieds_changed', array($id, $action, $me));
+
+	// A buyer who accepts the seller's counter goes straight to checkout, just like Buy now.
+	if ($action === 'accept' && !$owner && skc_stripe_enabled() && skc_seller_ready($row['owner']))
+	{
+		global $sourcedir;
+		require_once($sourcedir . '/SkullClassifieds-Stripe.php');
+		skc_pay_start($id, 'item', true);
+	}
 
 	redirectexit('action=classifieds;sa=view;id=' . $id);
 }

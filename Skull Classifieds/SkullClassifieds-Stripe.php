@@ -404,13 +404,21 @@ function skc_mark_paid($order, $payment_intent)
 				'sale' => 'sale', 'reserved' => 'reserved', 'auction' => 'auction', 'open' => 'open'));
 		$sold = (bool) $smcFunc['db_affected_rows']();
 
-		skc_alert(array($order['buyer']), 'paid', $order['listing'], $title, $amount, true);
-		skc_alert(array($order['seller']), 'payment_received', $order['listing'], $title, $amount, true);
-
 		if ($sold)
+		{
+			skc_alert(array($order['buyer']), 'paid', $order['listing'], $title, $amount, true);
+			skc_alert(array($order['seller']), 'payment_received', $order['listing'], $title, $amount, true);
 			call_integration_hook('integrate_skull_classifieds_changed', array((int) $order['listing'], 'paid', (int) $order['buyer']));
+		}
+		// Paid after the listing stopped being reserved for this buyer: give the money straight back.
+		elseif (skc_auto_refund($order, $payment_intent))
+			skc_alert(array($order['buyer']), 'auto_refunded', $order['listing'], $title, $amount, true);
 		else
-			log_error('Skull Classifieds: order #' . (int) $order['id'] . ' for listing #' . (int) $order['listing'] . ' was paid after the listing was no longer reserved for that buyer. Check it and refund the payment in Stripe if needed.', 'general');
+		{
+			skc_alert(array($order['buyer']), 'paid', $order['listing'], $title, $amount, true);
+			skc_alert(array($order['seller']), 'payment_received', $order['listing'], $title, $amount, true);
+			log_error('Skull Classifieds: order #' . (int) $order['id'] . ' for listing #' . (int) $order['listing'] . ' was paid after the listing was no longer reserved for that buyer, and the automatic refund failed. Refund it in the Stripe dashboard.', 'general');
+		}
 	}
 	else
 	{
@@ -423,6 +431,34 @@ function skc_mark_paid($order, $payment_intent)
 		skc_alert(array($order['buyer']), 'featured', $order['listing'], $title, array(), true);
 	}
 
+	return true;
+}
+
+/**
+ * Refund an item payment in full, pulling the transfer back from the seller and returning the forum fee.
+ * Returns true once Stripe has accepted the refund.
+ */
+function skc_auto_refund($order, $payment_intent)
+{
+	global $smcFunc;
+
+	if ($payment_intent === '' || $order['type'] !== 'item')
+		return false;
+
+	$refund = skc_stripe_request('POST', 'refunds', array(
+		'payment_intent' => $payment_intent,
+		'reverse_transfer' => 'true',
+		'refund_application_fee' => 'true',
+		'metadata' => array('skc_order' => (int) $order['id'], 'skc_reason' => 'not_reserved'),
+	), 'skc-refund-' . (int) $order['id']);
+
+	if (!$refund || empty($refund['id']) || (isset($refund['status']) && in_array($refund['status'], array('failed', 'canceled'), true)))
+		return false;
+
+	$smcFunc['db_query']('', 'UPDATE {db_prefix}skc_orders SET status = {string:r} WHERE id = {int:id} AND status = {string:p}',
+		array('r' => 'refunded', 'p' => 'paid', 'id' => (int) $order['id']));
+
+	log_error('Skull Classifieds: order #' . (int) $order['id'] . ' for listing #' . (int) $order['listing'] . ' was paid after the listing was no longer reserved for that buyer, so it was refunded automatically.', 'general');
 	return true;
 }
 

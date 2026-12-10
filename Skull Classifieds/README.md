@@ -1,6 +1,16 @@
-# Skull Classifieds 1.1.1
+# Skull Classifieds 1.1.2
 
 A marketplace for SMF 2.1.x from BoredSkull.net. ISC licence. Build your forum, your way!
+
+## What's new in 1.1.2
+
+- **Fixed:** the 15-minute scheduled task never loaded its code, because SMF 2.1 has no `integrate_autotask_include` hook. The task now names its own file, so auctions end and reservations are released on time even on quiet forums. Before this fix, catch-up only happened when someone opened Classifieds.
+- **Fixed:** alerts always said "Someone" instead of linking the member who made the offer, bid, approval and so on.
+- **New:** a payment that arrives for an ad no longer reserved for that buyer is refunded automatically instead of only being logged.
+- **New:** a buyer who accepts the seller's counter-offer goes straight to card checkout, the same as Buy now. Offer actions now also fire `integrate_skull_classifieds_changed`.
+- **Improved:** listings from deleted members show "Guest" without a broken profile link or a 1970 join date.
+- **Improved:** the forum raises its memory limit as needed before decoding large photos, instead of failing on big camera images.
+- **Improved:** removing data on uninstall also clears the cached settings.
 
 ## Requirements
 
@@ -10,12 +20,13 @@ SMF 2.1.x, PHP 7.0 or newer with GD (photos) and cURL (Stripe), and a transactio
 
 Upload the ZIP under Admin → Package Manager and install it. Settings live under **Configuration → Skull Classifieds** (General, Categories, Payments).
 
-**Upgrading from 1.0.0 or 1.1.0:** uninstall the old version *without* ticking "remove data", then install 1.1.1. The installer:
+**Upgrading from 1.0.0, 1.1.0 or 1.1.1:** uninstall the old version *without* ticking "remove data", then install 1.1.2. The installer:
 
 - adds the new columns and tables
 - moves categories from the old comma-separated setting into a table, so renaming one never orphans listings
 - converts stored text to SMF's normal escaped form
 - moves base64 photos out of the database into re-encoded files, which strips EXIF and GPS data
+- re-registers the scheduled task so SMF loads its file itself (see What's new)
 
 It is safe to run the installer more than once.
 
@@ -40,7 +51,9 @@ Turn this on under Configuration → Skull Classifieds → Payments.
 3. Optional: add a Connect endpoint for `account.updated` with its own secret. This keeps each seller's status current.
 4. Set the forum fee (0–50%) and, if you want, a price for featured placement.
 
-Sellers connect a Stripe Express account under Classifieds → Payouts. When the seller is ready, the reserved buyer or auction winner sees **Pay by card**. Checkout is hosted by Stripe, and the money goes straight to the seller minus the forum fee (destination charges). An order is only marked paid from data that Stripe signed or that the forum fetched from Stripe itself. On paid, the ad becomes **Sold** and both sides get an alert. Refunds are made in the Stripe dashboard and are picked up by the webhook. If a seller reopens or closes a reserved ad, or a moderator hides it, any checkout the buyer still has open is cancelled, so an ad can never be paid for twice.
+Sellers connect a Stripe Express account under Classifieds → Payouts. When the seller is ready, the reserved buyer or auction winner sees **Pay by card**. Checkout is hosted by Stripe, and the money goes straight to the seller minus the forum fee (destination charges). An order is only marked paid from data that Stripe signed or that the forum fetched from Stripe itself. On paid, the ad becomes **Sold** and both sides get an alert. Refunds are made in the Stripe dashboard and are picked up by the webhook. If a seller reopens or closes a reserved ad, or a moderator hides it, any checkout the buyer still has open is cancelled, so an ad can never be paid for twice. If a payment still arrives for an ad that is no longer reserved for that buyer, it is refunded in full automatically (the transfer and forum fee are reversed too) and the buyer is alerted.
+
+A restricted Stripe key needs write access to Accounts, Account Links, Checkout Sessions, Login Links and Refunds.
 
 ## Alerts
 
@@ -77,7 +90,7 @@ Text fields (title, town, description, report and category names) are stored esc
 | Hook | Arguments | When it fires |
 | --- | --- | --- |
 | integrate_skull_classifieds_saved | Listing ID, resulting status | After a listing is created or edited |
-| integrate_skull_classifieds_changed | Listing ID, action, acting member ID | After a bid, Buy now, a state change, moderation or payment |
+| integrate_skull_classifieds_changed | Listing ID, action, acting member ID | After a bid, Buy now, an offer action, a state change, moderation or payment |
 
 ## Testing before you go live
 
@@ -88,8 +101,9 @@ Use separate seller, buyer, second-buyer and moderator accounts. Use Stripe **te
 3. Make an offer, counter it and accept it.
 4. Let a reservation time out.
 5. Run an auction, outbid, win, then pay.
-6. Make a refund.
+6. Make a refund. Then reopen a reserved ad while its checkout tab is still open, pay in that tab, and confirm the automatic refund.
 7. Buy featured placement.
 8. Bump a listing and relist one.
 9. Upload a phone photo and confirm its GPS data is gone.
-10. Uninstall keeping data, then reinstall.
+10. Run the task under Admin → Maintenance → Scheduled Tasks (Run now) and check that an ended auction alerts the winner.
+11. Uninstall keeping data, then reinstall.
