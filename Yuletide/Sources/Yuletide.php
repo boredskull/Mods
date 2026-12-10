@@ -10,14 +10,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.1
+ * @version 1.0.3
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('YULETIDE_VERSION'))
-	define('YULETIDE_VERSION', '1.0.1');
+	define('YULETIDE_VERSION', '1.0.3');
 
 /* ------------------------------------------------------------------------
  * Helpers
@@ -167,6 +167,81 @@ function yuletide_month_name($n)
 }
 
 /**
+ * Turn a list of action names (array, or a string split on commas, spaces or
+ * new lines) into a clean, unique list. "action=gallery" and "?action=gallery"
+ * are accepted too.
+ */
+function yuletide_clean_actions($list)
+{
+	if (is_string($list))
+		$list = preg_split('~[\s,]+~', $list);
+	if (!is_array($list))
+		return array();
+
+	$clean = array();
+	foreach ($list as $item)
+	{
+		if (!is_string($item))
+			continue;
+		$item = preg_replace('~^\??action=~i', '', trim($item));
+		if ($item !== '' && strlen($item) <= 64 && preg_match('~^[A-Za-z0-9_.:\-]+$~', $item) && $item !== 'yuletide')
+			$clean[$item] = $item;
+	}
+
+	return array_values($clean);
+}
+
+/**
+ * Every page key the admin has exempted from Christmas.
+ */
+function yuletide_exempt_list()
+{
+	global $modSettings;
+	static $list = null;
+
+	if ($list === null)
+		$list = array_flip(array_merge(
+			yuletide_clean_actions(isset($modSettings['yuletide_exempt_actions']) ? $modSettings['yuletide_exempt_actions'] : ''),
+			yuletide_clean_actions(isset($modSettings['yuletide_exempt_extra']) ? $modSettings['yuletide_exempt_extra'] : '')
+		));
+
+	return $list;
+}
+
+/**
+ * Which page is this? The action name, or _index / _board / _topic for the
+ * forum's own pages that have no action.
+ */
+function yuletide_page_key($action)
+{
+	global $board, $topic;
+
+	if ($action !== '')
+		return $action;
+	if (!empty($topic))
+		return '_topic';
+	if (!empty($board))
+		return '_board';
+	return '_index';
+}
+
+/**
+ * Is this page exempt?
+ *
+ * @return false|string False, or 'all' (no Christmas at all) / 'effects' (keep the banner only).
+ */
+function yuletide_page_exempt($action)
+{
+	global $modSettings;
+
+	$list = yuletide_exempt_list();
+	if (empty($list) || !isset($list[yuletide_page_key($action)]))
+		return false;
+
+	return isset($modSettings['yuletide_exempt_mode']) && $modSettings['yuletide_exempt_mode'] === 'effects' ? 'effects' : 'all';
+}
+
+/**
  * Make sure our language strings are loaded. Hooks can run before
  * integrate_load_theme has (e.g. on the request that installs the mod).
  */
@@ -207,8 +282,15 @@ function yuletide_load_theme()
 	if (empty($context['template_layers']) || !in_array('body', $context['template_layers']))
 		return;
 
-	loadTemplate('Yuletide');
+	// Always needed while the season is on: it holds the menu button's icon.
 	loadCSSFile('yuletide.css', array('minimize' => true), 'smf_yuletide');
+
+	// Has the admin switched Christmas off on this page (a gallery, a blog...)?
+	$exempt = yuletide_page_exempt($action);
+	if ($exempt === 'all')
+		return;
+
+	loadTemplate('Yuletide');
 	$context['template_layers'][] = 'yuletide';
 
 	$now = yuletide_now();
@@ -219,7 +301,8 @@ function yuletide_load_theme()
 	if (!empty($modSettings['yuletide_banner']) && ($where === 'all' || ($action === '' && empty($board) && empty($topic))))
 	{
 		$raw = $is_xmas && !empty($modSettings['yuletide_banner_xmas']) ? $modSettings['yuletide_banner_xmas'] : (isset($modSettings['yuletide_banner_text']) ? $modSettings['yuletide_banner_text'] : '');
-		$text = str_replace('{forum_name}', $context['forum_name'], $smcFunc['htmlspecialchars']($raw, ENT_QUOTES));
+		$forum_name = isset($context['forum_name_html_safe']) ? $context['forum_name_html_safe'] : $smcFunc['htmlspecialchars']($context['forum_name'], ENT_QUOTES);
+		$text = str_replace(array("\r\n", "\n", '{forum_name}'), array('<br>', '<br>', $forum_name), $smcFunc['htmlspecialchars'](trim($raw), ENT_QUOTES));
 		$days = yuletide_days_until_christmas();
 
 		$context['yuletide_banner'] = array(
@@ -233,7 +316,7 @@ function yuletide_load_theme()
 
 	// Present hunt: maybe hide a present on this page.
 	$present = null;
-	if (!empty($modSettings['yuletide_hunt']) && !$user_info['is_guest'] && allowedTo('yuletide_hunt')
+	if ($exempt === false && !empty($modSettings['yuletide_hunt']) && !$user_info['is_guest'] && allowedTo('yuletide_hunt')
 		&& !in_array($action, array('admin', 'post', 'post2', 'yuletide'), true))
 	{
 		$chance = isset($modSettings['yuletide_hunt_chance']) ? (int) $modSettings['yuletide_hunt_chance'] : 8;
@@ -271,10 +354,13 @@ function yuletide_load_theme()
 		'density' => isset($modSettings['yuletide_snow_density']) ? max(10, min(400, (int) $modSettings['yuletide_snow_density'])) : 90,
 		'snowStyle' => isset($modSettings['yuletide_snow_style']) ? $modSettings['yuletide_snow_style'] : 'soft',
 		'wind' => !empty($modSettings['yuletide_snow_wind']),
+		'snowOff' => !empty($options['yuletide_snow_off']),
+		'snowBehind' => isset($modSettings['yuletide_snow_layer']) && $modSettings['yuletide_snow_layer'] === 'behind',
 		'lights' => !empty($modSettings['yuletide_lights']),
 		'lightsStyle' => isset($modSettings['yuletide_lights_style']) ? $modSettings['yuletide_lights_style'] : 'multi',
 		'sleigh' => !empty($modSettings['yuletide_sleigh']),
 		'sleighInterval' => isset($modSettings['yuletide_sleigh_interval']) ? max(20, (int) $modSettings['yuletide_sleigh_interval']) : 90,
+		'sleighTeam' => isset($modSettings['yuletide_sleigh_team']) && (int) $modSettings['yuletide_sleigh_team'] === 2 ? 2 : 4,
 		'hats' => !empty($modSettings['yuletide_hats']),
 		'caps' => !empty($modSettings['yuletide_caps']),
 		'toggle' => !empty($modSettings['yuletide_toggle']),
@@ -296,6 +382,7 @@ function yuletide_load_theme()
 			'newYear' => $txt['yuletide_cd_newyear'],
 			'season' => $txt['yuletide_cd_season'],
 			'toggleOff' => $txt['yuletide_toggle_off'],
+			'toggleOffNoSnow' => $txt['yuletide_toggle_off_nosnow'],
 			'toggleOn' => $txt['yuletide_toggle_on'],
 			'present' => $txt['yuletide_present_title'],
 			'presentError' => $txt['yuletide_present_error'],
@@ -306,6 +393,11 @@ function yuletide_load_theme()
 		),
 	);
 
+	// Exempt page that keeps the banner: no moving effects, hats, caps or toggle.
+	if ($exempt === 'effects')
+		foreach (array('snow', 'lights', 'sleigh', 'hats', 'caps', 'toggle') as $key)
+			$cfg[$key] = false;
+
 	$json = json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 	// Runs in <head> so the classes are on <html> before first paint.
@@ -313,8 +405,11 @@ function yuletide_load_theme()
 	var yuletide = ' . $json . ';
 	(function (c) {
 		var r = document.documentElement.classList, off = c.effectsOff;
-		try { if (window.localStorage && localStorage.getItem("yuletide_off") === "1") off = true; } catch (e) {}
+		// Members keep their choice in their profile; only guests use the browser.
+		if (!c.member)
+			try { if (window.localStorage && localStorage.getItem("yuletide_off") === "1") off = true; } catch (e) {}
 		r.add("yt_on");
+		if (c.snowBehind) r.add("yt_snow_behind");
 		if (c.hats) r.add("yt_hats");
 		if (c.caps) r.add("yt_caps");
 		if (off) r.add("yt_effects_off");
@@ -322,6 +417,38 @@ function yuletide_load_theme()
 	})(yuletide);', false);
 
 	loadJavaScriptFile('yuletide.js', array('defer' => true, 'minimize' => true), 'smf_yuletide');
+}
+
+/**
+ * integrate_theme_options: lets members switch the snow and effects off
+ * from Profile > Look and Layout.
+ */
+function yuletide_theme_options()
+{
+	global $context, $txt, $modSettings;
+
+	if (empty($modSettings['yuletide_profile_options']) || !isset($context['theme_options']) || !is_array($context['theme_options']))
+		return;
+
+	$has_snow = !empty($modSettings['yuletide_snow']);
+	$has_other = !empty($modSettings['yuletide_sleigh']) || !empty($modSettings['yuletide_lights']);
+	if (!$has_snow && !$has_other)
+		return;
+
+	yuletide_lang();
+
+	$context['theme_options'][] = $txt['yuletide_profile_title'];
+	if ($has_snow)
+		$context['theme_options'][] = array(
+			'id' => 'yuletide_snow_off',
+			'label' => $txt['yuletide_profile_snow_off'],
+			'default' => true,
+		);
+	$context['theme_options'][] = array(
+		'id' => 'yuletide_effects_off',
+		'label' => $txt['yuletide_profile_effects_off'],
+		'default' => true,
+	);
 }
 
 /**
@@ -569,7 +696,7 @@ function yuletide_hub()
 {
 	global $context, $txt, $modSettings, $user_info, $smcFunc, $scripturl;
 
-	$context['page_title'] = sprintf($txt['yuletide_hub_title'], $context['forum_name']);
+	$context['page_title'] = sprintf($txt['yuletide_hub_title'], isset($context['forum_name_html_safe']) ? $context['forum_name_html_safe'] : $context['forum_name']);
 	$context['sub_template'] = 'yuletide_hub';
 
 	$hub = array(

@@ -213,6 +213,20 @@
 	pointer-events: none;
 }
 
+/* "Behind the content": the snow falls behind the forum's boxes and only
+   shows around and between them (Position Z-Index Behind Parent). */
+.yt_snow_behind .yt_snow {
+	z-index: 0;
+}
+.yt_snow_behind #footerfix {
+	position: relative;
+	z-index: 2;
+}
+.yt_snow_behind #footer {
+	position: relative;
+	z-index: 1;
+}
+
 /* ---------- Sleigh ---------- */
 
 .yt_sleigh {
@@ -220,7 +234,7 @@
 	top: 14vh;
 	left: 0;
 	z-index: 9985;
-	width: 260px;
+	width: var(--yt-sleigh-w, 260px);
 	pointer-events: none;
 	animation: yt-sleigh 16s linear forwards;
 	filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
@@ -239,12 +253,12 @@
 	animation-name: yt-bob-flip;
 }
 @keyframes yt-sleigh {
-	from { transform: translate3d(-300px, 0, 0); }
+	from { transform: translate3d(-100%, 0, 0); }
 	to { transform: translate3d(calc(100vw + 40px), -6vh, 0); }
 }
 @keyframes yt-sleigh-rtl {
 	from { transform: translate3d(calc(100vw + 40px), 0, 0); }
-	to { transform: translate3d(-300px, -6vh, 0); }
+	to { transform: translate3d(-100%, -6vh, 0); }
 }
 @keyframes yt-bob {
 	0%, 100% { transform: translateY(0) rotate(-2deg); }
@@ -326,8 +340,8 @@
 .yt_effects_off .yt_toggle {
 	background: #6b7785;
 }
-.yt_effects_off .yt_lights i::after {
-	animation: none;
+.yt_effects_off .yt_lights {
+	display: none;
 }
 
 /* ---------- Present hunt ---------- */
@@ -978,7 +992,7 @@ a.yt_door_locked {
 	.yt_door_num { font-size: 1.6em; }
 	.yt_door_big .yt_door_num { font-size: 2.6em; }
 	.yt_door_back { font-size: 0.72em; }
-	.yt_sleigh { width: 170px; }
+	.yt_sleigh { width: calc(var(--yt-sleigh-w, 260px) * 0.65); }
 	.yt_door_page { flex-direction: column; }
 	.yt_hats .poster li.avatar a::after { display: none; }
 }
@@ -994,4 +1008,33 @@ a.yt_door_locked {
 	.yt_reduce_ok .yt_door_front {
 		transition: none;
 	}
+}
+
+/* ---------- Admin: pages without Christmas ---------- */
+
+.yt_exempt_group {
+	margin: 0 0 10px;
+	padding: 6px 10px 8px;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 6px;
+}
+.yt_exempt_group legend {
+	padding: 0 4px;
+	font-weight: 600;
+}
+.yt_exempt_group p {
+	margin: 2px 0 6px;
+}
+.yt_exempt_list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 2px 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.yt_exempt_list label {
+	display: block;
+	padding: 2px 0;
+	cursor: pointer;
 }

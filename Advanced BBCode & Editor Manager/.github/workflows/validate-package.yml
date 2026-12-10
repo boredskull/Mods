@@ -1,0 +1,22 @@
+name: Validate SMF package
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint PHP files
+        run: |
+          find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Validate package XML
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('package-info.xml').getroot()
+          assert root.tag.endswith('package-info')
+          version = next(x.text for x in root if x.tag.endswith('version'))
+          assert version == '1.1.0', version
+          print('SMF manifest OK: version', version)
+          PY

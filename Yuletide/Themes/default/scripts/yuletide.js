@@ -241,7 +241,7 @@
 	}
 
 	function snowStart() {
-		if (!cfg.snow || snow.running || effectsOff())
+		if (!cfg.snow || cfg.snowOff || snow.running || effectsOff())
 			return;
 
 		if (!snow.canvas) {
@@ -290,40 +290,88 @@
 	 * ---------------------------------------------------------- */
 
 	var sleighTimer = 0;
-	var SLEIGH_SVG = '<svg viewBox="0 0 260 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-		'<defs><g id="yt-deer">' +
-			'<ellipse cx="0" cy="0" rx="17" ry="7.5" fill="#8a5a3b"/>' +
-			'<path d="M-15 2l-6 13M-10 4l-2 14M10 4l5 13M14 2l9 11" stroke="#6b432b" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
-			'<path d="M13 -4q6-10 12-13l5 2q-4 6-9 14z" fill="#8a5a3b"/>' +
-			'<ellipse cx="29" cy="-15" rx="6.5" ry="4.2" fill="#8a5a3b"/>' +
-			'<path d="M25 -19l-3-9m0 0l-4-3m4 3l2-5M29 -19l2-10m0 0l4-3m-4 3l-2-4" stroke="#5b3a24" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
-			'<path d="M-17 -2q-6-3-6 3" stroke="#f3e7d7" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-		'</g></defs>' +
-		'<path d="M50 40Q110 50 170 38" stroke="#c9a44a" stroke-width="1.4" fill="none"/>' +
-		'<path d="M106 40Q140 46 170 40" stroke="#c9a44a" stroke-width="1.4" fill="none"/>' +
-		'<use href="#yt-deer" x="40" y="42"/>' +
-		'<use href="#yt-deer" x="96" y="40"/>' +
-		'<circle cx="41" cy="25" r="2.8" fill="#ff2d3d"><animate attributeName="opacity" values="1;.4;1" dur="1s" repeatCount="indefinite"/></circle>' +
-		'<path d="M178 61h58q14 0 16-12" stroke="#e8b64c" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
-		'<path d="M190 52v9M226 52v9" stroke="#e8b64c" stroke-width="2.4"/>' +
-		'<circle cx="214" cy="21" r="10" fill="#7a4a2a"/>' +
-		'<path d="M207 17q7-6 14 0" stroke="#5e3820" stroke-width="2" fill="none"/>' +
-		'<circle cx="196" cy="19" r="6" fill="#f2cba8"/>' +
-		'<path d="M189 17q6-12 15-6l-2 4z" fill="#d32f2f"/>' +
-		'<rect x="188" y="15" width="15" height="4" rx="2" fill="#fff"/>' +
-		'<circle cx="205" cy="11" r="2.6" fill="#fff"/>' +
-		'<path d="M191 21q5 9 10 0" fill="#fff"/>' +
-		'<rect x="188" y="25" width="17" height="15" rx="4" fill="#d32f2f"/>' +
-		'<path d="M174 34h56q12 0 16-14l6 1q-2 31-30 31h-40q-8 0-8-9z" fill="#c0182f"/>' +
-		'<path d="M174 34h56q12 0 16-14" stroke="#e8b64c" stroke-width="2" fill="none"/>' +
-		'</svg>';
+
+	/*
+	 * Santa's sleigh, drawn facing the way it flies: the reindeer lead,
+	 * the sleigh's curled front faces them and Santa holds the reins.
+	 * Rudolph is always at the front with his blinking red nose.
+	 */
+	var SVG_NS = 'http://www.w3.org/2000/svg';
+
+	var DEER = '<g id="yt-deer">' +
+		'<path d="M-15 2l-6 13M-10 4l-2 14M10 4l5 13M14 2l9 11" stroke="#6b432b" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+		'<ellipse cx="0" cy="0" rx="17" ry="7.5" fill="#8a5a3b"/>' +
+		'<path d="M13 -4q6-10 12-13l5 2q-4 6-9 14z" fill="#8a5a3b"/>' +
+		'<ellipse cx="29" cy="-15" rx="6.5" ry="4.2" fill="#8a5a3b"/>' +
+		'<circle cx="30" cy="-17" r="1" fill="#2b1a10"/>' +
+		'<path d="M25 -19l-3-9m0 0l-4-3m4 3l2-5M29 -19l2-10m0 0l4-3m-4 3l-2-4" stroke="#5b3a24" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+		'<path d="M-17 -2q-6-3-6 3" stroke="#f3e7d7" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+		'<path d="M9 -6q4 6 0 12" stroke="#c0182f" stroke-width="2.4" fill="none"/>' +
+		'<circle cx="11" cy="0" r="1.6" fill="#e8b64c"/>' +
+		'</g>';
+
+	var NOSE = '<circle cx="35.5" cy="-14.5" r="6" fill="#ff2d3d" opacity=".35">' +
+			'<animate attributeName="opacity" values=".45;0;.45" dur="1s" repeatCount="indefinite"/></circle>' +
+		'<circle cx="35.5" cy="-14.5" r="2.8" fill="#ff2d3d">' +
+			'<animate attributeName="fill" values="#ff2d3d;#8f1520;#ff2d3d" dur="1s" repeatCount="indefinite"/></circle>';
+
+	var SLEIGH = '<path d="M10 74h74q16 0 18-14" stroke="#e8b64c" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+		'<path d="M26 64v10M72 64v10" stroke="#e8b64c" stroke-width="2.4"/>' +
+		// Sack of presents at the back
+		'<circle cx="25" cy="38" r="11" fill="#7a4a2a"/>' +
+		'<path d="M19 31q6-5 12 0" stroke="#5e3820" stroke-width="2" fill="none"/>' +
+		'<rect x="31" y="34" width="9" height="9" rx="1.5" fill="#2e8b57"/>' +
+		'<path d="M35.5 34v9M31 38.5h9" stroke="#e8b64c" stroke-width="1.4"/>' +
+		// Santa at the front, facing the reindeer
+		'<rect x="46" y="38" width="18" height="16" rx="4" fill="#d32f2f"/>' +
+		'<circle cx="56" cy="30" r="6.5" fill="#f2cba8"/>' +
+		'<circle cx="59" cy="28.5" r="0.9" fill="#3a2a20"/>' +
+		'<path d="M51 31q5 12 12 1q-6 2-12-1z" fill="#fff"/>' +
+		'<path d="M49.5 25q2-11 11-9q4 2 4 9z" fill="#d32f2f"/>' +
+		'<path d="M52 17q-6-2-8 5" stroke="#d32f2f" stroke-width="3.4" stroke-linecap="round" fill="none"/>' +
+		'<circle cx="44" cy="22.5" r="2.6" fill="#fff"/>' +
+		'<rect x="48.5" y="23.5" width="16" height="4" rx="2" fill="#fff"/>' +
+		'<path d="M60 44l10-3" stroke="#d32f2f" stroke-width="4" stroke-linecap="round"/>' +
+		'<circle cx="71" cy="40.5" r="2.6" fill="#1f6b3a"/>' +
+		// The sleigh itself, curled front towards the reindeer
+		'<path d="M14 47h56q12 0 16-14l6 1q-2 31-30 31h-40q-8 0-8-9z" fill="#c0182f"/>' +
+		'<path d="M14 47h56q12 0 16-14" stroke="#e8b64c" stroke-width="2" fill="none"/>';
+
+	function sleighSvg(team) {
+		var n = team === 2 ? 2 : 4;
+		var first = 120, gap = 54;
+		var width = first + (n - 1) * gap + 46;
+		var deer = '';
+		var reins = 'M71 41';
+
+		for (var i = 0; i < n; i++) {
+			var x = first + i * gap;
+			var y = 54 - i * 4;
+			var bob = '<animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="0.7s" begin="-' + (i * 0.23).toFixed(2) + 's" repeatCount="indefinite"/>';
+
+			deer += '<g transform="translate(' + x + ' ' + y + ')"><g>' + bob +
+				'<use href="#yt-deer" xlink:href="#yt-deer"/>' + (i === n - 1 ? NOSE : '') + '</g></g>';
+			reins += ' L' + (x + 11) + ' ' + (y - 1);
+		}
+
+		return {
+			width: width,
+			svg: '<svg viewBox="0 0 ' + width + ' 84" xmlns="' + SVG_NS + '" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false">' +
+				'<defs>' + DEER + '</defs>' +
+				'<path d="' + reins + '" stroke="#c9a44a" stroke-width="1.4" fill="none"/>' +
+				SLEIGH + deer +
+				'</svg>'
+		};
+	}
 
 	function flySleigh() {
 		if (!cfg.sleigh || effectsOff() || reduce || document.hidden)
 			return scheduleSleigh();
 
-		var s = el('div', 'yt_sleigh' + (Math.random() < 0.5 ? ' yt_sleigh_rtl' : ''), SLEIGH_SVG);
+		var art = sleighSvg(cfg.sleighTeam);
+		var s = el('div', 'yt_sleigh' + (Math.random() < 0.5 ? ' yt_sleigh_rtl' : ''), art.svg);
 		s.setAttribute('aria-hidden', 'true');
+		s.style.setProperty('--yt-sleigh-w', Math.round(art.width * 0.9) + 'px');
 		s.style.top = (8 + Math.random() * 22).toFixed(1) + 'vh';
 		s.addEventListener('animationend', function (e) {
 			if (e.target === s && s.parentNode)
@@ -347,7 +395,7 @@
 	 * ---------------------------------------------------------- */
 
 	function setupToggle() {
-		if (!cfg.toggle || (!cfg.snow && !cfg.sleigh && !cfg.lights))
+		if (!cfg.toggle || ((!cfg.snow || cfg.snowOff) && !cfg.sleigh && !cfg.lights))
 			return;
 
 		var btn = el('button', 'yt_toggle', '❄');
@@ -355,7 +403,7 @@
 
 		function sync() {
 			var off = effectsOff();
-			btn.title = off ? T.toggleOn : T.toggleOff;
+			btn.title = off ? T.toggleOn : (cfg.snow && cfg.snowOff && T.toggleOffNoSnow ? T.toggleOffNoSnow : T.toggleOff);
 			btn.setAttribute('aria-label', btn.title);
 			btn.setAttribute('aria-pressed', off ? 'false' : 'true');
 		}
@@ -364,10 +412,14 @@
 			var off = !effectsOff();
 			root.classList.toggle('yt_effects_off', off);
 
-			try { localStorage.setItem('yuletide_off', off ? '1' : '0'); } catch (e) {}
-
-			if (cfg.member && typeof window.smf_setThemeOption === 'function')
-				window.smf_setThemeOption('yuletide_effects_off', off ? 1 : 0, 1, cfg.sessId, cfg.sessVar, '');
+			// Members: saved to their profile (the same option as Profile > Look and Layout).
+			// Guests: saved in the browser.
+			if (cfg.member) {
+				if (typeof window.smf_setThemeOption === 'function')
+					window.smf_setThemeOption('yuletide_effects_off', off ? 1 : 0, 1, cfg.sessId, cfg.sessVar, '');
+			}
+			else
+				try { localStorage.setItem('yuletide_off', off ? '1' : '0'); } catch (e) {}
 
 			if (off) {
 				snowStop();

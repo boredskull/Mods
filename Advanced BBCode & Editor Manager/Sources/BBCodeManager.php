@@ -10,7 +10,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
@@ -18,7 +18,7 @@ if (!defined('SMF'))
 
 class BBM
 {
-	const VERSION = '1.0.2';
+	const VERSION = '1.1.0';
 	const MAX_PARAMS = 6;
 
 	public static $modes = array('parsed', 'unparsed', 'closed');
@@ -862,6 +862,31 @@ class BBM
 	/**
 	 * integrate_load_theme: styles for custom tags wherever posts appear.
 	 */
+
+	/** Safe theme-specific appearance rules. An absent scheme means no styling changes. */
+	public static function appearanceRules()
+	{
+		global $modSettings, $settings;
+		$data = !empty($modSettings['bbm_appearance']) ? json_decode($modSettings['bbm_appearance'], true) : array();
+		if (!is_array($data)) return '';
+		$id = isset($settings['theme_id']) ? (int) $settings['theme_id'] : 0;
+		$scheme = isset($data[(string) $id]) ? $data[(string) $id] : (isset($data['0']) ? $data['0'] : array());
+		if (!is_array($scheme) || empty($scheme['enabled'])) return '';
+		$valid = array();
+		foreach (array('text', 'background', 'border', 'title_text', 'title_background') as $key)
+			if (isset($scheme[$key]) && is_string($scheme[$key]) && preg_match('/^#[0-9a-fA-F]{6}$/D', $scheme[$key]))
+				$valid[$key] = $scheme[$key];
+		$rules = array();
+		foreach (array('text' => 'color', 'background' => 'background-color', 'border' => 'border-color') as $key => $css_property)
+			if (isset($valid[$key])) $rules[] = $css_property . ':' . $valid[$key] . ' !important';
+		$css = $rules ? '.bbm-alert,.bbm-box,.bbm-panel,.bbm-modnote,.bbm-announce,.bbm-card,.bbm-badge,.bbm-kbd{' . implode(';', $rules) . '}' : '';
+		$titles = array();
+		if (isset($valid['title_text'])) $titles[] = 'color:' . $valid['title_text'] . ' !important';
+		if (isset($valid['title_background'])) $titles[] = 'background:' . $valid['title_background'] . ' !important';
+		if ($titles) $css .= '.bbm-box-title,.bbm-announce-title{' . implode(';', $titles) . '}';
+		return $css;
+	}
+
 	public static function loadTheme()
 	{
 		global $modSettings;
@@ -870,6 +895,9 @@ class BBM
 			return;
 
 		loadCSSFile('bbcodemanager.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_bbm');
+
+		$appearance_css = self::appearanceRules();
+		if ($appearance_css !== '') addInlineCss($appearance_css);
 
 		if (!empty($modSettings['bbm_custom_css']))
 			addInlineCss(str_replace('<', '', $modSettings['bbm_custom_css']));
@@ -897,6 +925,7 @@ class BBM
 				'history' => array($txt['bbm_tab_history']),
 				'diagnostics' => array($txt['bbm_tab_diagnostics']),
 				'settings' => array($txt['bbm_tab_settings']),
+				'appearance' => array($txt['bbm_tab_appearance']),
 			),
 		);
 	}

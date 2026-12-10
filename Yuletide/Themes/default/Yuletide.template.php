@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.1
+ * @version 1.0.3
  */
 
 /* ---------------- Banner layer ---------------- */
@@ -465,6 +465,71 @@ function template_yuletide_hunt()
 }
 
 /* ---------------- Admin ---------------- */
+
+/**
+ * Settings page: the "Pages without Christmas" checkboxes. Called from inside
+ * SMF's settings <dl>.
+ */
+function template_callback_yuletide_exempt()
+{
+	global $context, $txt;
+
+	if (empty($context['yuletide_exempt']))
+		return;
+
+	$e = $context['yuletide_exempt'];
+
+	$group = function ($title, $items, $note = '') use ($e)
+	{
+		echo '
+					<fieldset class="yt_exempt_group">
+						<legend>', $title, '</legend>';
+
+		if ($note !== '')
+			echo '
+						<p class="smalltext yt_muted">', $note, '</p>';
+
+		if (!empty($items))
+		{
+			echo '
+						<ul class="yt_exempt_list">';
+			foreach ($items as $key => $label)
+			{
+				$id = 'yt_exempt_' . preg_replace('~[^A-Za-z0-9_]~', '_', $key);
+				$show_code = $key[0] !== '_';
+				echo '
+							<li>
+								<label for="', $id, '">
+									<input type="checkbox" id="', $id, '" name="yt_exempt[]" value="', $key, '"', isset($e['ticked'][$key]) ? ' checked' : '', '>
+									', $label === $key ? '<code>' . $key . '</code>' : $label . ($show_code ? ' <span class="smalltext yt_muted">(' . $key . ')</span>' : ''), '
+								</label>
+							</li>';
+			}
+			echo '
+						</ul>';
+		}
+
+		echo '
+					</fieldset>';
+	};
+
+	echo '
+				<dt>
+					<strong>', $txt['yuletide_exempt_pages'], '</strong><br>
+					<span class="smalltext">', $txt['yuletide_exempt_pages_note'], '</span>
+				</dt>
+				<dd class="yt_exempt">';
+
+	$group($txt['yuletide_exempt_mods'], $e['mods'], empty($e['mods']) ? $txt['yuletide_exempt_mods_none'] : $txt['yuletide_exempt_mods_note']);
+
+	if (!empty($e['missing']))
+		$group($txt['yuletide_exempt_missing'], $e['missing'], $txt['yuletide_exempt_missing_note']);
+
+	$group($txt['yuletide_exempt_forum'], $e['forum']);
+
+	echo '
+				</dd>';
+}
 
 function template_yuletide_admin_advent()
 {

@@ -33,6 +33,12 @@ $txt['yuletide_cd_fallback_one'] = '%1$d day until Christmas';
 /* Effects */
 $txt['yuletide_toggle_off'] = 'Turn the Christmas effects off';
 $txt['yuletide_toggle_on'] = 'Turn the Christmas effects back on';
+$txt['yuletide_toggle_off_nosnow'] = 'Turn the Christmas effects off (your snow is already off in your profile)';
+
+// Profile > Look and Layout
+$txt['yuletide_profile_title'] = 'Christmas effects';
+$txt['yuletide_profile_snow_off'] = 'Turn off the falling snow';
+$txt['yuletide_profile_effects_off'] = 'Turn off all Christmas effects (snow, sleigh and fairy lights)';
 
 /* Hub */
 $txt['yuletide_hub_advent_today'] = 'Door %1$d is ready to open today!';
@@ -191,7 +197,7 @@ $txt['yuletide_banner_xmas'] = 'Christmas Day message';
 $txt['yuletide_banner_xmas_note'] = 'Shown instead on 25 December. Leave blank to keep the normal message.';
 $txt['yuletide_countdown'] = 'Show the countdown in the banner';
 $txt['yuletide_set_banner_dismiss'] = 'Let people hide the banner';
-$txt['yuletide_set_banner_dismiss_note'] = 'It stays hidden until they close the browser tab.';
+$txt['yuletide_banner_dismiss_note'] = 'It stays hidden until they close the browser tab.';
 
 $txt['yuletide_snow'] = 'Falling snow';
 $txt['yuletide_snow_density'] = 'Number of snowflakes';
@@ -201,6 +207,10 @@ $txt['yuletide_snow_style_soft'] = 'Soft snow';
 $txt['yuletide_snow_style_flakes'] = 'Snowflakes';
 $txt['yuletide_snow_style_mixed'] = 'A mix of both';
 $txt['yuletide_snow_wind'] = 'Gentle drifting wind';
+$txt['yuletide_snow_layer'] = 'Snow position';
+$txt['yuletide_snow_layer_note'] = '"Behind the content" keeps the snow behind the forum\'s boxes and text (like "Position Z-Index Behind Parent" in other snow mods), so it only shows around and between them.';
+$txt['yuletide_snow_layer_front'] = 'In front of the content';
+$txt['yuletide_snow_layer_behind'] = 'Behind the content';
 $txt['yuletide_lights'] = 'Fairy lights along the top of the page';
 $txt['yuletide_lights_style'] = 'Light colours';
 $txt['yuletide_lights_style_multi'] = 'Multicoloured';
@@ -208,12 +218,54 @@ $txt['yuletide_lights_style_warm'] = 'Warm white';
 $txt['yuletide_lights_style_icy'] = 'Icy blue and white';
 $txt['yuletide_sleigh'] = 'Santa\'s sleigh flies past now and then';
 $txt['yuletide_sleigh_interval'] = 'Roughly how often the sleigh appears (seconds)';
+$txt['yuletide_sleigh_team'] = 'Reindeer pulling the sleigh';
+$txt['yuletide_sleigh_team_4'] = 'Four, led by Rudolph';
+$txt['yuletide_sleigh_team_2'] = 'Two, led by Rudolph';
 $txt['yuletide_hats'] = 'Santa hats on avatars in posts';
 $txt['yuletide_caps'] = 'Snow on top of category bars';
 $txt['yuletide_toggle'] = 'Show a button that turns the effects off';
 $txt['yuletide_toggle_note'] = 'Members\' choice is saved to their account; guests\' choice is saved in their browser.';
+$txt['yuletide_profile_options'] = 'Let members turn the snow and effects off from their profile';
+$txt['yuletide_profile_options_note'] = 'Adds "Christmas effects" options to Profile > Look and Layout.';
 $txt['yuletide_reduced_motion'] = 'Respect "reduce motion" settings';
 $txt['yuletide_reduced_motion_note'] = 'People who ask their device for less motion get lighter snow, no sleigh and no twinkling.';
+
+/* Pages without Christmas (exemptions) */
+$txt['yuletide_settings_exempt'] = 'Pages without Christmas';
+$txt['yuletide_exempt_mode_note'] = 'Switch Christmas off on pages where it gets in the way, such as a gallery, a blog or a page with its own animations. The Christmas menu button still shows everywhere.';
+$txt['yuletide_exempt_mode'] = 'On those pages, switch off';
+$txt['yuletide_exempt_mode_all'] = 'Everything (banner, snow, lights, sleigh, hats, snow caps and presents)';
+$txt['yuletide_exempt_mode_effects'] = 'The effects only (keep the banner)';
+$txt['yuletide_exempt_pages'] = 'Pages';
+$txt['yuletide_exempt_pages_note'] = 'Tick each page that should have no Christmas.';
+$txt['yuletide_exempt_mods'] = 'Pages added by your mods';
+$txt['yuletide_exempt_mods_note'] = 'Found by asking each installed mod which pages (actions) it adds.';
+$txt['yuletide_exempt_mods_none'] = 'None of your installed mods add their own pages through hooks. If a mod adds one another way, type its action name in the box below.';
+$txt['yuletide_exempt_missing'] = 'Ticked before, not found now';
+$txt['yuletide_exempt_missing_note'] = 'The mod may be switched off or uninstalled. Untick to forget them.';
+$txt['yuletide_exempt_forum'] = 'Forum pages';
+$txt['yuletide_exempt_extra'] = 'Other pages (action names)';
+$txt['yuletide_exempt_extra_note'] = 'Separate with commas, e.g. gallery, blogs. The action is the part after action= in the page address.';
+$txt['yuletide_exempt_page__index'] = 'Board index';
+$txt['yuletide_exempt_page__board'] = 'Boards (topic lists)';
+$txt['yuletide_exempt_page__topic'] = 'Topics';
+$txt['yuletide_exempt_page_calendar'] = 'Calendar';
+$txt['yuletide_exempt_page_profile'] = 'Profiles';
+$txt['yuletide_exempt_page_pm'] = 'Personal messages';
+$txt['yuletide_exempt_page_search'] = 'Search';
+$txt['yuletide_exempt_page_recent'] = 'Recent posts';
+$txt['yuletide_exempt_page_unread'] = 'Unread posts';
+$txt['yuletide_exempt_page_unreadreplies'] = 'Unread replies';
+$txt['yuletide_exempt_page_mlist'] = 'Member list';
+$txt['yuletide_exempt_page_who'] = 'Who\'s online';
+$txt['yuletide_exempt_page_stats'] = 'Statistics';
+$txt['yuletide_exempt_page_groups'] = 'Member groups';
+$txt['yuletide_exempt_page_help'] = 'Help';
+$txt['yuletide_exempt_page_post'] = 'Posting and editing';
+$txt['yuletide_exempt_page_moderate'] = 'Moderation centre';
+$txt['yuletide_exempt_page_admin'] = 'Admin centre';
+$txt['yuletide_exempt_page_login'] = 'Log in';
+$txt['yuletide_exempt_page_signup'] = 'Register';
 
 $txt['yuletide_set_advent'] = 'Advent calendar';
 $txt['yuletide_advent_25'] = 'Add a 25th door for Christmas Day';

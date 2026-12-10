@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.1
+ * @version 1.0.3
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -35,8 +35,8 @@ $smcFunc['db_query']('', '
 
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}themes
-	WHERE variable = {string:var}',
-	array('var' => 'yuletide_effects_off')
+	WHERE variable IN ({array_string:vars})',
+	array('vars' => array('yuletide_effects_off', 'yuletide_snow_off'))
 );
 
 updateSettings(array('settings_updated' => time()));
