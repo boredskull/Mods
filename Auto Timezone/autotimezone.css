@@ -1,0 +1,31 @@
+/* Auto Timezone 1.0.0 - BoredSkull - ISC */
+.atz_panel { padding: 12px 14px; }
+.atz_cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.atz_card {
+	flex: 1 1 240px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 12px 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.5);
+}
+.atz_card_live { border-color: #8bb37a; box-shadow: inset 3px 0 0 #6a9f56; }
+.atz_card_label { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+.atz_zone { font-size: 1.2em; word-break: break-word; }
+.atz_clock { font-variant-numeric: tabular-nums; }
+.atz_small { font-size: 0.85em; opacity: 0.85; }
+.atz_inuse { margin: 4px 0 12px; }
+.atz_inuse .main_icons { vertical-align: middle; }
+.atz_modes { border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px 4px; margin: 0 0 12px; }
+.atz_modes legend { padding: 0 6px; font-weight: bold; }
+.atz_modes label { display: block; padding: 6px 0 6px 24px; text-indent: -24px; cursor: pointer; }
+.atz_modes label .smalltext { display: inline-block; text-indent: 0; padding-left: 0; opacity: 0.85; }
+.atz_copy { display: block; margin: 0 0 12px; cursor: pointer; }
+.atz_copy[hidden] { display: none; }
+.atz_notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.atz_notice_text { flex: 1 1 320px; }
+.atz_notice_text strong:first-child { display: block; }
+.atz_notice_buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.atz_notice_buttons .button { margin: 0; }

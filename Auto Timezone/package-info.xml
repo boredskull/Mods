@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:AutoTimezone</id>
+	<name>Auto Timezone</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+
+	<install for="2.1.0 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<require-file name="AutoTimezone.php" destination="$sourcedir" />
+		<require-file name="AutoTimezone.template.php" destination="$themedir" />
+		<require-file name="AutoTimezone.english.php" destination="$languagedir" />
+		<require-file name="autotimezone.js" destination="$themedir/scripts" />
+		<require-file name="autotimezone.css" destination="$themedir/css" />
+		<code>install.php</code>
+		<redirect url="?action=admin;area=modsettings;sa=autotimezone" timeout="3000" />
+	</install>
+
+	<uninstall for="2.1.0 - 2.1.99">
+		<code>uninstall.php</code>
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/AutoTimezone.php" />
+		<remove-file name="$themedir/AutoTimezone.template.php" />
+		<remove-file name="$languagedir/AutoTimezone.english.php" />
+		<remove-file name="$themedir/scripts/autotimezone.js" />
+		<remove-file name="$themedir/css/autotimezone.css" />
+	</uninstall>
+</package-info>
