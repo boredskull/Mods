@@ -13,9 +13,13 @@ $txt['ytcard_settings_desc'] = 'Päivittää nykyisen <strong>[youtube]</strong>
 $txt['ytcard_enabled'] = 'Ota YouTube-videokortit käyttöön';
 $txt['ytcard_api_key'] = 'YouTube Data API v3 -avain';
 $txt['ytcard_api_key_sub'] = 'Luo avain Google Cloud Consolessa (ota käyttöön &quot;YouTube Data API v3&quot;). Rajoita avaimen käyttö tähän rajapintaan sekä tämän palvelimen IP-osoitteeseen tai tämän keskustelualueen verkko-osoitteeseen.';
+$txt['ytcard_click_to_play'] = 'Lataa YouTube-soitin vasta, kun joku painaa toistopainiketta';
+$txt['ytcard_click_to_play_sub'] = 'Suositellaan. Videosta näytetään ensin kuva. Aiheet latautuvat paljon nopeammin, eikä YouTuben soitin käynnisty niille, jotka eivät katso videota.';
 $txt['ytcard_show_description'] = 'Näytä videon kuvaus';
 $txt['ytcard_show_comments'] = 'Näytä kommentit';
 $txt['ytcard_show_comments_sub'] = 'Keskustelualueen valvojat eivät voi valvoa YouTuben ulkoisia kommentteja. Oletuksena pois käytöstä uusissa asennuksissa.';
+$txt['ytcard_comments_on_demand'] = 'Hae kommentit vasta, kun joku haluaa nähdä ne';
+$txt['ytcard_comments_on_demand_sub'] = 'Suositellaan. Lisää Näytä kommentit -painikkeen ja kuluttaa paljon vähemmän YouTube API -kiintiötä.';
 $txt['ytcard_api_error'] = 'YouTube-videokortti: %s-pyyntö epäonnistui (HTTP %d; syy: %s).';
 $txt['ytcard_credits'] = 'YouTube-videokortti %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
 $txt['ytcard_show_avatars'] = 'Näytä kommentoijien profiilikuvat';
@@ -27,14 +31,16 @@ $txt['ytcard_order_relevance'] = 'Suosituimmat ensin';
 $txt['ytcard_order_time'] = 'Uusimmat ensin';
 $txt['ytcard_cache_hours'] = 'Videotietojen välimuistin kesto';
 $txt['ytcard_hours'] = 'tuntia';
-$txt['ytcard_cache_hours_sub'] = 'Asetusten tallentaminen tyhjentää välimuistin. Pidempi välimuistin kesto kuluttaa vähemmän päivittäistä YouTube API -kiintiötä.';
+$txt['ytcard_cache_hours_sub'] = 'API-avaimen vaihtaminen tyhjentää välimuistin. Pidempi välimuistin kesto kuluttaa vähemmän päivittäistä YouTube API -kiintiötä.';
 
 // Cards
 $txt['ytcard_loading'] = 'Ladataan videon tietoja…';
 $txt['ytcard_watch_on_youtube'] = 'Katso YouTubessa';
+$txt['ytcard_play'] = 'Toista video';
 $txt['ytcard_more_on_youtube'] = 'Katso kuvaus ja kommentit YouTubessa';
 $txt['ytcard_show_more'] = 'Näytä lisää';
 $txt['ytcard_show_less'] = 'Näytä vähemmän';
+$txt['ytcard_show_comments'] = 'Näytä kommentit';
 $txt['ytcard_comments'] = 'Kommentit';
 $txt['ytcard_all_comments'] = 'Katso kaikki kommentit YouTubessa';
 $txt['ytcard_no_comments'] = 'Ei vielä kommentteja.';

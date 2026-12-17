@@ -29,6 +29,8 @@ $smcFunc['db_query']('', '
 			'ytcard_enabled',
 			'ytcard_api_key',
 			'ytcard_show_description',
+			'ytcard_click_to_play',
+			'ytcard_comments_on_demand',
 			'ytcard_show_comments',
 			'ytcard_member_customise',
 			'ytcard_show_avatars',

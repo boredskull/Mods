@@ -1,10 +1,10 @@
 /**
  * YouTube Video Card for SMF 2.1
  *
- * The [youtube] tag renders a player plus an empty ".ytcard_body". This
- * script asks the forum (action=ytcard) for the video details and fills the
- * body in with the title, description and comments. Everything from YouTube
- * is inserted as text, never as HTML.
+ * Only loaded on pages that show a video or have an editor. The details of the
+ * videos on the page normally arrive with it (ytcard_cfg.videos). Any that don't
+ * are requested from the forum together, when the first of them comes into view.
+ * Everything from YouTube is inserted as text, never as HTML.
  */
 (function ()
 {
@@ -15,7 +15,7 @@
 		return;
 
 	var txt = cfg.txt || {};
-	var requests = {};
+	var videos = cfg.videos || {};
 
 	function t(key)
 	{
@@ -104,7 +104,7 @@
 	{
 		var li = make('li', 'ytcard_comment');
 
-		if (cfg.avatars && c.avatar && /^https:\/\//.test(c.avatar))
+		if (c.avatar && /^https:\/\//.test(c.avatar))
 		{
 			var img = make('img', 'ytcard_avatar');
 			img.src = c.avatar;
@@ -147,18 +147,18 @@
 
 		var id = card.getAttribute('data-ytcard');
 		var watch = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
-		var v = d && d.ok ? d.video : null;
+		var v = d && d.video;
 
 		body.textContent = '';
 
 		// Nothing usable came back: keep a plain link to the video.
 		if (!v)
 		{
-			body.appendChild(link(watch, t('watch'), 'ytcard_fallback bbc_link'));
+			body.appendChild(link(watch, t('watch_on_youtube'), 'ytcard_fallback bbc_link'));
 			return;
 		}
 
-		body.appendChild(link(watch, v.title || t('watch'), 'ytcard_title'));
+		body.appendChild(link(watch, v.title || t('watch_on_youtube'), 'ytcard_title'));
 
 		var meta = make('div', 'ytcard_meta');
 		var bits = [];
@@ -167,9 +167,9 @@
 			bits.push(v.channel_url ? link(v.channel_url, v.channel) : make('span', '', v.channel));
 		if (v.published && date(v.published))
 			bits.push(make('span', '', date(v.published)));
-		if (cfg.show_stats !== false && v.views !== null && v.views !== undefined)
+		if (typeof v.views === 'number')
 			bits.push(make('span', '', count('views', v.views)));
-		if (cfg.show_stats !== false && v.likes !== null && v.likes !== undefined)
+		if (typeof v.likes === 'number')
 			bits.push(make('span', '', count('likes', v.likes)));
 
 		bits.forEach(function (bit, i)
@@ -209,89 +209,160 @@
 				toggle.hidden = false;
 		}
 
-		switch (d.comments_status)
+		// No API key configured: send people to YouTube for the rest.
+		if (!d.has_api)
+			body.appendChild(link(watch, t('more_on_youtube'), 'ytcard_more'));
+		else if (cfg.comments !== 'off')
+			commentsFor(card, body, watch, v.comment_count);
+	}
+
+	function commentsFor(card, body, watch, total)
+	{
+		if (total === 0)
 		{
-			case 'ok':
-				var section = make('div', 'ytcard_comments');
-				var title = t('comments');
+			note(body, t('no_comments'));
+			return;
+		}
+
+		var section = make('div', 'ytcard_comments');
+		var title = typeof total === 'number' ? ' (' + number(total) + ')' : '';
+		body.appendChild(section);
+
+		function show()
+		{
+			section.textContent = '';
+			note(section, t('loading'));
+
+			get('c', [card]).then(function (d)
+			{
+				section.textContent = '';
+
+				if (!d || !d.ok || d.status !== 'ok')
+				{
+					var status = d && d.ok ? d.status : 'error';
+					note(section, t(status === 'none' ? 'no_comments' : (status === 'disabled' ? 'comments_disabled' : 'comments_error')));
+					return;
+				}
+
 				var list = make('ul', 'ytcard_comments_list');
-
-				if (v.comment_count !== null && v.comment_count !== undefined)
-					title += ' (' + number(v.comment_count) + ')';
-
-				section.appendChild(make('div', 'ytcard_comments_title', title));
 				d.comments.forEach(function (c)
 				{
 					list.appendChild(renderComment(c));
 				});
+				section.appendChild(make('div', 'ytcard_comments_title', t('comments') + title));
 				section.appendChild(list);
 				section.appendChild(link(watch, t('all_comments'), 'ytcard_more'));
-				body.appendChild(section);
-				break;
-
-			case 'none':
-				note(body, t('no_comments'));
-				break;
-
-			case 'disabled':
-				note(body, t('comments_disabled'));
-				break;
-
-			case 'error':
-				note(body, t('comments_error'));
-				break;
-
-			case 'unavailable':
-				// No API key configured: send people to YouTube for the rest.
-				body.appendChild(link(watch, t('more_on_youtube'), 'ytcard_more'));
-				break;
-		}
-	}
-
-	function request(id, sig)
-	{
-		if (!requests[id])
-		{
-			var url = cfg.url + ';v=' + encodeURIComponent(id) + ';s=' + encodeURIComponent(sig) +
-				';' + cfg.sessVar + '=' + encodeURIComponent(cfg.sessId);
-
-			requests[id] = fetch(url, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
-				.then(function (response)
-				{
-					return response.json();
-				})
-				.catch(function ()
-				{
-					return null;
-				});
+			});
 		}
 
-		return requests[id];
+		if (cfg.comments === 'click')
+		{
+			var button = make('button', 'ytcard_toggle', t('show_comments') + title);
+			button.type = 'button';
+			button.addEventListener('click', show);
+			section.appendChild(button);
+		}
+		else
+			whenNear(section, show);
 	}
 
-	function load(card)
+	function get(what, cards)
 	{
-		request(card.getAttribute('data-ytcard'), card.getAttribute('data-sig')).then(function (d)
+		var list = cards.map(function (card)
 		{
-			render(card, d);
+			return card.getAttribute('data-ytcard') + '.' + card.getAttribute('data-sig');
+		});
+
+		return fetch(cfg.url + ';' + what + '=' + list.join(','), {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+			.then(function (response)
+			{
+				return response.json();
+			})
+			.catch(function ()
+			{
+				return null;
+			});
+	}
+
+	// Cards still without details. YouTube charges the same for one video as for all
+	// of them, so the first to come into view brings the others with it.
+	var waiting = [];
+	function load()
+	{
+		var cards = waiting;
+		var unique = {};
+		waiting = [];
+
+		// The same video may be on the page more than once.
+		cards.forEach(function (card)
+		{
+			unique[card.getAttribute('data-ytcard')] = card;
+		});
+
+		var ids = Object.keys(unique);
+		for (var i = 0; i < ids.length; i += 10)
+			fetchGroup(ids.slice(i, i + 10), unique, cards);
+	}
+
+	function fetchGroup(ids, unique, cards)
+	{
+		get('v', ids.map(function (id)
+		{
+			return unique[id];
+		})).then(function (d)
+		{
+			var found = d && d.ok ? d.videos : {};
+			ids.forEach(function (id)
+			{
+				if (found[id])
+					videos[id] = found[id];
+			});
+			cards.forEach(function (card)
+			{
+				var id = card.getAttribute('data-ytcard');
+				if (ids.indexOf(id) !== -1)
+					render(card, videos[id]);
+			});
 		});
 	}
 
-	var observer = null;
-	if ('IntersectionObserver' in window)
+	// Call back once, when something is about to be scrolled into view.
+	function whenNear(node, callback)
 	{
-		observer = new IntersectionObserver(function (entries)
+		if (!('IntersectionObserver' in window))
 		{
-			entries.forEach(function (entry)
+			callback();
+			return;
+		}
+
+		var observer = new IntersectionObserver(function (entries)
+		{
+			if (entries[entries.length - 1].isIntersecting)
 			{
-				if (entry.isIntersecting)
-				{
-					observer.unobserve(entry.target);
-					load(entry.target);
-				}
-			});
+				observer.disconnect();
+				callback();
+			}
 		}, {rootMargin: '400px 0px'});
+		observer.observe(node);
 	}
+
+	// Swap the picture for the player. Ctrl-click and friends still open YouTube.
+	document.addEventListener('click', function (e)
+	{
+		var play = e.target.closest ? e.target.closest('a.ytcard_play') : null;
+		if (!play || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+			return;
+
+		e.preventDefault();
+		var frame = make('iframe');
+		frame.title = play.getAttribute('aria-label');
+		frame.referrerPolicy = 'strict-origin-when-cross-origin';
+		frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+		frame.allowFullscreen = true;
+		frame.src = play.getAttribute('data-embed') + '&autoplay=1&playsinline=1';
+		play.parentNode.replaceChild(frame, play);
+		frame.focus();
+	});
 
 	function scan()
 	{
@@ -302,17 +373,19 @@
 			var body = card.querySelector('.ytcard_body');
 
 			card.setAttribute('data-ytcard-ready', '1');
+			if (!body)
+				return;
 
-			if (body && t('loading'))
+			if (videos[card.getAttribute('data-ytcard')])
 			{
-				body.textContent = '';
-				note(body, t('loading'));
+				render(card, videos[card.getAttribute('data-ytcard')]);
+				return;
 			}
 
-			if (observer)
-				observer.observe(card);
-			else
-				load(card);
+			body.textContent = '';
+			note(body, t('loading'));
+			waiting.push(card);
+			whenNear(card, load);
 		});
 	}
 
@@ -331,7 +404,7 @@
 	}
 
 	if ('MutationObserver' in window)
-		new MutationObserver(schedule).observe(document.documentElement, {childList: true, subtree: true});
+		new MutationObserver(schedule).observe(document.getElementById('content_section') || document.body, {childList: true, subtree: true});
 
 	if (document.readyState === 'loading')
 		document.addEventListener('DOMContentLoaded', scan);

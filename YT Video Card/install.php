@@ -40,13 +40,15 @@ $smcFunc['db_create_table']('{db_prefix}ytcard_memberprefs', array(
 // Default settings, only where nothing is set yet.
 $defaults = array(
 	'ytcard_enabled' => 1,
+	'ytcard_click_to_play' => 1,
 	'ytcard_show_description' => 1,
 	'ytcard_show_comments' => 0,
+	'ytcard_comments_on_demand' => 1,
 	'ytcard_member_customise' => 0,
 	'ytcard_show_avatars' => 1,
 	'ytcard_comment_count' => 20,
 	'ytcard_comment_order' => 'relevance',
-	'ytcard_cache_hours' => 6,
+	'ytcard_cache_hours' => 24,
 	'ytcard_secret' => bin2hex(function_exists('random_bytes') ? random_bytes(16) : md5(uniqid(mt_rand(), true), true)),
 );
 
