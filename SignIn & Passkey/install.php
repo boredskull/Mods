@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Sign-in & Passkeys 1.0.1 installer. ISC licence. Safe to run again (upgrades from test builds). */
+/** BoredSkull Sign-in & Passkeys 1.0.2 installer. ISC licence. Safe to run again (upgrades from test builds). */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');

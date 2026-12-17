@@ -9,3 +9,5 @@
 .bssl_choices > div { flex: 1 1 260px; }
 .bssl_add_passkey { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 1em; }
 .bssl_status { font-size: 0.9em; }
+.bssl_icon_wrap { display: inline-flex; align-items: center; margin-right: 8px; }
+.bssl_icon { display: block; flex: none; }

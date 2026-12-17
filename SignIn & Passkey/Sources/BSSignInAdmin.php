@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull Sign-in & Passkeys 1.0.1: admin area and profile page.
+ * BoredSkull Sign-in & Passkeys 1.0.2: admin area and profile page.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');

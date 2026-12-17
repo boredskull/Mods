@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Sign-in & Passkeys 1.0.1 templates. ISC licence. */
+/** BoredSkull Sign-in & Passkeys 1.0.2 templates. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 
 function template_bssl_e($s)
@@ -25,10 +25,10 @@ function template_bssl_chooser()
 	foreach ($context['bssl_providers'] as $id => $p)
 		if ($id !== 'mastodon')
 			echo '
-			<a class="button floatnone bssl_btn bssl_', $id, '" href="', $scripturl, '?action=sociallogin;sa=go;provider=', $id, '">', sprintf($txt['bssl_js_continue_with'], template_bssl_e($p['name'])), '</a>';
+			<a class="button floatnone bssl_btn bssl_', $id, '" href="', $scripturl, '?action=sociallogin;sa=go;provider=', $id, '"><span class="bssl_icon_wrap" aria-hidden="true">', BSSL_icon($id), '</span>', sprintf($txt['bssl_js_continue_with'], template_bssl_e($p['name'])), '</a>';
 	if ($context['bssl_passkeys'])
 		echo '
-			<button type="button" class="button floatnone bssl_btn bssl_passkey" data-bssl-passkey-login>', $txt['bssl_js_passkey'], '</button>';
+			<button type="button" class="button floatnone bssl_btn bssl_passkey" data-bssl-passkey-login><span class="bssl_icon_wrap" aria-hidden="true">', BSSL_icon('passkey'), '</span>', $txt['bssl_js_passkey'], '</button>';
 	echo '
 		</div>';
 	if (isset($context['bssl_providers']['mastodon']))
@@ -188,7 +188,7 @@ function template_bssl_profile()
 			echo '<form method="post" action="', $scripturl, '?action=sociallogin;sa=link" class="bssl_inline">';
 			if ($id === 'mastodon')
 				echo '<label for="bssl_li">', $txt['bssl_fedi_label'], '</label> <input type="text" id="bssl_li" name="instance" placeholder="mastodon.social" required size="22"> ';
-			echo '<button class="button floatnone bssl_btn bssl_', $id, '" name="provider" value="', $id, '">', sprintf($txt['bssl_link_with'], template_bssl_e($p['name'])), '</button>', template_bssl_session(), '</form>';
+			echo '<button class="button floatnone bssl_btn bssl_', $id, '" name="provider" value="', $id, '"><span class="bssl_icon_wrap" aria-hidden="true">', BSSL_icon($id), '</span>', sprintf($txt['bssl_link_with'], template_bssl_e($p['name'])), '</button>', template_bssl_session(), '</form>';
 		}
 		echo '</div>';
 	}
@@ -271,9 +271,9 @@ function template_bssl_admin_providers()
 		{
 			$has_secret = !empty($modSettings['bssl_' . $id . '_secret']);
 			echo '
-				<dt>', $txt['bssl_callback'], '<br><span class="smalltext">', $txt['bssl_callback_help'], '</span></dt>
+				<dt>', $txt['bssl_callback'], '<br><span class="smalltext">', !empty($p['clean_callback']) ? $txt['bssl_callback_clean_help'] : $txt['bssl_callback_help'], '</span></dt>
 				<dd><input type="text" readonly size="60" value="', template_bssl_e(BSSL_callback_url($id)), '" onfocus="this.select()" aria-label="', $txt['bssl_callback'], '"></dd>
-				<dt><label for="bssl_id_', $id, '">', $txt['bssl_client_id'], '</label></dt>
+				<dt><label for="bssl_id_', $id, '">', !empty($p['client_key']) ? $txt['bssl_client_key'] : $txt['bssl_client_id'], '</label></dt>
 				<dd><input type="text" id="bssl_id_', $id, '" name="p[', $id, '][id]" size="50" autocomplete="off" value="', template_bssl_e(isset($modSettings['bssl_' . $id . '_id']) ? $modSettings['bssl_' . $id . '_id'] : ''), '"></dd>
 				<dt><label for="bssl_sec_', $id, '">', $txt['bssl_client_secret'], '</label><br><span class="smalltext">', $has_secret ? $txt['bssl_secret_set'] : $txt['bssl_secret_unset'], '</span></dt>
 				<dd><input type="password" id="bssl_sec_', $id, '" name="p[', $id, '][secret]" size="50" autocomplete="new-password">', $has_secret ? ' <label><input type="checkbox" name="p[' . $id . '][clear]" value="1"> ' . $txt['bssl_clear_secret'] . '</label>' : '', '</dd>

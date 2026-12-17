@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>boredskull:signin_passkeys</id>
 	<name>Sign-in &amp; Passkeys</name>
-	<version>1.0.1</version>
+	<version>1.0.2</version>
 	<type>modification</type>
 	<author>BoredSkull</author>
 	<install for="2.1 - 2.1.99">
@@ -16,6 +16,7 @@
 		<require-file name="Themes/default/languages/BSSignIn.english.php" destination="$languagedir" />
 		<require-file name="Themes/default/scripts/bssignin.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/css/bssignin.css" destination="$themedir/css" />
+		<require-file name="bssl-callback.php" destination="$boarddir" />
 		<code>install.php</code>
 		<hook hook="integrate_actions" function="BSSL_actions" file="$sourcedir/BSSignIn.php" />
 		<hook hook="integrate_load_theme" function="BSSL_load_theme" file="$sourcedir/BSSignIn.php" />
@@ -47,5 +48,6 @@
 		<remove-file name="$languagedir/BSSignIn.english.php" />
 		<remove-file name="$themedir/scripts/bssignin.js" />
 		<remove-file name="$themedir/css/bssignin.css" />
+		<remove-file name="$boarddir/bssl-callback.php" />
 	</uninstall>
 </package-info>

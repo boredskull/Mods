@@ -13,7 +13,7 @@
  */
 if (!defined('SMF')) die('No direct access');
 
-define('BSSL_VERSION', '1.0.1');
+define('BSSL_VERSION', '1.0.2');
 require_once(__DIR__ . '/BSWebAuthn.php');
 
 /* ------------------------------------------------------------------------
@@ -39,6 +39,7 @@ function BSSL_providers()
 			'userinfo' => 'https://graph.microsoft.com/oidc/userinfo',
 			'scope' => 'openid email profile',
 			'pkce' => true,
+			'clean_callback' => true,
 			'setup' => 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
 		),
 		'discord' => array(
@@ -79,6 +80,17 @@ function BSSL_providers()
 			'basic_auth' => true,
 			'setup' => 'https://developer.x.com/en/portal/dashboard',
 		),
+		'tiktok' => array(
+			'name' => 'TikTok',
+			'authorize' => 'https://www.tiktok.com/v2/auth/authorize/',
+			'token' => 'https://open.tiktokapis.com/v2/oauth/token/',
+			'userinfo' => 'https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,display_name',
+			'scope' => 'user.info.basic',
+			'pkce' => false,
+			'client_key' => true,
+			'clean_callback' => true,
+			'setup' => 'https://developers.tiktok.com/apps/',
+		),
 		'mastodon' => array(
 			'name' => 'Mastodon',
 			'dynamic' => true,
@@ -115,8 +127,32 @@ function BSSL_provider_name($p)
 /** The exact address to register with each provider. */
 function BSSL_callback_url($p)
 {
-	global $scripturl;
+	global $scripturl, $boardurl;
+	$all = BSSL_providers();
+	// Microsoft and TikTok refuse query strings in the return address, so they use a plain file
+	// (bssl-callback.php in the forum folder) that passes the response on to the forum.
+	if (!empty($all[$p]['clean_callback']))
+		return $boardurl . '/bssl-callback.php';
 	return $scripturl . '?action=sociallogin&cb=' . $p;
+}
+
+/** Brand icons (Simple Icons, CC0; Microsoft's four squares drawn here) as inline SVG. */
+function BSSL_icon($id)
+{
+	static $svg = array(
+		'google' => '<path fill="#4285F4" d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/>',
+		'discord' => '<path fill="#5865F2" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>',
+		'github' => '<path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>',
+		'facebook' => '<path fill="#0866FF" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/>',
+		'x' => '<path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>',
+		'mastodon' => '<path fill="#6364FF" d="M23.268 5.313c-.35-2.578-2.617-4.61-5.304-5.004C17.51.242 15.792 0 11.813 0h-.03c-3.98 0-4.835.242-5.288.309C3.882.692 1.496 2.518.917 5.127.64 6.412.61 7.837.661 9.143c.074 1.874.088 3.745.26 5.611.118 1.24.325 2.47.62 3.68.55 2.237 2.777 4.098 4.96 4.857 2.336.792 4.849.923 7.256.38.265-.061.527-.132.786-.213.585-.184 1.27-.39 1.774-.753a.057.057 0 0 0 .023-.043v-1.809a.052.052 0 0 0-.02-.041.053.053 0 0 0-.046-.01 20.282 20.282 0 0 1-4.709.545c-2.73 0-3.463-1.284-3.674-1.818a5.593 5.593 0 0 1-.319-1.433.053.053 0 0 1 .066-.054c1.517.363 3.072.546 4.632.546.376 0 .75 0 1.125-.01 1.57-.044 3.224-.124 4.768-.422.038-.008.077-.015.11-.024 2.435-.464 4.753-1.92 4.989-5.604.008-.145.03-1.52.03-1.67.002-.512.167-3.63-.024-5.545zm-3.748 9.195h-2.561V8.29c0-1.309-.55-1.976-1.67-1.976-1.23 0-1.846.79-1.846 2.35v3.403h-2.546V8.663c0-1.56-.617-2.35-1.848-2.35-1.112 0-1.668.668-1.67 1.977v6.218H4.822V8.102c0-1.31.337-2.35 1.011-3.12.696-.77 1.608-1.164 2.74-1.164 1.311 0 2.302.5 2.962 1.498l.638 1.06.638-1.06c.66-.999 1.65-1.498 2.96-1.498 1.13 0 2.043.395 2.74 1.164.675.77 1.012 1.81 1.012 3.12z"/>',
+		'tiktok' => '<path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>',
+		'passkey' => '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3"/></g>',
+		'microsoft' => '<path fill="#F25022" d="M1 1h10v10H1z"/><path fill="#7FBA00" d="M13 1h10v10H13z"/><path fill="#00A4EF" d="M1 13h10v10H1z"/><path fill="#FFB900" d="M13 13h10v10H13z"/>',
+	);
+	if (!isset($svg[$id]))
+		return '';
+	return '<svg class="bssl_icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' . $svg[$id] . '</svg>';
 }
 
 /* ------------------------------------------------------------------------
@@ -322,7 +358,7 @@ function BSSL_start($provider, $mode, $instance = '')
 
 	$params = array(
 		'response_type' => 'code',
-		'client_id' => $client_id,
+		(!empty($cfg['client_key']) ? 'client_key' : 'client_id') => $client_id,
 		'redirect_uri' => BSSL_callback_url($provider),
 		'scope' => $cfg['scope'],
 		'state' => $state,
@@ -356,7 +392,8 @@ function BSSL_fetch_identity($provider, $code, $st)
 	}
 	$pin = $provider === 'mastodon';
 
-	$fields = array('grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => BSSL_callback_url($provider), 'client_id' => $client_id);
+	$fields = array('grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => BSSL_callback_url($provider));
+	$fields[!empty($cfg['client_key']) ? 'client_key' : 'client_id'] = $client_id;
 	$headers = array();
 	if (!empty($cfg['basic_auth']))
 		$headers[] = 'Authorization: Basic ' . base64_encode(rawurlencode($client_id) . ':' . rawurlencode($secret));
@@ -413,6 +450,12 @@ function BSSL_fetch_identity($provider, $code, $st)
 			$d = isset($u['data']) && is_array($u['data']) ? $u['data'] : array();
 			$id['uid'] = isset($d['id']) ? (string) $d['id'] : '';
 			$id['name'] = !empty($d['name']) ? (string) $d['name'] : (isset($d['username']) ? (string) $d['username'] : '');
+			break;
+		case 'tiktok':
+			// TikTok wraps the profile: {"data": {"user": {...}}, "error": {"code": "ok"}}. It never shares an email address.
+			$d = isset($u['data']['user']) && is_array($u['data']['user']) ? $u['data']['user'] : array();
+			$id['uid'] = isset($d['open_id']) ? (string) $d['open_id'] : '';
+			$id['name'] = isset($d['display_name']) ? (string) $d['display_name'] : '';
 			break;
 		case 'mastodon':
 			$id['uid'] = isset($u['id']) ? $u['id'] . '@' . $st['instance'] : '';
@@ -598,6 +641,9 @@ function BSSL_callback($provider)
 	$state = isset($_GET['state']) ? (string) $_GET['state'] : '';
 	$st = isset($_SESSION['bssl_oauth'][$state]) ? $_SESSION['bssl_oauth'][$state] : null;
 	unset($_SESSION['bssl_oauth'][$state]);
+	// Arrived through bssl-callback.php: the provider is the one this sign-in attempt started with.
+	if ($provider === 'auto' && $st)
+		$provider = (string) $st['provider'];
 	if (!$st || $st['provider'] !== $provider || time() - (int) $st['time'] > 600 || !BSSL_provider_enabled($provider))
 		throw new Exception('bssl_err_state');
 	if (isset($_GET['error']) || empty($_GET['code']))
@@ -1005,11 +1051,12 @@ function BSSL_load_theme()
 	$providers = array();
 	foreach (BSSL_enabled_providers() as $id => $p)
 		if ($id !== 'mastodon')
-			$providers[] = array('id' => $id, 'name' => $p['name'], 'url' => $scripturl . '?action=sociallogin;sa=go;provider=' . $id);
+			$providers[] = array('id' => $id, 'name' => $p['name'], 'icon' => BSSL_icon($id), 'url' => $scripturl . '?action=sociallogin;sa=go;provider=' . $id);
 	$cfg = array(
 		'guest' => (bool) $user_info['is_guest'],
 		'providers' => $providers,
 		'fediverse' => BSSL_provider_enabled('mastodon'),
+		'icons' => array('mastodon' => BSSL_icon('mastodon'), 'passkey' => BSSL_icon('passkey')),
 		'passkeys' => !empty($modSettings['bssl_passkeys']),
 		'autofill' => !empty($modSettings['bssl_passkeys']) && !empty($modSettings['bssl_autofill']),
 		'signup' => BSSL_signup_open(),

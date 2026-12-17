@@ -1,5 +1,5 @@
 <?php
-// BoredSkull Sign-in & Passkeys 1.0.1 - English. ISC licence.
+// BoredSkull Sign-in & Passkeys 1.0.2 - English. ISC licence.
 
 $txt['bssl_title'] = 'Sign-in & Passkeys';
 $txt['bssl_desc'] = 'Let members sign in with Google, Microsoft, Discord, GitHub, Facebook, X or a Mastodon/fediverse account, link those to their existing forum account, and sign in with passkeys instead of a password.';
@@ -20,11 +20,14 @@ $txt['bssl_setup_discord'] = 'Discord Developer Portal > New Application > OAuth
 $txt['bssl_setup_github'] = 'GitHub > Settings > Developer settings > OAuth Apps > New OAuth App. Use the address below as the authorisation callback URL.';
 $txt['bssl_setup_facebook'] = 'Meta for Developers > Create App > Facebook Login. Add the address below to Valid OAuth Redirect URIs. Facebook may require app review before the public can use it.';
 $txt['bssl_setup_x'] = 'X Developer Portal > your app > User authentication settings. Choose OAuth 2.0, type "Web App" (confidential client), and add the address below as the callback URI. X does not share email addresses, so new members type theirs in.';
+$txt['bssl_setup_tiktok'] = 'TikTok for Developers > Manage apps > Connect an app > add the Login Kit product and the user.info.basic scope. Add the address below as the Redirect URI (TikTok does not accept query strings, so this is a plain address). TikTok does not share email addresses, so new members type theirs in. A sandbox app only lets the test users you add sign in; for the public you need to submit the app for review with a demo video.';
 $txt['bssl_setup_mastodon'] = 'Works with Mastodon and compatible fediverse servers (such as GoToSocial and Akkoma). No setup needed: the forum registers itself with each server the first time someone signs in from it. Fediverse servers do not share email addresses.';
 $txt['bssl_provider_enabled'] = 'Enabled';
 $txt['bssl_callback'] = 'Redirect / callback address';
 $txt['bssl_callback_help'] = 'Copy this exactly into the provider\'s settings.';
 $txt['bssl_client_id'] = 'Client ID';
+$txt['bssl_client_key'] = 'Client key';
+$txt['bssl_callback_clean_help'] = 'Copy this exactly into the provider\'s settings. This provider does not accept query strings, so the address is a small file (bssl-callback.php) in your forum folder.';
 $txt['bssl_client_secret'] = 'Client secret';
 $txt['bssl_secret_set'] = 'A secret is saved. Leave empty to keep it.';
 $txt['bssl_secret_unset'] = 'Not set yet.';
