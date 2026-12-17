@@ -8,6 +8,16 @@
 .pw_post_form {
 	margin: 6px 0 12px;
 }
+a.pw_compose {
+	display: block;
+	margin: 6px 0 12px;
+	opacity: 0.8;
+	cursor: text;
+}
+a.pw_compose:hover,
+a.pw_compose:focus {
+	opacity: 1;
+}
 .pw_form_title {
 	margin: 0 0 8px;
 }
@@ -133,6 +143,7 @@
 
 /* Replies */
 .pw_replies {
+	clear: both;
 	margin-top: 10px;
 	padding-left: 10px;
 	border-left: 2px solid rgba(0, 0, 0, 0.08);

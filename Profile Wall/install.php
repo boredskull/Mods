@@ -13,6 +13,19 @@ global $smcFunc, $modSettings;
 
 db_extend('packages');
 
+// Each index matches a query the mod really runs, so the database can read the few rows
+// it needs in the right order instead of collecting and sorting a member's whole wall.
+$pw_indexes = array(
+	// A page of the wall, and counting how many pages there are.
+	array('name' => 'idx_page', 'type' => 'index', 'columns' => array('id_profile', 'id_parent', 'pinned', 'id_comment', 'approved', 'id_poster')),
+	// Profile summary, pending counts and the approval queue.
+	array('name' => 'idx_state', 'type' => 'index', 'columns' => array('approved', 'id_profile', 'id_comment')),
+	// Flood control, and tidying up after deleted members.
+	array('name' => 'idx_author', 'type' => 'index', 'columns' => array('id_poster', 'created')),
+	// Replies.
+	array('name' => 'idx_parent', 'type' => 'index', 'columns' => array('id_parent')),
+);
+
 // Comments (top-level comments and one level of replies).
 $smcFunc['db_create_table']('{db_prefix}pw_comments',
 	array(
@@ -30,15 +43,19 @@ $smcFunc['db_create_table']('{db_prefix}pw_comments',
 		array('name' => 'likes', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
 		array('name' => 'poster_ip', 'type' => 'inet', 'size' => 16, 'null' => true),
 	),
-	array(
-		array('type' => 'primary', 'columns' => array('id_comment')),
-		array('name' => 'idx_wall', 'type' => 'index', 'columns' => array('id_profile', 'id_parent', 'approved')),
-		array('name' => 'idx_poster', 'type' => 'index', 'columns' => array('id_poster')),
-		array('name' => 'idx_parent', 'type' => 'index', 'columns' => array('id_parent')),
-	),
+	array_merge(array(array('type' => 'primary', 'columns' => array('id_comment'))), $pw_indexes),
 	array(),
 	'ignore'
 );
+
+// Coming from an older version? Swap the old indexes for the new ones. Comments aren't touched.
+$pw_current = $smcFunc['db_list_indexes']('{db_prefix}pw_comments');
+foreach ($pw_indexes as $pw_index)
+	if (!in_array($pw_index['name'], $pw_current))
+		$smcFunc['db_add_index']('{db_prefix}pw_comments', $pw_index, array(), 'ignore');
+foreach (array('idx_wall', 'idx_poster') as $pw_old)
+	if (in_array($pw_old, $pw_current))
+		$smcFunc['db_remove_index']('{db_prefix}pw_comments', $pw_old);
 
 // Likes on comments.
 $smcFunc['db_create_table']('{db_prefix}pw_likes',
@@ -102,6 +119,7 @@ $defaults = array(
 	'pw_owner_privacy' => 1,
 	'pw_summary_count' => 3,
 	'pw_pm_notify' => 0,
+	'pw_editor_on_demand' => 1,
 	'pw_bbc_toolbar' => 1,
 	'pw_smileys' => 1,
 );

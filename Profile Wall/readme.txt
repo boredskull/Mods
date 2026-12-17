@@ -1,4 +1,4 @@
-[size=14pt][b]Profile Wall v1.1.3[/b][/size] for SMF 2.1.x
+[size=14pt][b]Profile Wall v1.2.0[/b][/size] for SMF 2.1.x
 
 Adds a comment "Wall" tab to every member's profile. Written from scratch, 100% hook-based: no core files are edited.
 
@@ -34,6 +34,21 @@ Adds a comment "Wall" tab to every member's profile. Written from scratch, 100% 
 [b]Permissions:[/b] Admin > Members > Permissions > (group) > "Profile Wall"
 
 Default permissions on install: guests can view; regular members can view, post, edit/delete own; global moderators can moderate.
+
+[b]Version 1.2.0 changes (efficiency release)[/b]
+[list]
+[li]Nothing from the mod is loaded on boards, topics or any other ordinary page now.[/li]
+[li]The full editor only loads when someone starts a comment, so reading a wall is a much smaller download. There is an admin setting if you prefer it always open.[/li]
+[li]Liking a comment updates the button without loading the whole page again.[/li]
+[li]Fewer database queries on walls and profile summaries, and new indexes so busy walls don't have to be read and sorted in full.[/li]
+[li]The stylesheet and script are kept out of SMF's combined files, so visitors don't download the forum's main stylesheet again.[/li]
+[li]Avatars further down the page load as you scroll to them.[/li]
+[li]Fixed: editing or reporting a comment on someone else's wall asked for your password.[/li]
+[li]Fixed: names containing characters such as & or ' were shown with codes in them.[/li]
+[li]Fixed: links to comments and replies past the first page, and returning to the right page after an action.[/li]
+[li]Fixed: replies were squashed by the buttons above them.[/li]
+[li]Upgrades from any earlier version keep all comments, likes, settings and permissions.[/li]
+[/list]
 
 [b]Version 1.1.3 changes[/b]
 [list]

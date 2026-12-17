@@ -46,26 +46,12 @@ function template_pw_wall()
 		echo '
 		<div class="infobox">', $txt['pw_status_' . $pw['post_status']], '</div>';
 
-	// New comment form.
-	if ($pw['post_status'] === true)
-	{
+	// New comment form, or a link to it.
+	if ($pw['show_editor'])
+		template_pw_post_form();
+	elseif ($pw['post_status'] === true)
 		echo '
-		<form action="', $pw['url'], ';sa=post" method="post" accept-charset="', $context['character_set'], '" id="pw_post_form" class="windowbg pw_post_form">
-			<h4 class="pw_form_title">', $pw['is_owner'] ? $txt['pw_post_own'] : $txt['pw_leave_comment'], '</h4>';
-
-		template_pw_editor($pw['editor_id']);
-
-		echo '
-			<div class="pw_form_buttons">';
-		if (!empty($pw['max_length']))
-			echo '
-				<span class="smalltext">', sprintf($txt['pw_max_chars'], $pw['max_length']), '</span>';
-		echo '
-				<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
-				<input type="submit" value="', $txt['pw_post'], '" class="button">
-			</div>
-		</form>';
-	}
+		<a href="', $pw['url'], ';sa=compose" class="windowbg pw_compose" rel="nofollow">', $pw['is_owner'] ? $txt['pw_post_own'] : $txt['pw_leave_comment'], '&hellip;</a>';
 
 	// The comments.
 	if (empty($pw['comments']))
@@ -91,6 +77,48 @@ function template_pw_wall()
 
 	echo '
 	</div>';
+}
+
+/**
+ * New comment form with the full editor.
+ */
+function template_pw_post_form()
+{
+	global $context, $txt;
+
+	$pw = $context['pw'];
+
+	echo '
+	<form action="', $pw['url'], ';sa=post" method="post" accept-charset="', $context['character_set'], '" id="pw_post_form" class="windowbg pw_post_form">
+		<h4 class="pw_form_title">', $pw['is_owner'] ? $txt['pw_post_own'] : $txt['pw_leave_comment'], '</h4>';
+
+	template_pw_editor($pw['editor_id']);
+
+	echo '
+		<div class="pw_form_buttons">';
+	if (!empty($pw['max_length']))
+		echo '
+			<span class="smalltext">', sprintf($txt['pw_max_chars'], $pw['max_length']), '</span>';
+	echo '
+			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+			<input type="submit" value="', $txt['pw_post'], '" class="button">
+		</div>
+	</form>';
+}
+
+/**
+ * The same form on a page of its own.
+ */
+function template_pw_compose()
+{
+	global $context, $txt;
+
+	echo '
+	<div class="cat_bar">
+		<h3 class="catbg"><span class="main_icons members"></span> <a href="', $context['pw']['url'], '">', $context['pw']['title'], '</a></h3>
+	</div>';
+
+	template_pw_post_form();
 }
 
 /**
@@ -193,7 +221,7 @@ function template_pw_comment($c, $is_reply)
 	{
 		if ($c['can_like'])
 			echo '
-						<li><a href="', $c['urls']['like'], '" class="pw_like', $c['liked'] ? ' pw_liked' : '', '"><span class="main_icons ', $c['liked'] ? 'unlike' : 'like', '"></span> ', $c['liked'] ? $txt['pw_unlike'] : $txt['pw_like'], $c['likes'] > 0 ? ' (' . $c['likes'] . ')' : '', '</a></li>';
+						<li><a href="', $c['urls']['like'], '" class="pw_like', $c['liked'] ? ' pw_liked' : '', '"><span class="main_icons ', $c['liked'] ? 'unlike' : 'like', '"></span> <span class="pw_like_label">', $c['liked'] ? $txt['pw_unlike'] : $txt['pw_like'], $c['likes'] > 0 ? ' (' . $c['likes'] . ')' : '', '</span></a></li>';
 		else
 			echo '
 						<li><span class="pw_like_count"><span class="main_icons like"></span> ', $c['likes'], '</span></li>';
@@ -279,7 +307,7 @@ function template_pw_edit()
 		<div class="pw_form_buttons">
 			<a href="', $pw['url'], '#pw', $pw['cid'], '" class="button">', $txt['pw_cancel'], '</a>
 			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
-			<input type="submit" name="save" value="', $txt['save'], '" class="button">
+			<input type="submit" name="pw_save" value="', $txt['save'], '" class="button">
 		</div>
 	</form>';
 }
@@ -304,7 +332,7 @@ function template_pw_report()
 		<div class="pw_form_buttons">
 			<a href="', $pw['url'], '#pw', $pw['cid'], '" class="button">', $txt['pw_cancel'], '</a>
 			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
-			<input type="submit" name="save" value="', $txt['pw_report_send'], '" class="button">
+			<input type="submit" name="pw_save" value="', $txt['pw_report_send'], '" class="button">
 		</div>
 	</form>';
 }

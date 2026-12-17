@@ -1,22 +1,14 @@
 <?php
 /**
  * Profile Wall for SMF 2.1.x
- * Integration hooks. This file is loaded on every page, so it stays small;
- * the heavy lifting lives in ProfileWall.php and is only loaded when needed.
+ * Integration hooks. None of these run on ordinary forum pages, so boards and
+ * topics never load any part of this mod. Each hook loads its own language strings.
  *
  * @license ISC
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
-
-/**
- * integrate_load_theme - language strings are needed by menus, permissions and alerts.
- */
-function pw_load_theme()
-{
-	loadLanguage('ProfileWall');
-}
 
 /**
  * integrate_credits - list the mod on the Credits page.
@@ -26,7 +18,7 @@ function pw_credits()
 	global $context, $txt;
 
 	loadLanguage('ProfileWall');
-	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.1.3');
+	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.2.0');
 }
 
 /**
@@ -38,6 +30,8 @@ function pw_profile_areas(&$profile_areas)
 
 	if (empty($modSettings['pw_enabled']) || !isset($profile_areas['info']['areas']))
 		return;
+
+	loadLanguage('ProfileWall');
 
 	$wall_area = array(
 		'label' => $txt['pw_tab'],
@@ -81,6 +75,8 @@ function pw_admin_areas(&$admin_areas)
 {
 	global $txt;
 
+	loadLanguage('ProfileWall');
+
 	$admin_areas['config']['areas']['profilewall'] = array(
 		'label' => $txt['pw_admin_title'],
 		'file' => 'ProfileWall.php',
@@ -100,6 +96,8 @@ function pw_admin_areas(&$admin_areas)
  */
 function pw_load_permissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups, &$hiddenPermissions, &$relabelPermissions)
 {
+	loadLanguage('ProfileWall');
+
 	if (isset($permissionGroups['membergroup']) && is_array($permissionGroups['membergroup']))
 		$permissionGroups['membergroup'][] = 'profile_wall';
 
@@ -145,7 +143,13 @@ function pw_fetch_alerts(&$alerts, &$formats)
 
 	foreach ($alerts as &$alert)
 	{
-		if ($alert['content_type'] !== 'pwall' || empty($alert['extra']['wall_link']))
+		if ($alert['content_type'] !== 'pwall')
+			continue;
+
+		// The alert's wording lives in our language file. SMF only loads it the first time.
+		loadLanguage('ProfileWall');
+
+		if (empty($alert['extra']['wall_link']))
 			continue;
 
 		// Recover the wall owner from the stored link. The content ID identifies the comment.
