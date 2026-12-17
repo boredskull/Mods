@@ -1,8 +1,8 @@
-# BoredSkull Sign-in & Passkeys v1.0.1
+# BoredSkull Sign-in & Passkeys v1.0.2
 
 SMF 2.1.x, PHP 7.0+ with cURL and OpenSSL, HTTPS forum, MySQL/MariaDB or PostgreSQL. ISC licence.
 
-Social sign-in with **Google, Microsoft, Discord, GitHub, Facebook, X and Mastodon/fediverse** servers, **linking** those accounts to existing forum accounts, optional **sign-up** through a social account, and passwordless **passkeys**.
+Social sign-in with **Google, Microsoft, Discord, GitHub, Facebook, X, TikTok and Mastodon/fediverse** servers, **linking** those accounts to existing forum accounts, optional **sign-up** through a social account, and passwordless **passkeys**.
 
 Administration > Configuration > Modification Settings > Sign-in & Passkeys. Everything is **off** after install: add provider keys, then switch it on under Settings.
 
@@ -64,6 +64,11 @@ Uninstall the older version (leave "Remove all data" unticked), then install thi
 Switches the mod off and keeps linked accounts and passkeys for a reinstall, unless you tick "Remove all data associated with this modification".
 
 ## Changelog
+### 1.0.2
+- **New:** TikTok sign-in (Login Kit v2, `user.info.basic`). TikTok does not share an email address, so new members type theirs in. Sandbox apps only admit the test users you add; the public needs TikTok's app review.
+- **Fixed:** Microsoft and TikTok reject return addresses with a query string. They now use a plain address, `yoursite/bssl-callback.php` (installed in the forum folder), which hands the answer to the forum. The admin page shows the exact address to register. **Existing Microsoft setups: add the new address in Entra, then keep or remove the old one.** Other providers are unchanged.
+- **New:** brand icons on every sign-in, sign-up and link button (login page and popup, registration form, profile, chooser), plus a key icon on the passkey button. Icons are inline SVG: Simple Icons (CC0) and four squares for Microsoft.
+
 ### 1.0.1
 - **Fixed:** on the "I'm new here" sign-up form, the email confirmed by the provider could be changed to a different address, so the new account was created with an unconfirmed email. The confirmed email is now fixed on the form and enforced on the server (anything the form sends is ignored).
 - **New setting:** "New accounts must use the email confirmed by the provider" (on by default). Turn it off to let members type a different address, which then goes through normal email activation (the 1.0.0 behaviour).

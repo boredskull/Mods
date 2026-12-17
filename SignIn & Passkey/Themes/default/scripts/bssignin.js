@@ -26,6 +26,18 @@
 		return e;
 	}
 
+	/* Button with a brand icon in front of its label. Icons are SVG strings built by the forum itself. */
+	function btn(tag, attrs, text, svg) {
+		var b = el(tag, attrs);
+		if (svg) {
+			var i = el('span', { 'class': 'bssl_icon_wrap', 'aria-hidden': 'true' });
+			i.innerHTML = svg;
+			b.appendChild(i);
+		}
+		b.appendChild(document.createTextNode(text));
+		return b;
+	}
+
 	/* Only one passkey request can run at a time: the username-box (autofill) request is cancelled before a button press. */
 	var autofillAbort = null;
 
@@ -141,10 +153,10 @@
 		box.appendChild(el('p', { 'class': 'bssl_or' }, cfg.txt.or));
 		var row = el('div', { 'class': 'bssl_buttons' });
 		cfg.providers.forEach(function (p) {
-			row.appendChild(el('a', { 'class': 'button bssl_btn bssl_' + p.id, href: p.url }, (signup ? cfg.txt.signupWith : cfg.txt.continueWith).replace('%1$s', p.name)));
+			row.appendChild(btn('a', { 'class': 'button bssl_btn bssl_' + p.id, href: p.url }, (signup ? cfg.txt.signupWith : cfg.txt.continueWith).replace('%1$s', p.name), p.icon));
 		});
-		if (cfg.fediverse) row.appendChild(el('a', { 'class': 'button bssl_btn bssl_mastodon', href: cfg.urls.chooser }, cfg.txt.fediverse));
-		if (cfg.passkeys && !signup) row.appendChild(el('button', { type: 'button', 'class': 'button bssl_btn bssl_passkey', 'data-bssl-passkey-login': '1' }, cfg.txt.passkey));
+		if (cfg.fediverse) row.appendChild(btn('a', { 'class': 'button bssl_btn bssl_mastodon', href: cfg.urls.chooser }, cfg.txt.fediverse, cfg.icons.mastodon));
+		if (cfg.passkeys && !signup) row.appendChild(btn('button', { type: 'button', 'class': 'button bssl_btn bssl_passkey', 'data-bssl-passkey-login': '1' }, cfg.txt.passkey, cfg.icons.passkey));
 		if (!row.children.length) return;
 		box.appendChild(row);
 		form.appendChild(box);
