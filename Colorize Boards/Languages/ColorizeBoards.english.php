@@ -13,3 +13,15 @@ $txt['colorize_boards_color_hint'] = 'Hex (#ff0000) or a colour name (red). Leav
 $txt['colorize_boards_pick'] = 'Pick a colour';
 $txt['colorize_boards_clear'] = 'Clear';
 $txt['colorize_credits'] = 'Colorize Boards %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+
+$txt['cb110_appearance'] = 'Appearance';
+$txt['cb110_preset'] = 'Colour preset';
+$txt['cb110_custom'] = 'Custom';
+$txt['cb110_bg'] = 'Background';
+$txt['cb110_edge'] = 'Accent border';
+$txt['cb110_inherit'] = 'Apply category styling to its board rows';
+$txt['cb110_theme'] = 'Theme ID (0 = all themes)';
+$txt['cb110_bulk'] = 'Apply these settings to all boards in this category (overwrites existing board styles)';
+$txt['cb110_reset'] = 'Clear colours in form';
+$txt['cb110_example'] = 'Community Discussion';
+$txt['cb110_example_desc'] = 'Preview of the board description';
