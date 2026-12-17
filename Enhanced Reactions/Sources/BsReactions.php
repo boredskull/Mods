@@ -1,12 +1,15 @@
 <?php
-/** Enhanced Reactions 1.0.11, BoredSkull. ISC licence. SMF 2.1.x. */
-if (!defined('BSR_VERSION')) define('BSR_VERSION', '1.0.11');
+/** Enhanced Reactions 1.1.0, BoredSkull. ISC licence. SMF 2.1.x. */
+if (!defined('BSR_VERSION')) define('BSR_VERSION', '1.1.0');
 if (!defined('SMF')) die('No direct access');
 require_once __DIR__ . '/BsReactionsEcosystem.php';
 require_once __DIR__ . '/BsReactionsStandalone.php';
 
 function bsr_catalog()
 {
+    // Needed for every post on a page, but only has to be worked out once.
+    static $items = null;
+    if ($items !== null) return $items;
     $items = array(
         'like'=>array('emoji'=>'👍','label'=>'Like'), 'love'=>array('emoji'=>'❤️','label'=>'Love'),
         'laugh'=>array('emoji'=>'😂','label'=>'Laugh'), 'wow'=>array('emoji'=>'😮','label'=>'Wow'),
@@ -25,9 +28,11 @@ function bsr_catalog()
 function bsr_enabled()
 {
     global $modSettings;
+    static $on = null;
+    if ($on !== null) return $on;
     $items = bsr_catalog();
     $enabled = isset($modSettings['bsr_enabled_types']) ? explode(',', (string)$modSettings['bsr_enabled_types']) : array_keys($items);
-    return array_intersect_key($items, array_flip(array_map('trim',$enabled)));
+    return $on = array_intersect_key($items, array_flip(array_map('trim',$enabled)));
 }
 function bsr_board_enabled($board)
 {
@@ -36,7 +41,11 @@ function bsr_board_enabled($board)
     $disabled = array_map('intval', explode(',', isset($modSettings['bsr_disabled_boards']) ? $modSettings['bsr_disabled_boards'] : ''));
     return !in_array((int)$board, $disabled, true);
 }
-function bsr_actions(&$actions) { $actions['bsreactions']=array('BsReactions.php','bsr_route'); }
+/**
+ * integrate_XMLhttpMain_subActions: where reactions are sent. SMF doesn't count these requests as
+ * page views, and unlike integrate_actions this doesn't have to run on every page of the forum.
+ */
+function bsr_xml_actions(&$subActions) { $subActions['bsreactions']='bsr_route'; }
 function bsr_admin_areas(&$areas)
 {
     global $txt;
@@ -77,16 +86,31 @@ function bsr_settings($return_config=false)
     }
     prepareDBSettingContext($config);
 }
-function bsr_theme() { /* Assets load when messages are prepared. */ }
 function bsr_assets()
 {
+    global $context,$txt;
     static $loaded=false;
     if ($loaded) return;
     $loaded=true;
     loadLanguage('BsReactions');
+    // Every topic uses these, so they belong in the bundle SMF already makes for topics.
     // The version seed makes browsers fetch the new files after an upgrade.
     loadCSSFile('bs-reactions.css',array('minimize'=>true,'seed'=>BSR_VERSION),'smf_bs_reactions');
     loadJavaScriptFile('bs-reactions.js',array('defer'=>true,'minimize'=>true,'seed'=>BSR_VERSION),'smf_bs_reactions');
+    if (!empty($context['user']['is_guest'])) return;
+    // Everything the buttons need, sent once per page instead of with every post.
+    $reactions=array();
+    foreach (bsr_enabled() as $type=>$item) $reactions[]=array($type,$item['emoji'].' '.$item['label'],$item['label']);
+    $text=array();
+    foreach (array('react','choose','remove','view','members','close','saving','saved','removed','failed','loading','none_yet','load_failed') as $key)
+        $text[$key]=un_htmlspecialchars($txt['bsr_'.$key]);
+    addJavaScriptVar('bsr_cfg',json_encode(array('url'=>bsr_url(),'session'=>array($context['session_var'],$context['session_id']),
+        'reactions'=>$reactions,'txt'=>$text),JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE));
+}
+function bsr_url()
+{
+    global $scripturl;
+    return $scripturl.'?action=xmlhttp;sa=bsreactions';
 }
 function bsr_prefetch(&$messages,&$posters) { return bsr_v107_prefetch($messages,$posters); }
 function bsr_summary($counts,$catalog)
@@ -113,7 +137,7 @@ function bsr_delete_members($users)
 }
 function bsr_prepare_post(&$output,&$message,$counter)
 {
-    global $context,$board,$user_info,$scripturl,$txt;
+    global $context,$board,$user_info,$txt;
     if (!bsr_board_enabled($board)) return;
     bsr_assets();
     $id=(int)$output['id'];
@@ -122,33 +146,47 @@ function bsr_prepare_post(&$output,&$message,$counter)
     $catalog=bsr_enabled();
     // Suppress SMF Like UI on the server, preventing any Like->reaction flash.
     if (isset($output['likes'])) $output['likes']=array('count'=>0,'you'=>false,'can_like'=>false);
-    $isMine=(int)$message['id_member'] > 0 && (int)$message['id_member'] === (int)$user_info['id'];
-    $can=!empty($user_info['id']) && empty($user_info['is_guest']) && !$isMine && !empty($catalog)
-        && isset($context['bsr_access_rows'][$id]) && bsr_access($context['bsr_access_rows'][$id], true);
     $esc=function($s) {return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');};
-    $html='<div class="bsr-reactions" data-msg="'.$id.'" data-endpoint="'.$esc($scripturl.'?action=bsreactions;sa=react').'" data-view-endpoint="'.$esc($scripturl.'?action=bsreactions;sa=view;msg='.$id).'" data-session-var="'.$esc($context['session_var']).'" data-session-id="'.$esc($context['session_id']).'" data-default-label="'.$esc($txt['bsr_react']).'">';
-    if ($can) {
-        $label=isset($catalog[$mine]) ? $catalog[$mine]['emoji'].' '.$catalog[$mine]['label'] : $txt['bsr_react'];
-        $html.='<button type="button" class="bsr-open" aria-expanded="false" aria-controls="bsr-picker-'.$id.'">'.$esc($label).'</button>';
-        $html.='<span class="bsr-picker" id="bsr-picker-'.$id.'" hidden role="group" aria-label="'.$esc($txt['bsr_choose']).'">';
-        foreach ($catalog as $type=>$item)
-            $html.='<button type="button" data-reaction="'.$esc($type).'" aria-pressed="'.($type===$mine?'true':'false').'" title="'.$esc($item['label']).'">'.$esc($item['emoji'].' '.$item['label']).'</button>';
-        $html.='<button type="button" data-reaction="" aria-pressed="false">'.$esc($txt['bsr_remove']).'</button></span>';
-    }
+    // Only what is different about this post. The script has one picker and one pop-up for the whole page.
+    $html='<div class="bsr-reactions" data-msg="'.$id.'"'.($mine !== '' ? ' data-mine="'.$esc($mine).'"' : '').'>';
+    // SMF has already read this post and topic, and is showing them to this person, so the same
+    // rules as when a reaction is saved can be applied without asking the database again.
+    if (empty($user_info['is_guest']) && $catalog && bsr_access(array('id_board'=>$board,'id_member'=>$message['id_member'],
+        'approved'=>$message['approved'],'topic_approved'=>!empty($context['is_approved']),'locked'=>!empty($context['is_locked']),'can_see'=>true), true))
+        $html.='<button type="button" class="bsr-open" aria-expanded="false">'.$esc(isset($catalog[$mine]) ? $catalog[$mine]['emoji'].' '.$catalog[$mine]['label'] : un_htmlspecialchars($txt['bsr_react'])).'</button>';
     $html.='<span class="bsr-summary" aria-live="polite">'.bsr_summary($counts,$catalog).'</span>';
-    if (empty($user_info['is_guest'])) $html.='<button type="button" class="bsr-view">'.$esc($txt['bsr_view']).'</button>';
-    $html.='<span class="bsr-status" role="status" aria-live="polite"></span>';
-    $html.='<dialog class="bsr-dialog" aria-label="'.$esc($txt['bsr_members']).'"><h3>'.$esc($txt['bsr_members']).'</h3><div class="bsr-dialog-content"></div><button type="button" class="bsr-close">'.$esc($txt['bsr_close']).'</button></dialog></div>';
-    $output['quickbuttons']['bsr']=array('content'=>$html,'show'=>true,'class'=>'bsr-list-item');
+    if (empty($user_info['is_guest'])) $html.='<button type="button" class="bsr-view">'.$txt['bsr_view'].'</button>';
+    $output['quickbuttons']['bsr']=array('content'=>$html.'</div>','show'=>true,'class'=>'bsr-list-item');
+}
+/**
+ * Posts with what is needed to check access, including whether this person can see the board.
+ * Read together and remembered, so checking a list of posts takes one query rather than one or two each.
+ */
+function bsr_fetch_messages($ids)
+{
+    global $smcFunc;
+    static $rows=array();
+    $ids=array_unique(array_map('intval',(array)$ids));
+    $wanted=array_values(array_diff($ids,array_keys($rows)));
+    if ($wanted) {
+        $rows+=array_fill_keys($wanted,false);
+        // {query_see_board} expands to SMF's own membergroup, board and access restrictions.
+        $q=$smcFunc['db_query']('', '
+            SELECT m.id_msg,m.id_member,m.id_board,m.id_topic,m.approved,m.likes,t.locked,t.approved AS topic_approved,
+                CASE WHEN b.id_board IS NULL THEN 0 ELSE 1 END AS can_see
+            FROM {db_prefix}messages AS m
+                INNER JOIN {db_prefix}topics AS t ON (t.id_topic=m.id_topic)
+                LEFT JOIN {db_prefix}boards AS b ON (b.id_board=m.id_board AND {query_see_board})
+            WHERE m.id_msg IN ({array_int:ids})',array('ids'=>$wanted));
+        while ($row=$smcFunc['db_fetch_assoc']($q)) $rows[(int)$row['id_msg']]=$row;
+        $smcFunc['db_free_result']($q);
+    }
+    return array_intersect_key($rows,array_flip($ids));
 }
 function bsr_fetch_message($id)
 {
-    global $smcFunc;
-    $q=$smcFunc['db_query']('', 'SELECT m.id_msg,m.id_member,m.id_board,m.id_topic,m.approved,m.likes,t.locked,t.approved AS topic_approved
-        FROM {db_prefix}messages AS m INNER JOIN {db_prefix}topics AS t ON t.id_topic=m.id_topic
-        WHERE m.id_msg={int:id} LIMIT 1',array('id'=>(int)$id));
-    $row=$smcFunc['db_fetch_assoc']($q); $smcFunc['db_free_result']($q);
-    return $row ?: false;
+    $rows=bsr_fetch_messages(array($id));
+    return $rows[(int)$id];
 }
 function bsr_can_see_board($board)
 {
@@ -174,7 +212,7 @@ function bsr_access($row,$writing=false)
     // Access to a target post is checked against the *actual* destination board.
     // SMF 2.1 board visibility is not a view_board board permission.
     // Use SMF's own query_see_board restriction, scoped to the target board.
-    if (!bsr_can_see_board($board)) return false;
+    if (!(isset($row['can_see']) ? (bool)$row['can_see'] : bsr_can_see_board($board))) return false;
     if (empty($row['topic_approved']) && !allowedTo('approve_posts',$board)) return false;
     if (empty($row['approved']) && !allowedTo('approve_posts',$board) && (int)$row['id_member'] !== (int)$user_info['id']) return false;
     if (!$writing) return true;

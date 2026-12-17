@@ -1,5 +1,5 @@
 <?php
-/** Optional Enhanced Reactions extension API, 1.0.11. ISC. */
+/** Optional Enhanced Reactions extension API, 1.1.0. ISC. */
 if (!defined('SMF')) die('No direct access');
 /**
  * Companion mods may register a target with an access callback.
@@ -85,13 +85,16 @@ function bsr_insights_top_posts($limit=10,$since=0)
     $q=$smcFunc['db_query']('', 'SELECT content_id,COUNT(*) AS total FROM {db_prefix}bs_reaction_items
         WHERE content_type={string:type} AND changed_at>={int:since}
         GROUP BY content_id ORDER BY total DESC LIMIT 250',array('type'=>'msg','since'=>$since));
+    $found=array();
+    while($row=$smcFunc['db_fetch_assoc']($q)) $found[(int)$row['content_id']]=(int)$row['total'];
+    $smcFunc['db_free_result']($q);
     $results=array();
-    while($row=$smcFunc['db_fetch_assoc']($q)) {
-        $id=(int)$row['content_id'];
-        if (bsr_target_access('msg',$id)) $results[]=array('type'=>'msg','id'=>$id,'total'=>(int)$row['total']);
+    // Read the posts in one go, so the access checks below don't need a query each.
+    bsr_fetch_messages(array_keys($found));
+    foreach($found as $id=>$total) {
+        if (bsr_target_access('msg',$id)) $results[]=array('type'=>'msg','id'=>$id,'total'=>$total);
         if(count($results)>=$limit) break;
     }
-    $smcFunc['db_free_result']($q);
     return $results;
 }
 function bsr_activity_groups($since,$limit=20)
@@ -99,18 +102,26 @@ function bsr_activity_groups($since,$limit=20)
     global $smcFunc;
     $limit=max(1,min(50,(int)$limit));$since=max(0,(int)$since);
     $q=$smcFunc['db_query']('', 'SELECT content_id,COUNT(*) AS changes,MAX(changed_at) AS latest
-        FROM {db_prefix}bs_reaction_audit WHERE changed_at>={int:since}
-        GROUP BY content_id ORDER BY latest DESC LIMIT 250',array('since'=>$since));
+        FROM {db_prefix}bs_reaction_events WHERE content_type={string:type} AND changed_at>={int:since}
+        GROUP BY content_id ORDER BY latest DESC LIMIT 250',array('type'=>'msg','since'=>$since));
+    $found=array();
+    while($row=$smcFunc['db_fetch_assoc']($q)) $found[(int)$row['content_id']]=$row;
+    $smcFunc['db_free_result']($q);
+    bsr_fetch_messages(array_keys($found));
     $rows=array();
-    while($row=$smcFunc['db_fetch_assoc']($q)) {
-        $id=(int)$row['content_id'];
+    foreach($found as $id=>$row) {
         if (!bsr_target_access('msg',$id)) continue;
-        $rows[]=array('type'=>'msg','id'=>$id,'recent_changes'=>(int)$row['changes'],
-            'latest'=>(int)$row['latest'],'current_total'=>array_sum(bsr_count($id)));
+        $rows[$id]=array('type'=>'msg','id'=>$id,'recent_changes'=>(int)$row['changes'],
+            'latest'=>(int)$row['latest'],'current_total'=>0);
         if(count($rows)>=$limit) break;
     }
+    if (!$rows) return array();
+    $q=$smcFunc['db_query']('', 'SELECT content_id,COUNT(*) AS total FROM {db_prefix}bs_reaction_items
+        WHERE content_type={string:type} AND content_id IN ({array_int:ids})
+        GROUP BY content_id',array('type'=>'msg','ids'=>array_keys($rows)));
+    while($row=$smcFunc['db_fetch_assoc']($q)) $rows[(int)$row['content_id']]['current_total']=(int)$row['total'];
     $smcFunc['db_free_result']($q);
-    return $rows;
+    return array_values($rows);
 }
 function bsr_portal_top_posts($limit=5,$since=0)
 {
@@ -155,7 +166,7 @@ function bsr_insight_provider(&$providers,$dates)
 {
     global $smcFunc;
     if (!allowedTo('admin_forum') || empty($GLOBALS['modSettings']['bsr_enabled'])) return;
-    $q=$smcFunc['db_query']('', 'SELECT COUNT(*) AS total FROM {db_prefix}bs_reaction_audit',array());
+    $q=$smcFunc['db_query']('', 'SELECT COUNT(*) AS total FROM {db_prefix}bs_reaction_events WHERE content_type={string:type}',array('type'=>'msg'));
     $a=$smcFunc['db_fetch_assoc']($q);$smcFunc['db_free_result']($q);
     $q=$smcFunc['db_query']('', 'SELECT COUNT(*) AS total FROM {db_prefix}bs_reaction_items',array());
     $b=$smcFunc['db_fetch_assoc']($q);$smcFunc['db_free_result']($q);
@@ -165,7 +176,7 @@ function bsr_insight_provider(&$providers,$dates)
 }
 function bsr_target_picker_html($type,$id)
 {
-    global $context,$scripturl,$user_info,$smcFunc;
+    global $context,$user_info,$smcFunc;
     $id=(int)$id;
     if (!is_string($type) || $type==='msg' || !bsr_target_access($type,$id)) return '';
     $counts=bsr_reaction_counts($type,$id);$catalog=bsr_enabled();
@@ -180,7 +191,7 @@ function bsr_target_picker_html($type,$id)
     bsr_assets();
     $escape=function($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');};
     $html='<div class="bsr-target-reactions" data-type="'.$escape($type).'" data-target-id="'.$id.'" data-endpoint="'.
-        $escape($scripturl.'?action=bsreactions;sa=react_target').'" data-session-var="'.$escape($context['session_var']).
+        $escape(bsr_url().';do=react_target').'" data-session-var="'.$escape($context['session_var']).
         '" data-session-id="'.$escape($context['session_id']).'">';
     $html.='<span class="bsr-summary" aria-live="polite">'.bsr_summary($counts,$catalog).'</span>';
     if ($can) {

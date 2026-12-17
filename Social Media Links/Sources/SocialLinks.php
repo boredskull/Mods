@@ -10,12 +10,13 @@
  *     Signature
  *     Social media icons
  *
- * Icons: Font Awesome Free (icons CC BY 4.0, CSS MIT).
+ * Icons: Font Awesome Free (CC BY 4.0). The ones used are built into our own
+ * stylesheet, so Font Awesome itself is not loaded.
  *
  * Fully hook based - no core files are edited.
  *
  * @license ISC
- * @version 1.1.2
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -241,7 +242,13 @@ function sociallinks_networks()
 	);
 
 	// Let other mods add or remove networks.
+	$ours = $networks;
 	call_integration_hook('integrate_sociallinks_networks', array(&$networks));
+
+	// Our stylesheet only has icons for our own networks. Anything added or changed by
+	// another mod uses Font Awesome.
+	foreach ($networks as $key => $net)
+		$networks[$key]['built_in'] = isset($ours[$key]) && $ours[$key]['icon'] === $net['icon'] && $ours[$key]['colour'] === $net['colour'];
 
 	return $networks;
 }
@@ -254,6 +261,10 @@ function sociallinks_networks()
 function sociallinks_enabled_networks()
 {
 	global $modSettings;
+	static $out = null;
+
+	if ($out !== null)
+		return $out;
 
 	$out = array();
 	foreach (sociallinks_networks() as $key => $net)
@@ -369,7 +380,7 @@ function sociallink_credits()
 
 	loadLanguage('SocialLinks');
 
-	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.1.2');
+	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.2.0');
 }
 /**
  * Decodes a member's stored links.
@@ -403,11 +414,11 @@ function sociallinks_render(array $links)
 			continue;
 
 		$items[] = '<a href="' . $smcFunc['htmlspecialchars']($url) . '" class="sociallinks_icon sociallinks_' . $key . '"'
-			. ' style="--sl-brand:' . $net['colour'] . '"'
+			. ($net['built_in'] ? '' : ' style="--sl-brand:' . $net['colour'] . '"')
 			. ' title="' . $smcFunc['htmlspecialchars']($net['label']) . '"'
 			. ' rel="nofollow noopener noreferrer me"'
 			. (!empty($modSettings['social_links_new_tab']) ? ' target="_blank"' : '')
-			. '><i class="' . $net['icon'] . '" aria-hidden="true"></i><span class="sociallinks_label">' . $smcFunc['htmlspecialchars']($net['label']) . '</span></a>';
+			. '><i class="' . ($net['built_in'] ? 'sociallinks_glyph' : $net['icon']) . '" aria-hidden="true"></i><span class="sociallinks_label">' . $smcFunc['htmlspecialchars']($net['label']) . '</span></a>';
 	}
 
 	if (empty($items))
@@ -421,23 +432,22 @@ function sociallinks_render(array $links)
 }
 
 /**
- * Loads the icon font + our CSS. Must run before the <head> is output.
+ * Loads our CSS, which has the icons in it. Must run before the <head> is output.
+ *
+ * It is kept out of SMF's combined file because only some topics need it. Joining in
+ * would give those topics their own copy of the whole forum stylesheet.
+ *
+ * @param bool $need_font Is there an icon from another mod that needs Font Awesome?
  */
-function sociallinks_load_assets()
+function sociallinks_load_assets($need_font = false)
 {
 	global $modSettings;
-	static $done = false;
-
-	if ($done)
-		return;
-	$done = true;
 
 	loadLanguage('SocialLinks');
+	loadCSSFile('sociallinks.css', array('minimize' => false), 'smf_sociallinks');
 
-	if (!empty($modSettings['social_links_fa_url']))
+	if ($need_font && !empty($modSettings['social_links_fa_url']))
 		loadCSSFile($modSettings['social_links_fa_url'], array('external' => true, 'seed' => false), 'smf_sociallinks_fa');
-
-	loadCSSFile('sociallinks.css', array('minimize' => true), 'smf_sociallinks');
 }
 
 /**
@@ -528,36 +538,42 @@ function sociallinks_illegal_guest_permissions()
 }
 
 /**
- * Fetch links from the mod table, batching loaded members on topic pages.
+ * Fetch links from the mod table, any number of members at a time.
+ *
+ * @param int[] $member_ids
+ * @return array Links for each of these members who has any
  */
-function sociallinks_get_member_links($id, array $member_ids = array())
+function sociallinks_fetch(array $member_ids)
 {
 	global $smcFunc;
 	static $loaded = array();
 
-	$id = (int) $id;
-	$member_ids[] = $id;
-	$pending = array();
-	foreach (array_unique(array_map('intval', $member_ids)) as $member_id)
-		if ($member_id > 0 && !array_key_exists($member_id, $loaded))
-			$pending[] = $member_id;
+	$member_ids = array_filter(array_unique(array_map('intval', $member_ids)));
+	$pending = array_values(array_diff($member_ids, array_keys($loaded)));
 
 	if (!empty($pending))
 	{
+		$loaded += array_fill_keys($pending, array());
 		$request = $smcFunc['db_query']('', '
 			SELECT id_member, social_links
 			FROM {db_prefix}sociallinks_members
 			WHERE id_member IN ({array_int:members})',
 			array('members' => $pending)
 		);
-		foreach ($pending as $member_id)
-			$loaded[$member_id] = array();
 		while ($row = $smcFunc['db_fetch_assoc']($request))
 			$loaded[(int) $row['id_member']] = sociallinks_decode($row['social_links']);
 		$smcFunc['db_free_result']($request);
 	}
 
-	return isset($loaded[$id]) ? $loaded[$id] : array();
+	return array_filter(array_intersect_key($loaded, array_flip($member_ids)));
+}
+
+/** One member's links. */
+function sociallinks_get_member_links($id)
+{
+	$links = sociallinks_fetch(array($id));
+
+	return isset($links[(int) $id]) ? $links[(int) $id] : array();
 }
 
 /** Save links without modifying the core members table. */
@@ -596,14 +612,28 @@ function sociallinks_delete_members($members)
 }
 
 /**
- * integrate_display_topic - load CSS/fonts before the page header is sent.
+ * integrate_display_message_list - find out who on this page has links, before the
+ * page header is sent. If nobody does, nothing else needs to be loaded or checked.
  */
-function sociallinks_display_topic(&$topic_selects, &$topic_tables, &$topic_parameters)
+function sociallinks_display_message_list(&$messages, &$posters)
 {
-	global $modSettings;
+	global $modSettings, $context;
 
-	if (!empty($modSettings['social_links_enabled']) && allowedTo('social_links_view'))
-		sociallinks_load_assets();
+	$context['sociallinks_posters'] = array();
+	if (empty($modSettings['social_links_enabled']) || empty($posters) || !allowedTo('social_links_view'))
+		return;
+
+	$context['sociallinks_posters'] = sociallinks_fetch($posters);
+	if (empty($context['sociallinks_posters']))
+		return;
+
+	$need_font = false;
+	foreach (sociallinks_enabled_networks() as $key => $net)
+		if (!$net['built_in'])
+			foreach ($context['sociallinks_posters'] as $links)
+				$need_font = $need_font || !empty($links[$key]);
+
+	sociallinks_load_assets($need_font);
 }
 
 /**
@@ -612,34 +642,26 @@ function sociallinks_display_topic(&$topic_selects, &$topic_tables, &$topic_para
  */
 function sociallinks_prepare_display_context(&$output, &$message, $counter)
 {
-	global $modSettings, $user_profile;
-	static $can_view = null;
-
-	if (empty($modSettings['social_links_enabled']) || empty($message['id_member']))
-		return;
-
-	if ($can_view === null)
-		$can_view = allowedTo('social_links_view');
-	if (!$can_view)
-		return;
+	global $context, $user_profile;
+	static $rows = array();
 
 	$id = (int) $message['id_member'];
-	if (empty($user_profile[$id]))
+	if (empty($context['sociallinks_posters'][$id]) || empty($user_profile[$id]))
 		return;
 
-	// Respect the poster's current group / post group permissions.
-	if (!sociallinks_member_allowed($user_profile[$id]))
-		return;
+	// The same for every post by this member, so only put it together once. Respect
+	// their current group / post group permissions.
+	if (!isset($rows[$id]))
+		$rows[$id] = sociallinks_member_allowed($user_profile[$id]) ? sociallinks_render($context['sociallinks_posters'][$id]) : '';
 
-	$html = sociallinks_render(sociallinks_get_member_links($id, array_keys($user_profile)));
-	if ($html === '')
+	if ($rows[$id] === '')
 		return;
 
 	// Put ours last so it sits under any other below-signature fields.
 	$output['custom_fields']['below_signature'][] = array(
 		'title' => '',
 		'col_name' => 'sociallinks_row',
-		'value' => $html,
+		'value' => $rows[$id],
 		'placement' => 2,
 	);
 }
@@ -744,9 +766,9 @@ function sociallinks_profile($memID)
 
 	loadLanguage('SocialLinks');
 	loadTemplate('SocialLinks');
-	sociallinks_load_assets();
 
 	$networks = sociallinks_enabled_networks();
+	sociallinks_load_assets(in_array(false, array_column($networks, 'built_in'), true));
 	$current = sociallinks_get_member_links($memID);
 
 	$context['sociallinks_errors'] = array();

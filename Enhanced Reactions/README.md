@@ -1,11 +1,11 @@
-# Enhanced Reactions v1.0.11
+# Enhanced Reactions v1.1.0
 
 A **complete, standalone SMF 2.1.x modification** from BoredSkull, released under the ISC Licence.
 
 ## Fresh installation
 
 1. Back up forum files and database.
-2. Upload `EnhancedReactions_1.0.11.zip` in **Admin > Packages > Download Packages**.
+2. Upload `EnhancedReactions_1.1.0.zip` in **Admin > Packages > Download Packages**.
 3. Choose **Install Mod**. This package includes all files and creates the four necessary reaction tables.
 4. Visit **Admin > Configuration > Modification Settings > Enhanced Reactions**. Confirm that the mod is enabled.
 5. **Admin > Members > Permissions > General Permissions**: set **React to posts** for the desired groups. New installations grant this to the regular-member group (but not guests).
@@ -13,7 +13,7 @@ A **complete, standalone SMF 2.1.x modification** from BoredSkull, released unde
 
 ## Upgrading older Enhanced Reactions
 
-If any version from 1.0.6 to 1.0.10 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
+If any version from 1.0.6 to 1.0.11 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
 
 ## Behaviour
 
@@ -29,7 +29,7 @@ If any version from 1.0.6 to 1.0.10 is installed, **do not uninstall first**. Pa
 
 ## Important staging notes
 
-No live SMF/MySQL/bsmodern installation is present here. PHP/JS syntax, manifest, archive, and isolated behaviour checks are not a production guarantee. In particular, verify native Like visibility on any custom themes, permissions, and the exact HTTP 500 from the SMF error log if it persists.
+Version 1.1.0 was tested on SMF 2.1.8 with the default theme. Please check the position of the reactions on any custom themes before using it on a live forum.
 
 
 ## Version 1.0.9
@@ -54,3 +54,15 @@ No live SMF/MySQL/bsmodern installation is present here. PHP/JS syntax, manifest
 ## Version 1.0.11
 
 - Centre the labels in the reaction buttons with even vertical padding and room for text to scale.
+
+## Version 1.1.0 (efficiency release)
+
+- One reaction picker and one "Members who reacted" pop-up now serve the whole page, instead of a copy of both with every post.
+- Reactions are added up by the database with a new index, so busy posts no longer send every single reaction to PHP.
+- Two fewer database queries for members, and one fewer for guests, on every topic.
+- Nothing runs on pages other than topics.
+- Each reaction is saved to one history table instead of two. Existing history is kept.
+- Activity Stream, Skull Portal and other lists check all their posts together, instead of one at a time.
+- Saving and viewing reactions no longer counts as a page view or changes Who's Online.
+- Fixed: the buttons now work on posts added to the page after it loads, such as live replies from Who's Replying.
+- Messages shown by the script can now be translated.

@@ -1,99 +1,150 @@
-/* Enhanced Reactions 1.0.10: the reaction is the source of truth; no native Like dance. */
+/* Enhanced Reactions 1.1.0, BoredSkull. ISC licence.
+   One picker, one pop-up and one click listener serve every post, including posts added to the page later. */
 (function () {
   'use strict';
+  var cfg = window.bsr_cfg || {txt: {}, reactions: [], session: []}, txt = cfg.txt;
+  var picker, dialog;
+
   async function readResponse(response) {
     var raw = await response.text(), result;
     try { result = JSON.parse(raw); }
-    catch (_) { throw new Error('Unexpected server response (HTTP ' + response.status + '). Check SMF error log.'); }
-    if (!response.ok || !result || !result.ok)
-      throw new Error((result && result.error) || ('Unable to save (HTTP ' + response.status + ')'));
+    catch (_) { throw new Error('HTTP ' + response.status + '. Check SMF error log.'); }
+    if (!response.ok || !result || !result.ok) throw new Error((result && result.error) || ('HTTP ' + response.status));
     return result;
   }
-  document.querySelectorAll('.bsr-reactions').forEach(function (widget) {
-    var opener = widget.querySelector('.bsr-open');
-    var picker = widget.querySelector('.bsr-picker');
+  function send(url, values, session) {
+    var post = new URLSearchParams(values);
+    post.set(session[0], session[1]);
+    return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Accept': 'application/json'}, body: post}).then(readResponse);
+  }
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    if (tag === 'button') node.type = 'button';
+    return node;
+  }
+  function say(widget, text) {
     var status = widget.querySelector('.bsr-status');
-    // Position the reaction widget in SMF's Like action region where one exists.
-    var id = widget.dataset.msg;
-    if (/^\d+$/.test(id || '')) {
-      var nativeButton = document.getElementById('msg_' + id + '_likes');
-      var actionBar = widget.closest('.under_message') || (nativeButton && nativeButton.closest('.under_message'));
-      var item = widget.closest('li.bsr-list-item');
-      if (item && actionBar) {
-        var list = actionBar.querySelector('ul.floatleft');
-        if (!list) {
-          list = document.createElement('ul'); list.className='floatleft bsr-reaction-row';
-          actionBar.insertBefore(list,actionBar.firstChild);
-        }
-        list.appendChild(item);
-      }
+    if (!status) {
+      status = make('span', 'bsr-status');
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      widget.appendChild(status);
     }
-    if (opener && picker) opener.addEventListener('click', function () {
-      picker.hidden = !picker.hidden;
-      opener.setAttribute('aria-expanded', String(!picker.hidden));
+    status.textContent = text;
+  }
+
+  // Put the reactions where SMF shows its Likes.
+  function place(root) {
+    root.querySelectorAll('.under_message .quickbuttons > .bsr-list-item').forEach(function (item) {
+      var bar = item.closest('.under_message'), list = bar.querySelector('ul.floatleft');
+      if (!list) {
+        list = make('ul', 'floatleft bsr-reaction-row');
+        bar.insertBefore(list, bar.firstChild);
+      }
+      list.appendChild(item);
     });
-    widget.querySelectorAll('[data-reaction]').forEach(function (button) {
-      button.addEventListener('click', async function () {
-        if (widget.dataset.busy === '1') return;
-        widget.dataset.busy='1'; status.textContent='Saving…';
-        var post = new URLSearchParams();
-        post.set('msg',widget.dataset.msg);
-        post.set('reaction',button.dataset.reaction);
-        post.set(widget.dataset.sessionVar,widget.dataset.sessionId);
-        try {
-          var response=await fetch(widget.dataset.endpoint, {method:'POST', credentials:'same-origin',
-            headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:post.toString()});
-          var data=await readResponse(response);
-          widget.querySelectorAll('[data-reaction]').forEach(function (btn) {
-            btn.setAttribute('aria-pressed',String(btn.dataset.reaction===data.mine));
-          });
-          opener.textContent=data.mine ? data.mine_label : widget.dataset.defaultLabel;
-          widget.querySelector('.bsr-summary').textContent=data.summary;
-          picker.hidden=true; opener.setAttribute('aria-expanded','false');
-          status.textContent=data.mine?'Reaction saved':'Reaction removed';
-        } catch (error) { status.textContent=error.message || 'Unable to save reaction'; }
-        finally { widget.dataset.busy='0'; }
+  }
+
+  function closePicker() {
+    if (!picker || !picker.parentNode) return;
+    picker.parentNode.querySelector('.bsr-open').setAttribute('aria-expanded', 'false');
+    picker.remove();
+  }
+  function openPicker(widget, opener) {
+    if (!picker) {
+      picker = make('span', 'bsr-picker');
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', txt.choose);
+      cfg.reactions.concat([['', txt.remove, '']]).forEach(function (reaction) {
+        var button = make('button', '', reaction[1]);
+        button.dataset.reaction = reaction[0];
+        if (reaction[2]) button.title = reaction[2];
+        picker.appendChild(button);
       });
+    }
+    closePicker();
+    picker.querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.reaction !== '' && button.dataset.reaction === widget.dataset.mine));
     });
-    var view=widget.querySelector('.bsr-view');
-    if (view) view.addEventListener('click',async function () {
-      var dialog=widget.querySelector('.bsr-dialog');
-      if (!dialog || typeof dialog.showModal!=='function') return;
-      var content=dialog.querySelector('.bsr-dialog-content');
-      content.textContent='Loading…'; dialog.showModal();
-      try {
-        var data=await readResponse(await fetch(widget.dataset.viewEndpoint,{credentials:'same-origin',headers:{'Accept':'application/json'}}));
-        content.replaceChildren();
-        data.members.forEach(function(m) {
-          var paragraph=document.createElement('p');
-          var link=document.createElement('a');link.href=m.url;link.textContent=m.name;
-          paragraph.append(link,document.createTextNode(' · '+m.reaction_label));content.appendChild(paragraph);
-        });
-        if (!data.members.length) content.textContent='No reactions yet.';
-      } catch (_) {content.textContent='Unable to load reactions.';}
-    });
-    var close=widget.querySelector('.bsr-close');
-    if (close) close.addEventListener('click',function(){widget.querySelector('.bsr-dialog').close();});
-  });
-  // Optional externally registered targets can embed their own picker.
-  document.querySelectorAll('.bsr-target-reactions').forEach(function(widget) {
-    widget.querySelectorAll('[data-reaction]').forEach(function(button) {
-      button.addEventListener('click', async function () {
-        if (widget.dataset.busy==='1') return;
-        widget.dataset.busy='1';
-        var status=widget.querySelector('.bsr-status');
-        var post=new URLSearchParams();
-        post.set('target_type',widget.dataset.type);post.set('target_id',widget.dataset.targetId);
-        post.set('reaction',button.dataset.reaction);post.set(widget.dataset.sessionVar,widget.dataset.sessionId);
-        try {
-          var data=await readResponse(await fetch(widget.dataset.endpoint,{method:'POST',credentials:'same-origin',
-            headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:post.toString()}));
-          widget.querySelector('.bsr-summary').textContent=data.summary;
-          widget.querySelectorAll('[data-reaction]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.reaction===data.mine));});
-          status.textContent=data.mine?'Reaction saved':'Reaction removed';
-        } catch(e) {status.textContent=e.message||'Unable to save';}
-        finally {widget.dataset.busy='0';}
+    opener.after(picker);
+    opener.setAttribute('aria-expanded', 'true');
+  }
+
+  async function react(widget, reaction) {
+    if (widget.dataset.busy) return;
+    widget.dataset.busy = '1';
+    say(widget, txt.saving);
+    try {
+      var data = await send(cfg.url + ';do=react', {msg: widget.dataset.msg, reaction: reaction}, cfg.session);
+      var opener = widget.querySelector('.bsr-open');
+      widget.dataset.mine = data.mine;
+      opener.textContent = data.mine ? data.mine_label : txt.react;
+      widget.querySelector('.bsr-summary').textContent = data.summary;
+      if (widget.contains(picker)) { closePicker(); opener.focus(); }
+      say(widget, data.mine ? txt.saved : txt.removed);
+    } catch (error) { say(widget, error.message || txt.failed); }
+    finally { delete widget.dataset.busy; }
+  }
+
+  async function view(widget) {
+    if (!dialog) {
+      dialog = make('dialog', 'bsr-dialog');
+      dialog.setAttribute('aria-label', txt.members);
+      dialog.append(make('h3', '', txt.members), make('div', 'bsr-dialog-content'), make('button', 'bsr-close', txt.close));
+      document.body.appendChild(dialog);
+    }
+    if (typeof dialog.showModal !== 'function') return;
+    var content = dialog.querySelector('.bsr-dialog-content'), id = widget.dataset.msg;
+    content.textContent = txt.loading;
+    dialog.dataset.msg = id;
+    dialog.showModal();
+    try {
+      var data = await readResponse(await fetch(cfg.url + ';do=view;msg=' + id, {credentials: 'same-origin', headers: {'Accept': 'application/json'}}));
+      // Closed and opened again for another post while this was on its way?
+      if (dialog.dataset.msg !== id) return;
+      content.textContent = data.members.length ? '' : txt.none_yet;
+      data.members.forEach(function (m) {
+        var line = make('p'), link = make('a', '', m.name);
+        link.href = m.url;
+        line.append(link, ' · ' + m.reaction_label);
+        content.appendChild(line);
       });
-    });
+    } catch (_) { content.textContent = txt.load_failed; }
+  }
+
+  // Other mods can show a picker for their own content.
+  async function reactToTarget(widget, reaction) {
+    if (widget.dataset.busy) return;
+    widget.dataset.busy = '1';
+    try {
+      var data = await send(widget.dataset.endpoint, {target_type: widget.dataset.type, target_id: widget.dataset.targetId, reaction: reaction},
+        [widget.dataset.sessionVar, widget.dataset.sessionId]);
+      widget.querySelector('.bsr-summary').textContent = data.summary;
+      widget.querySelectorAll('[data-reaction]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.reaction === data.mine)); });
+      say(widget, data.mine ? txt.saved : txt.removed);
+    } catch (error) { say(widget, error.message || txt.failed); }
+    finally { delete widget.dataset.busy; }
+  }
+
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('button');
+    if (!button) return;
+    if (button.classList.contains('bsr-close')) { dialog.close(); return; }
+    var widget = button.closest('.bsr-reactions, .bsr-target-reactions');
+    if (!widget) return;
+    if (button.classList.contains('bsr-open')) {
+      if (button.getAttribute('aria-expanded') === 'true') closePicker();
+      else openPicker(widget, button);
+    }
+    else if (button.classList.contains('bsr-view')) view(widget);
+    else if (button.dataset.reaction !== undefined)
+      (widget.classList.contains('bsr-reactions') ? react : reactToTarget)(widget, button.dataset.reaction);
   });
+
+  place(document);
+  // Posts can also arrive while the page is open, for example from Who's Replying.
+  var posts = document.getElementById('forumposts');
+  if (posts) new MutationObserver(function () { place(posts); }).observe(posts, {childList: true, subtree: true});
 })();

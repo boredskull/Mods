@@ -1,5 +1,5 @@
 [center]
-[size=5][color=#2980b9][b]Social Media Links - 1.1.2[/b][/color][/size]
+[size=5][color=#2980b9][b]Social Media Links - 1.2.0[/b][/color][/size]
 
 [size=3][i][color=#666666]Connect your community, one profile at a time.[/color][/i][/size]
 
@@ -125,28 +125,17 @@ For supported network profiles, links are checked against their respective netwo
 
 [hr]
 
-[size=3][color=#2980b9][b]Font Awesome Icons[/b][/color][/size]
+[size=3][color=#2980b9][b]Built-In Icons[/b][/color][/size]
 
-The modification uses [b]Font Awesome Free[/b] to display recognisable social media icons without requiring individual image files.
+The icons come from [b]Font Awesome Free[/b], but only the 21 this modification uses are included, as part of its own small stylesheet. There is no icon font to download and [b]nothing is loaded from a third party[/b]. The stylesheet is only loaded in topics where somebody has added links.
 
-By default, Font Awesome is loaded through the [b]cdnjs CDN[/b].
+If another modification adds a network of its own, its icon may need the full Font Awesome. In that case only, it is loaded from the address in the settings, which is the [b]cdnjs CDN[/b] by default.
 
-Administrators have three options:
-
-[list]
-[li][b]Default CDN:[/b] Use the supplied cdnjs-hosted stylesheet.[/li]
-[li][b]Self-Hosted:[/b] Specify the URL of a locally hosted Font Awesome stylesheet.[/li]
-[li][b]Existing Theme Support:[/b] Leave the stylesheet setting blank if the forum theme already includes a suitable version of Font Awesome.[/li]
-[/list]
-
-[color=#d35400][b]Privacy notice:[/b][/color] Loading Font Awesome from a third-party CDN exposes visitor IP addresses and request information to the CDN operator. To avoid this, self-host the stylesheet and its webfonts, or use a locally hosted copy already provided by your theme.
-
-[color=#d35400][b]Important:[/b][/color] Font Awesome [b]6.5 or newer[/b] is required for the Bluesky icon.
+[color=#d35400][b]Privacy notice:[/b][/color] Loading Font Awesome from a third-party CDN exposes visitor IP addresses and request information to the CDN operator. To avoid this, use a self-hosted copy or leave the setting blank.
 
 [b]Font Awesome Free Licensing:[/b]
 [list]
 [li]Icons: CC BY 4.0[/li]
-[li]Code: MIT[/li]
 [/list]
 
 [hr]
@@ -207,8 +196,7 @@ All modification settings are conveniently located within the SMF administration
 From here, administrators can:
 [list]
 [li]Enable or disable individual social networks[/li]
-[li]Configure the Font Awesome stylesheet source[/li]
-[li]Choose between CDN, self-hosted or existing theme icon support[/li]
+[li]Choose where Font Awesome comes from, if another modification needs it[/li]
 [li]Choose no separator, dotted, solid, dashed or double line above icons[/li]
 [/list]
 
@@ -314,7 +302,7 @@ Whether your members are content creators, gamers, developers, musicians or simp
 
 [color=#27ae60][b]20 Supported Platforms + Personal Websites | Flexible Permissions | Easy Profile Management[/b][/color]
 
-[size=3][b]Social Media Links - 1.1.2[/b][/size]
+[size=3][b]Social Media Links - 1.2.0[/b][/size]
 
 [i]Connect your community, one profile at a time.[/i]
 
@@ -323,6 +311,16 @@ Whether your members are content creators, gamers, developers, musicians or simp
 [color=#777777][size=2]Released under the ISC Licence[/size][/color]
 [/center]
 [hr]
+[b]Changes in v1.2.0 (efficiency release)[/b]
+[list]
+[li]Icons are now built in. Font Awesome, which was nearly 300 KB, is no longer loaded.[/li]
+[li]Visitors no longer contact a third-party CDN.[/li]
+[li]Topics where nobody has added links load nothing except one quick check.[/li]
+[li]Each member's icons are put together once per page instead of once per post.[/li]
+[li]Brand colours moved from every icon into the stylesheet.[/li]
+[li]Existing links, settings and permissions are kept.[/li]
+[/list]
+
 [b]Changes in v1.1.2[/b]
 [list]
 [li]Added the ISC licence declaration to the package installer and documented PHP compatibility.[/li]

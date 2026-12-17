@@ -46,7 +46,7 @@ function template_sociallinks_profile()
 		echo '
 				<div class="sociallinks_formrow', $has_error ? ' sociallinks_formrow_error' : '', '">
 					<label class="sociallinks_formlabel" for="social_', $safe_key, '">
-						<span class="sociallinks_formicon" style="--sl-brand:', $safe_colour, '"><i class="', $safe_icon, '" aria-hidden="true"></i></span>
+						<span class="sociallinks_formicon', $net['built_in'] ? ' sociallinks_' . $safe_key . '"' : '" style="--sl-brand:' . $safe_colour . '"', '><i class="', $net['built_in'] ? 'sociallinks_glyph' : $safe_icon, '" aria-hidden="true"></i></span>
 						<strong>', $safe_label, '</strong>
 					</label>
 					<div class="sociallinks_formfield">
