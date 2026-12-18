@@ -1,4 +1,4 @@
-[size=4][b]Ranked Polls[/b][/size] 1.1.1
+[size=4][b]Ranked Polls[/b][/size] 1.2.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Make any poll a [b]ranked-choice[/b] poll. Instead of picking one option, members put the options in order of preference. The winner is found by instant-runoff counting, and the results are shown round by round. Normal SMF polls are not changed in any way. Hooks only, with no core or theme edits.
@@ -73,4 +73,14 @@ Use Package Manager's upgrade option. The migration preserves existing ballots, 
 [b]Version 1.1.1 fix[/b]
 [list]
 [li]Fixed the hourly scheduled task, which 1.1.0 saved in a form SMF couldn't run. Poll-closing alerts were never sent and data for deleted polls wasn't cleaned up. Upgrading (or reinstalling) repairs the task. Alerts for polls that ended while it was broken are sent on its first run.[/li]
+[/list]
+
+[b]Version 1.2.0 (efficiency release)[/b]
+[list]
+[li]Results are counted once, when somebody votes, and saved with the poll. Before, every ballot was counted again each time the topic was viewed.[/li]
+[li]Showing a ranked poll takes one database query instead of up to seven.[/li]
+[li]Only a small part of the mod loads on each page, and its styles and script only load where there's a ranked poll or a poll form.[/li]
+[li]Fixed: if a new poll had something to put right, or an edited one did or was previewed, the "Ranked-choice poll" box disappeared from the form and the poll was saved as a normal one.[/li]
+[li]Fixed: the number of the round you had just clicked was white on white.[/li]
+[li]Upgrades from 1.0.0 to 1.1.1, keeping all polls, ballots and settings.[/li]
 [/list]

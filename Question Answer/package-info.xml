@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:QuestionsAnswers</id>
 	<name>Questions &amp; Answers</name>
-	<version>1.2.1</version>
+	<version>1.3.0</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -11,108 +11,51 @@
 		<license type="file" parsebbc="false">license.txt</license>
 
 		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Display.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Manage.php" destination="$sourcedir" />
 		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
 		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
+		<require-file name="Themes/default/QuestionsAnswers-Topic.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
 		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
 
 		<database>install.php</database>
 
-		<hook hook="integrate_pre_include" function="$sourcedir/QuestionsAnswers.php" />
-		<hook hook="integrate_actions" function="QA::actions" />
-		<hook hook="integrate_menu_buttons" function="QA::menuButtons" />
-		<hook hook="integrate_load_theme" function="QA::loadTheme" />
-		<hook hook="integrate_display_message_list" function="QA::displayMessageList" />
-		<hook hook="integrate_prepare_display_context" function="QA::prepareDisplayContext" />
-		<hook hook="integrate_post_end" function="QA::postEnd" />
-		<hook hook="integrate_create_topic" function="QA::afterCreateTopic" />
-		<hook hook="integrate_remove_topics_before" function="QA::beforeRemoveTopics" />
-		<hook hook="integrate_remove_topics" function="QA::removeTopics" />
-		<hook hook="integrate_remove_message" function="QA::removeMessage" />
-		<hook hook="integrate_delete_members" function="QA::deleteMembers" />
-		<hook hook="integrate_profile_areas" function="QA::profileAreas" />
-		<hook hook="integrate_fetch_alerts" function="QA::fetchAlerts" />
-		<hook hook="integrate_load_permissions" function="QA::loadPermissions" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="QA::illegalGuestPermissions" />
-		<hook hook="integrate_admin_areas" function="QA::adminAreas" />
-		<hook hook="integrate_credits" function="QA::credits" />
+		<hook hook="integrate_actions" function="QA::actions" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_menu_buttons" function="QA::menuButtons" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_load_theme" function="QA::loadTheme" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_post_end" function="QA::postEnd" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_create_topic" function="QA_Manage::afterCreateTopic" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_split_topic" function="QA_Manage::splitTopic" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_topics_before" function="QA_Manage::beforeRemoveTopics" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_topics" function="QA_Manage::removeTopics" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_message" function="QA_Manage::removeMessage" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_delete_members" function="QA_Manage::deleteMembers" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_profile_areas" function="QA_Manage::profileAreas" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_fetch_alerts" function="QA::fetchAlerts" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_load_permissions" function="QA_Manage::loadPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="QA_Manage::illegalGuestPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_admin_areas" function="QA_Manage::adminAreas" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_credits" function="QA_Manage::credits" file="$sourcedir/QuestionsAnswers-Manage.php" />
 
 		<redirect url="?action=admin;area=questionsanswers;sa=boards" timeout="3000" />
 	</install>
 
-	<upgrade from="1.2.0" for="2.1.*">
+	<upgrade from="1.0.0,1.0.1,1.1.0,1.1.1,1.1.2,1.2.0,1.2.1" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Display.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Manage.php" destination="$sourcedir" />
 		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
 		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
+		<require-file name="Themes/default/QuestionsAnswers-Topic.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
 		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
 		<database>upgrade.php</database>
-	</upgrade>
 
-	<upgrade from="1.1.2" for="2.1.*">
-		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
-		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
-		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
-		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
-		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
-		<database>upgrade.php</database>
-	</upgrade>
-
-	<upgrade from="1.0.0" for="2.1.*">
-		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
-		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
-		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
-		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
-		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
-		<hook hook="integrate_remove_topics_before" function="QA::beforeRemoveTopics" />
-		<hook hook="integrate_after_create_post" function="QA::afterCreatePost" reverse="true" />
-		<hook hook="integrate_create_topic" function="QA::afterCreateTopic" />
-			<database>upgrade.php</database>
-	</upgrade>
-
-	<upgrade from="1.0.1" for="2.1.*">
-		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
-		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
-		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
-		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
-		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
-		<hook hook="integrate_after_create_post" function="QA::afterCreatePost" reverse="true" />
-		<hook hook="integrate_create_topic" function="QA::afterCreateTopic" />
-			<database>upgrade.php</database>
-	</upgrade>
-
-	<upgrade from="1.1.0" for="2.1.*">
-		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
-		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
-		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
-		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
-		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
-			<database>upgrade.php</database>
-	</upgrade>
-
-	<upgrade from="1.1.1" for="2.1.*">
-		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
-		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
-		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
-		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
-		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
-			<database>upgrade.php</database>
-	</upgrade>
-
-	<uninstall for="2.1.*">
+		<!-- Hooks now load the file they need, instead of the mod being loaded on every page. -->
 		<hook hook="integrate_pre_include" function="$sourcedir/QuestionsAnswers.php" reverse="true" />
 		<hook hook="integrate_actions" function="QA::actions" reverse="true" />
 		<hook hook="integrate_menu_buttons" function="QA::menuButtons" reverse="true" />
@@ -131,14 +74,53 @@
 		<hook hook="integrate_load_illegal_guest_permissions" function="QA::illegalGuestPermissions" reverse="true" />
 		<hook hook="integrate_admin_areas" function="QA::adminAreas" reverse="true" />
 		<hook hook="integrate_credits" function="QA::credits" reverse="true" />
+		<hook hook="integrate_after_create_post" function="QA::afterCreatePost" reverse="true" />
+		<hook hook="integrate_actions" function="QA::actions" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_menu_buttons" function="QA::menuButtons" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_load_theme" function="QA::loadTheme" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_post_end" function="QA::postEnd" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_create_topic" function="QA_Manage::afterCreateTopic" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_split_topic" function="QA_Manage::splitTopic" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_topics_before" function="QA_Manage::beforeRemoveTopics" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_topics" function="QA_Manage::removeTopics" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_remove_message" function="QA_Manage::removeMessage" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_delete_members" function="QA_Manage::deleteMembers" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_profile_areas" function="QA_Manage::profileAreas" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_fetch_alerts" function="QA::fetchAlerts" file="$sourcedir/QuestionsAnswers.php" />
+		<hook hook="integrate_load_permissions" function="QA_Manage::loadPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="QA_Manage::illegalGuestPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_admin_areas" function="QA_Manage::adminAreas" file="$sourcedir/QuestionsAnswers-Manage.php" />
+		<hook hook="integrate_credits" function="QA_Manage::credits" file="$sourcedir/QuestionsAnswers-Manage.php" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_actions" function="QA::actions" file="$sourcedir/QuestionsAnswers.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="QA::menuButtons" file="$sourcedir/QuestionsAnswers.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="QA::loadTheme" file="$sourcedir/QuestionsAnswers.php" reverse="true" />
+		<hook hook="integrate_post_end" function="QA::postEnd" file="$sourcedir/QuestionsAnswers.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="QA_Manage::afterCreateTopic" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_split_topic" function="QA_Manage::splitTopic" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_remove_topics_before" function="QA_Manage::beforeRemoveTopics" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_remove_topics" function="QA_Manage::removeTopics" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_remove_message" function="QA_Manage::removeMessage" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="QA_Manage::deleteMembers" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="QA_Manage::profileAreas" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="QA::fetchAlerts" file="$sourcedir/QuestionsAnswers.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="QA_Manage::loadPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="QA_Manage::illegalGuestPermissions" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="QA_Manage::adminAreas" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
+		<hook hook="integrate_credits" function="QA_Manage::credits" file="$sourcedir/QuestionsAnswers-Manage.php" reverse="true" />
 
 		<!-- Runs only when "Remove all data associated with this modification" is ticked.
 		     Topics and posts are kept. -->
 		<database>uninstall.php</database>
 
 		<remove-file name="$sourcedir/QuestionsAnswers.php" />
+		<remove-file name="$sourcedir/QuestionsAnswers-Display.php" />
+		<remove-file name="$sourcedir/QuestionsAnswers-Manage.php" />
 		<remove-file name="$sourcedir/QuestionsAnswers-Pages.php" />
 		<remove-file name="$themedir/QuestionsAnswers.template.php" />
+		<remove-file name="$themedir/QuestionsAnswers-Topic.template.php" />
 		<remove-file name="$themedir/css/questionsanswers.css" />
 		<remove-file name="$themedir/scripts/questionsanswers.js" />
 		<remove-file name="$languagedir/QuestionsAnswers.english.php" />

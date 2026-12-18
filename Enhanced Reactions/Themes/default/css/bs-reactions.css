@@ -1,4 +1,4 @@
-/* Enhanced Reactions 1.1.0: styles apply to each post independent of native Likes. */
+/* Enhanced Reactions 1.1.1: styles apply to each post independent of native Likes. */
 .bsr-reactions{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.45rem;position:relative}
 .bsr-picker{display:inline-flex;flex-wrap:wrap;gap:.25rem}
 .bsr-reactions .bsr-open,

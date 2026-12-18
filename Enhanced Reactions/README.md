@@ -1,11 +1,11 @@
-# Enhanced Reactions v1.1.0
+# Enhanced Reactions v1.1.1
 
 A **complete, standalone SMF 2.1.x modification** from BoredSkull, released under the ISC Licence.
 
 ## Fresh installation
 
 1. Back up forum files and database.
-2. Upload `EnhancedReactions_1.1.0.zip` in **Admin > Packages > Download Packages**.
+2. Upload `EnhancedReactions_1.1.1.zip` in **Admin > Packages > Download Packages**.
 3. Choose **Install Mod**. This package includes all files and creates the four necessary reaction tables.
 4. Visit **Admin > Configuration > Modification Settings > Enhanced Reactions**. Confirm that the mod is enabled.
 5. **Admin > Members > Permissions > General Permissions**: set **React to posts** for the desired groups. New installations grant this to the regular-member group (but not guests).
@@ -13,7 +13,7 @@ A **complete, standalone SMF 2.1.x modification** from BoredSkull, released unde
 
 ## Upgrading older Enhanced Reactions
 
-If any version from 1.0.6 to 1.0.11 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
+If any version from 1.0.6 to 1.1.0 is installed, **do not uninstall first**. Package Manager should offer the **upgrade** action for this same mod ID. This full package replaces the installed source, JS, CSS, and language files and migrates old reaction records into the independent table without deleting native Likes. Old Like permission grants and explicit denies are copied only if React to posts hasn't been set up yet, so groups you have changed since are left alone. Back up first.
 
 ## Behaviour
 
@@ -29,7 +29,7 @@ If any version from 1.0.6 to 1.0.11 is installed, **do not uninstall first**. Pa
 
 ## Important staging notes
 
-Version 1.1.0 was tested on SMF 2.1.8 with the default theme. Please check the position of the reactions on any custom themes before using it on a live forum.
+Version 1.1.1 was tested on SMF 2.1.8 with the default theme. Please check the position of the reactions on any custom themes before using it on a live forum.
 
 
 ## Version 1.0.9
@@ -66,3 +66,9 @@ Version 1.1.0 was tested on SMF 2.1.8 with the default theme. Please check the p
 - Saving and viewing reactions no longer counts as a page view or changes Who's Online.
 - Fixed: the buttons now work on posts added to the page after it loads, such as live replies from Who's Replying.
 - Messages shown by the script can now be translated.
+
+## Version 1.1.1 (fix)
+
+- Fixed: with 1.1.0, pages from other mods that show reactions (such as Activity Stream) stopped with an error.
+
+For mod and portal block authors: since 1.1.0 the mod isn't loaded on every page. Before calling one of its functions, such as `bsr_portal_top_posts()`, use `require_once($sourcedir . '/BsReactionsEcosystem.php');`.

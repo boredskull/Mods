@@ -61,6 +61,9 @@ $smcFunc['db_create_table']('{db_prefix}as_prefs',
 	'ignore'
 );
 
+// Finding the latest likes without this means reading all of them.
+$smcFunc['db_add_index']('{db_prefix}user_likes', array('name' => 'idx_as_time', 'type' => 'index', 'columns' => array('content_type', 'like_time', 'content_id', 'id_member')), array(), 'ignore');
+
 $defaults = array(
 	'as_enabled' => 1,
 	'as_show_menu' => 1,

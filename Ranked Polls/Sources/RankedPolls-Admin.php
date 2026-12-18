@@ -7,14 +7,48 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
+require_once(__DIR__ . '/RankedPolls-Hooks.php');
+
 class RankedPolls_Admin
 {
+	public static function adminAreas(&$admin_areas)
+	{
+		global $txt;
+
+		loadLanguage('RankedPolls');
+
+		$admin_areas['config']['areas']['rankedpolls'] = array(
+			'label' => $txt['rp_title'],
+			'file' => 'RankedPolls-Admin.php',
+			'function' => 'RankedPolls_Admin::main',
+			'icon' => 'poll',
+			'permission' => array('admin_forum'),
+			'subsections' => array(
+				'settings' => array($txt['rp_tab_settings']),
+				'polls' => array($txt['rp_tab_polls']),
+			),
+		);
+	}
+
+	public static function loadPermissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups = array(), &$hiddenPermissions = array(), &$relabelPermissions = array())
+	{
+		loadLanguage('RankedPolls');
+		$permissionList['board']['rankedpoll_create'] = array(false, 'poll');
+	}
+
+	public static function illegalGuestPermissions()
+	{
+		global $context;
+
+		$context['non_guest_permissions'][] = 'rankedpoll_create';
+	}
+
 	public static function main()
 	{
 		global $context, $txt, $scripturl;
@@ -23,6 +57,7 @@ class RankedPolls_Admin
 
 		loadLanguage('RankedPolls');
 		loadTemplate('RankedPolls');
+		RankedPolls::loadAssets(false);
 
 		$sa = isset($_REQUEST['sa']) && $_REQUEST['sa'] === 'polls' ? 'polls' : 'settings';
 

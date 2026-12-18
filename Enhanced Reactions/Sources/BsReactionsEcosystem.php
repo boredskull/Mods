@@ -1,6 +1,9 @@
 <?php
-/** Optional Enhanced Reactions extension API, 1.1.0. ISC. */
+/** Optional Enhanced Reactions extension API, 1.1.1. ISC. */
 if (!defined('SMF')) die('No direct access');
+
+// Other mods' pages can load this file on its own, and it needs the rest of the mod.
+require_once __DIR__ . '/BsReactions.php';
 /**
  * Companion mods may register a target with an access callback.
  * Callback signature: function ($contentId, $writing): bool.

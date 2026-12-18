@@ -12,39 +12,21 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-class RankedPolls
-{
-	const VERSION = '1.1.1';
+require_once(__DIR__ . '/RankedPolls-Hooks.php');
 
-	protected static $vote_action = null;
-	protected static $edit_poll_action = null;
+class RankedPolls extends RankedPolls_Hooks
+{
 	protected static $ranked_cache = array();
 
 	/* ------------------------------------------------------------------
 	 * Settings helpers
 	 * ---------------------------------------------------------------- */
-
-	public static function enabledBoards()
-	{
-		global $modSettings;
-
-		$boards = !empty($modSettings['rp_boards']) ? json_decode($modSettings['rp_boards'], true) : array();
-
-		return is_array($boards) ? array_map('intval', $boards) : array();
-	}
-
-	public static function boardEnabled($id_board)
-	{
-		global $modSettings;
-
-		return !empty($modSettings['rp_enabled']) && in_array((int) $id_board, self::enabledBoards(), true);
-	}
 
 	public static function anonymousMode()
 	{
@@ -170,7 +152,7 @@ class RankedPolls
 	/**
 	 * The anonymity a new poll gets, from the setting and the form.
 	 */
-	protected static function wantedAnonymous()
+	public static function wantedAnonymous()
 	{
 		$mode = self::anonymousMode();
 
@@ -182,40 +164,77 @@ class RankedPolls
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * integrate_after_create_post: a new topic with a poll.
+	 * Called by loadTheme() for the forms with a poll on them.
 	 */
-	public static function afterCreatePost($msgOptions, $topicOptions = array(), $posterOptions = array())
+	public static function formOption()
 	{
-		global $board;
+		global $board, $topic, $txt;
 
-		if (empty($_POST['rp_ranked']) || empty($topicOptions['poll']))
+		$ranked = null;
+		$state = array('checked' => false, 'locked' => false, 'anonymous' => false, 'note' => '');
+
+		if (!empty($topic))
+		{
+			$id_poll = self::topicPoll($topic);
+			$ranked = $id_poll ? self::getRanked($id_poll) : null;
+
+			if ($ranked)
+			{
+				$state['checked'] = true;
+				$state['anonymous'] = $ranked['anonymous'];
+				if (self::ballotCount($id_poll) > 0)
+				{
+					$state['locked'] = true;
+					$state['note'] = 'has_ballots';
+				}
+			}
+			elseif ($id_poll)
+			{
+				if (self::normalPollHasVotes($id_poll))
+				{
+					$state['locked'] = true;
+					$state['note'] = 'has_votes';
+				}
+			}
+		}
+
+		// Coming back to the form, so keep what they chose.
+		if (!$state['locked'] && !empty($_POST['rp_present']))
+		{
+			$state['checked'] = !empty($_POST['rp_ranked']);
+			$state['anonymous'] = !empty($_POST['rp_anonymous']);
+		}
+
+		// Show the option only where it can be used (or to explain a ranked poll).
+		if (empty($ranked) && (!self::boardEnabled($board) || !allowedTo('rankedpoll_create')))
 			return;
 
-		$id_board = !empty($topicOptions['board']) ? (int) $topicOptions['board'] : (int) $board;
-		if (!self::boardEnabled($id_board) || !allowedTo('rankedpoll_create'))
-			return;
+		loadLanguage('RankedPolls');
+		self::loadAssets();
 
-		self::makeRanked((int) $topicOptions['poll'], self::wantedAnonymous());
+		addInlineJavaScript('
+	var rpFormConfig = ' . json_encode(array(
+			'checked' => $state['checked'],
+			'locked' => $state['locked'],
+			'anonymous' => $state['anonymous'],
+			'anonymousMode' => self::anonymousMode(),
+			'txt' => array(
+				'ranked' => $txt['rp_form_ranked'],
+				'ranked_desc' => $txt['rp_form_ranked_desc'],
+				'anonymous' => $txt['rp_form_anonymous'],
+				'anonymous_desc' => $txt['rp_form_anonymous_desc'],
+				'always_anonymous' => $txt['rp_form_always_anonymous'],
+				'note' => $state['note'] !== '' ? $txt['rp_form_note_' . $state['note']] : '',
+			),
+		), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
 	}
 
 	/**
-	 * integrate_redirect: runs after SMF has finished with a poll
-	 * (adding one to a topic, editing, resetting votes, removing).
+	 * A poll was added to a topic or edited.
 	 */
-	public static function redirect(&$setLocation, &$refresh = false, &$permanent = false)
+	public static function pollSaved($topic)
 	{
-		global $topic, $board, $smcFunc;
-
-		$action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-
-		if ($action === 'removepoll')
-		{
-			self::pruneOrphans();
-			return;
-		}
-
-		if ($action !== 'editpoll2' || empty($topic))
-			return;
+		global $board;
 
 		$id_poll = self::topicPoll($topic);
 		if ($id_poll <= 0)
@@ -296,104 +315,9 @@ class RankedPolls
 		return count($ids);
 	}
 
-	/**
-	 * integrate_load_theme: styles, plus the "Ranked-choice" option on
-	 * the post and edit-poll forms.
-	 */
-	public static function loadTheme()
-	{
-		global $modSettings, $board, $topic, $txt, $context, $smcFunc;
-
-		if (empty($modSettings['rp_enabled']))
-			return;
-
-		loadCSSFile('rankedpolls.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_rankedpolls');
-
-		$action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-		if (!in_array($action, array('post', 'editpoll'), true) || empty($board))
-			return;
-
-		// Polls can only be added to new topics from the post form.
-		if ($action === 'post' && !empty($topic))
-			return;
-
-		$state = array('checked' => false, 'locked' => false, 'anonymous' => false, 'note' => '');
-
-		if ($action === 'editpoll' && !empty($topic))
-		{
-			$id_poll = self::topicPoll($topic);
-			$ranked = $id_poll ? self::getRanked($id_poll) : null;
-
-			if ($ranked)
-			{
-				$state['checked'] = true;
-				$state['anonymous'] = $ranked['anonymous'];
-				if (self::ballotCount($id_poll) > 0)
-				{
-					$state['locked'] = true;
-					$state['note'] = 'has_ballots';
-				}
-			}
-			elseif ($id_poll)
-			{
-				if (self::normalPollHasVotes($id_poll))
-				{
-					$state['locked'] = true;
-					$state['note'] = 'has_votes';
-				}
-			}
-		}
-
-		// Show the option only where it can be used (or to explain a ranked poll).
-		if (!$state['checked'] && (!self::boardEnabled($board) || !allowedTo('rankedpoll_create')))
-			return;
-
-		loadLanguage('RankedPolls');
-		loadJavaScriptFile('rankedpolls.js', array('minimize' => true, 'defer' => true, 'seed' => self::VERSION), 'smf_rankedpolls');
-
-		addInlineJavaScript('
-	var rpFormConfig = ' . json_encode(array(
-			'checked' => $state['checked'],
-			'locked' => $state['locked'],
-			'anonymous' => $state['anonymous'],
-			'anonymousMode' => self::anonymousMode(),
-			'txt' => array(
-				'ranked' => $txt['rp_form_ranked'],
-				'ranked_desc' => $txt['rp_form_ranked_desc'],
-				'anonymous' => $txt['rp_form_anonymous'],
-				'anonymous_desc' => $txt['rp_form_anonymous_desc'],
-				'always_anonymous' => $txt['rp_form_always_anonymous'],
-				'note' => $state['note'] !== '' ? $txt['rp_form_note_' . $state['note']] : '',
-			),
-		), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
-	}
-
 	/* ------------------------------------------------------------------
 	 * Actions
 	 * ---------------------------------------------------------------- */
-
-	/**
-	 * integrate_actions
-	 */
-	public static function actions(&$actionArray)
-	{
-		$actionArray['rankedpoll'] = array('RankedPolls.php', 'RankedPolls::action');
-
-		// SMF's normal vote action must not count votes on ranked polls.
-		if (isset($actionArray['vote']))
-		{
-			self::$vote_action = $actionArray['vote'];
-			$actionArray['vote'] = array('RankedPolls.php', 'RankedPolls::voteGuard');
-		}
-
-		// SMF edits/deletes choices before it fires its post-save hook.
-		// Check structural changes here, before the core edit is executed.
-		if (isset($actionArray['editpoll2']))
-		{
-			self::$edit_poll_action = $actionArray['editpoll2'];
-			$actionArray['editpoll2'] = array('RankedPolls.php', 'RankedPolls::editPollGuard');
-		}
-	}
 
 	public static function voteGuard()
 	{
@@ -675,41 +599,87 @@ class RankedPolls
 			array('id_ballot')
 		);
 
-		self::updateFirstPreferences($id_poll);
+		self::updateFirstPreferences($id_poll, $choices);
 		$smcFunc['db_transaction']('commit');
 
 		redirectexit('topic=' . $poll['id_topic'] . '.0#rp_block');
 	}
 
 	/**
-	 * Store first-preference counts in SMF's own poll tables, so anything
-	 * that shows normal poll results (SSI, other mods) still shows something sensible.
+	 * The ballots have changed: count them, and keep the result with the poll so that it doesn't
+	 * have to be worked out again each time somebody looks at it.
+	 *
+	 * First-preference counts also go in SMF's own poll tables, so anything that shows normal
+	 * poll results (SSI, other mods) still shows something sensible.
 	 */
-	public static function updateFirstPreferences($id_poll)
+	public static function updateFirstPreferences($id_poll, $choices = null)
 	{
 		global $smcFunc;
 
-		$choices = self::choices($id_poll);
-		$counts = array_fill_keys(array_keys($choices), 0);
+		$tally = self::tally($id_poll, array_keys($choices === null ? self::choices($id_poll) : $choices));
 
-		foreach (self::ballots($id_poll) as $ballot)
-			foreach ($ballot as $id)
-				if (isset($counts[$id]))
-				{
-					$counts[$id]++;
-					break;
-				}
+		if (!empty($tally['result']['first']))
+		{
+			$cases = '';
+			foreach ($tally['result']['first'] as $id => $n)
+				$cases .= ' WHEN ' . (int) $id . ' THEN ' . (int) $n;
 
-		foreach ($counts as $id => $n)
 			$smcFunc['db_query']('', '
 				UPDATE {db_prefix}poll_choices
-				SET votes = {int:n}
-				WHERE id_poll = {int:poll}
-					AND id_choice = {int:choice}',
-				array('n' => $n, 'poll' => (int) $id_poll, 'choice' => $id)
+				SET votes = CASE id_choice' . $cases . ' ELSE {int:none} END
+				WHERE id_poll = {int:poll}',
+				array('none' => 0, 'poll' => (int) $id_poll)
 			);
+		}
 
-		cache_put_data('rp_results_' . (int) $id_poll, null, 0);
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}rp_polls
+			SET result = {string:result}
+			WHERE id_poll = {int:poll}',
+			array('result' => json_encode($tally), 'poll' => (int) $id_poll)
+		);
+	}
+
+	/**
+	 * @return array choices (the IDs counted), ballots (how many there are) and the result
+	 */
+	protected static function tally($id_poll, array $ids)
+	{
+		$ballots = self::ballots($id_poll);
+
+		return array('choices' => $ids, 'ballots' => count($ballots), 'result' => self::count(array_flip($ids), $ballots));
+	}
+
+	/**
+	 * The saved result, or a new one if there isn't one yet or the options have changed.
+	 */
+	protected static function savedTally($id_poll, $saved, array $ids)
+	{
+		global $smcFunc;
+
+		$tally = !empty($saved) ? json_decode($saved, true) : null;
+		if (isset($tally['choices'], $tally['ballots'], $tally['result']) && $tally['choices'] === $ids)
+			return $tally;
+
+		$tally = self::tally($id_poll, $ids);
+
+		// Somebody may have voted since. Their result is newer, so don't replace it.
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}rp_polls
+			SET result = {string:result}
+			WHERE id_poll = {int:poll}
+				AND ' . (empty($saved) ? 'result IS NULL' : 'result = {string:saved}'),
+			array('result' => json_encode($tally), 'saved' => (string) $saved, 'poll' => (int) $id_poll)
+		);
+
+		return $tally;
+	}
+
+	public static function results($id_poll, array $choices)
+	{
+		$tally = self::tally($id_poll, array_keys($choices));
+
+		return $tally['result'];
 	}
 
 	/**
@@ -962,69 +932,49 @@ class RankedPolls
 		return array($tied[0], 'order');
 	}
 
-	public static function results($id_poll, array $choices)
-	{
-		$ballots = self::ballots($id_poll);
-		$key = 'rp_results_' . (int) $id_poll;
-
-		$cached = cache_get_data($key, 300);
-		if (is_array($cached) && $cached['ballots_raw'] === count($ballots) && $cached['choices'] === array_keys($choices))
-			return $cached['result'];
-
-		$result = self::count($choices, $ballots);
-		cache_put_data($key, array('ballots_raw' => count($ballots), 'choices' => array_keys($choices), 'result' => $result), 300);
-
-		return $result;
-	}
-
 	/* ------------------------------------------------------------------
 	 * Topic display
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * integrate_display_message_list: swap SMF's poll box for the ranked
-	 * ballot and results.
+	 * Show this poll if it's ranked. Called by displayMessageList().
 	 */
-	public static function displayMessageList(&$messages, &$posters)
+	public static function showPoll($id_poll)
 	{
-		global $context, $modSettings;
+		global $context;
 
-		// Disabling Ranked Polls stops creating new ranked polls, but existing
-		// ranked polls must still render their original ballot and results.
-		// Otherwise SMF renders a normal poll that voteGuard rightly rejects.
-		if (empty($context['is_poll']) || empty($context['topicinfo']['id_poll']))
-			return;
-
-		$id_poll = (int) $context['topicinfo']['id_poll'];
-		$ranked = self::getRanked($id_poll);
-		if (!$ranked)
-			return;
-
-		$view = self::buildView($id_poll, $ranked);
+		$view = self::buildView($id_poll);
 		if ($view === null)
 			return;
 
 		loadLanguage('RankedPolls');
 		loadTemplate('RankedPolls');
-		// loadTheme() intentionally returns early if globally disabled.
-		// Still load the stylesheet for already-existing ranked polls.
-		loadCSSFile('rankedpolls.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_rankedpolls');
-		loadJavaScriptFile('rankedpolls.js', array('minimize' => true, 'defer' => true, 'seed' => self::VERSION), 'smf_rankedpolls');
+		self::loadAssets();
 
 		$context['is_poll'] = false;
 		$context['ranked_poll'] = $view;
 		$context['template_layers'][] = 'ranked_poll';
 	}
 
-	public static function buildView($id_poll, array $ranked)
+	/**
+	 * @return array|null Everything the template needs, or null for a normal poll.
+	 */
+	public static function buildView($id_poll)
 	{
 		global $smcFunc, $user_info, $context, $scripturl, $modSettings, $topic;
 
+		// Is it ranked, and if so what are its settings, its result and this member's vote?
+		$member = !$user_info['is_guest'];
 		$request = $smcFunc['db_query']('', '
-			SELECT question, voting_locked, hide_results, expire_time, change_vote, id_member
-			FROM {db_prefix}polls
-			WHERE id_poll = {int:id}',
-			array('id' => (int) $id_poll)
+			SELECT rp.anonymous, rp.result, p.question, p.voting_locked, p.hide_results, p.expire_time, p.change_vote, p.id_member' . ($member ? ',
+				v.id_member AS has_voted, b.ranking' : '') . '
+			FROM {db_prefix}rp_polls AS rp
+				INNER JOIN {db_prefix}polls AS p ON (p.id_poll = rp.id_poll)' . ($member ? '
+				LEFT JOIN {db_prefix}rp_voters AS v ON (v.id_poll = rp.id_poll AND v.id_member = {int:me})
+				LEFT JOIN {db_prefix}rp_ballots AS b ON (b.id_poll = rp.id_poll AND b.id_member = {int:me})' : '') . '
+			WHERE rp.id_poll = {int:id}
+			LIMIT 1',
+			array('id' => (int) $id_poll, 'me' => (int) $user_info['id'])
 		);
 		$poll = $smcFunc['db_fetch_assoc']($request);
 		$smcFunc['db_free_result']($request);
@@ -1032,49 +982,30 @@ class RankedPolls
 		if (empty($poll))
 			return null;
 
-		$raw = self::choices($id_poll);
+		$ranked = array('anonymous' => !empty($poll['anonymous']));
+
+		// SMF has just got the options ready for its own poll box.
 		$choices = array();
-		foreach ($raw as $id => $label)
-		{
-			censorText($label);
-			$choices[$id] = parse_bbc($label);
-		}
+		if (!empty($context['poll']['options']) && (int) $context['poll']['id'] === (int) $id_poll)
+			foreach ($context['poll']['options'] as $id => $option)
+				$choices[(int) $id] = $option['option'];
+		else
+			foreach (self::choices($id_poll) as $id => $label)
+			{
+				censorText($label);
+				$choices[$id] = parse_bbc($label);
+			}
 
 		$question = $poll['question'];
 		censorText($question);
 
+		$has_voted = !empty($poll['has_voted']);
 		$my_ranking = array();
-		$has_voted = false;
-		if (!$user_info['is_guest'])
-		{
-			$request = $smcFunc['db_query']('', '
-				SELECT voted
-				FROM {db_prefix}rp_voters
-				WHERE id_poll = {int:poll}
-					AND id_member = {int:me}',
-				array('poll' => (int) $id_poll, 'me' => $user_info['id'])
-			);
-			$has_voted = $smcFunc['db_num_rows']($request) > 0;
-			$smcFunc['db_free_result']($request);
-
-			if ($has_voted && !$ranked['anonymous'])
+		if ($has_voted && !$ranked['anonymous'] && !empty($poll['ranking']))
+			$my_ranking = array_values(array_filter(array_map('intval', explode(',', $poll['ranking'])), function ($id) use ($choices)
 			{
-				$request = $smcFunc['db_query']('', '
-					SELECT ranking
-					FROM {db_prefix}rp_ballots
-					WHERE id_poll = {int:poll}
-						AND id_member = {int:me}',
-					array('poll' => (int) $id_poll, 'me' => $user_info['id'])
-				);
-				$row = $smcFunc['db_fetch_row']($request);
-				$smcFunc['db_free_result']($request);
-				if (!empty($row))
-					$my_ranking = array_values(array_filter(array_map('intval', explode(',', $row[0])), function ($id) use ($choices)
-					{
-						return isset($choices[$id]);
-					}));
-			}
-		}
+				return isset($choices[$id]);
+			}));
 
 		$expired = !empty($poll['expire_time']) && $poll['expire_time'] < time();
 		$locked = !empty($poll['voting_locked']);
@@ -1087,8 +1018,7 @@ class RankedPolls
 		$hide = (int) $poll['hide_results'];
 		$can_see_results = self::resultsVisibleForMember($hide, $expired, $has_voted, $moderator);
 
-		$ballot_count = self::ballotCount($id_poll);
-		$result = $can_see_results ? self::results($id_poll, $raw) : null;
+		$tally = self::savedTally($id_poll, $poll['result'], array_keys($choices));
 
 		$base = $scripturl . '?topic=' . $topic . '.0';
 		$session = ';' . $context['session_var'] . '=' . $context['session_id'];
@@ -1120,8 +1050,8 @@ class RankedPolls
 			'is_expired' => $expired,
 			'is_locked' => $locked,
 			'expire_time' => empty($poll['expire_time']) ? '' : timeformat($poll['expire_time']),
-			'ballots' => $ballot_count,
-			'result' => $result,
+			'ballots' => $tally['ballots'],
+			'result' => $can_see_results ? $tally['result'] : null,
 			'min_ranks' => min(self::minRanks(), count($choices)),
 			'is_guest' => $user_info['is_guest'],
 			'buttons' => $buttons,
@@ -1372,7 +1302,16 @@ class RankedPolls
 							$rows,
 							array('id_alert')
 						);
-						updateMemberData($chunk, array('alerts' => '+'));
+						// One update for everybody, rather than counting each member's alerts again.
+						$smcFunc['db_query']('', '
+							UPDATE {db_prefix}members
+							SET alerts = alerts + 1
+							WHERE id_member IN ({array_int:members})',
+							array('members' => $chunk)
+						);
+						if (!empty($modSettings['cache_enable']))
+							foreach ($chunk as $id)
+								cache_put_data('user_settings-' . $id, null, 60);
 					}
 				}
 			}
@@ -1386,49 +1325,9 @@ class RankedPolls
 		return true;
 	}
 
-	/**
-	 * integrate_fetch_alerts: our alert text lives in our language file.
-	 */
-	public static function fetchAlerts(&$alerts, &$formats = array())
-	{
-		loadLanguage('RankedPolls');
-	}
-
 	/* ------------------------------------------------------------------
-	 * Permissions, admin, credits
+	 * Credits
 	 * ---------------------------------------------------------------- */
-
-	public static function loadPermissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups = array(), &$hiddenPermissions = array(), &$relabelPermissions = array())
-	{
-		loadLanguage('RankedPolls');
-		$permissionList['board']['rankedpoll_create'] = array(false, 'poll');
-	}
-
-	public static function illegalGuestPermissions()
-	{
-		global $context;
-
-		$context['non_guest_permissions'][] = 'rankedpoll_create';
-	}
-
-	public static function adminAreas(&$admin_areas)
-	{
-		global $txt;
-
-		loadLanguage('RankedPolls');
-
-		$admin_areas['config']['areas']['rankedpolls'] = array(
-			'label' => $txt['rp_title'],
-			'file' => 'RankedPolls-Admin.php',
-			'function' => 'RankedPolls_Admin::main',
-			'icon' => 'poll',
-			'permission' => array('admin_forum'),
-			'subsections' => array(
-				'settings' => array($txt['rp_tab_settings']),
-				'polls' => array($txt['rp_tab_polls']),
-			),
-		);
-	}
 
 	public static function credits()
 	{

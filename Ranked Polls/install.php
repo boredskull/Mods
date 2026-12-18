@@ -25,6 +25,8 @@ $smcFunc['db_create_table']('{db_prefix}rp_polls',
 		array('name' => 'anonymous', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'null' => false, 'default' => 0),
 		array('name' => 'notified', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'null' => false, 'default' => 0),
 		array('name' => 'created', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'null' => false, 'default' => 0),
+		// The counted result, updated with each vote
+		array('name' => 'result', 'type' => 'mediumtext', 'null' => true),
 	),
 	array(
 		array('type' => 'primary', 'columns' => array('id_poll')),
@@ -64,6 +66,9 @@ $smcFunc['db_create_table']('{db_prefix}rp_voters',
 	'ignore'
 );
 
+// Reinstalling over data kept from before 1.2
+$smcFunc['db_add_column']('{db_prefix}rp_polls', array('name' => 'result', 'type' => 'mediumtext', 'null' => true), array(), 'ignore');
+
 $defaults = array(
 	'rp_enabled' => 1,
 	'rp_boards' => '[]',
@@ -90,13 +95,12 @@ $request = $smcFunc['db_query']('', '
 $exists = $smcFunc['db_num_rows']($request) > 0;
 $smcFunc['db_free_result']($request);
 
-// The class is always loaded by the integrate_pre_include hook (also when
-// cron.php runs tasks), so a plain callable is all SMF needs.
+// The file comes first, so that SMF loads it to run the task.
 if (!$exists)
 	$smcFunc['db_insert']('insert',
 		'{db_prefix}scheduled_tasks',
 		array('next_time' => 'int', 'time_offset' => 'int', 'time_regularity' => 'int', 'time_unit' => 'string', 'disabled' => 'int', 'task' => 'string', 'callable' => 'string'),
-		array(time() + 3600, 0, 1, 'h', 0, 'rp_tasks', 'RankedPolls::scheduledTask'),
+		array(time() + 3600, 0, 1, 'h', 0, 'rp_tasks', '$sourcedir/RankedPolls.php|RankedPolls::scheduledTask'),
 		array('id_task')
 	);
 else
@@ -104,7 +108,7 @@ else
 		UPDATE {db_prefix}scheduled_tasks
 		SET callable = {string:callable}
 		WHERE task = {string:task}',
-		array('callable' => 'RankedPolls::scheduledTask', 'task' => 'rp_tasks')
+		array('callable' => '$sourcedir/RankedPolls.php|RankedPolls::scheduledTask', 'task' => 'rp_tasks')
 	);
 
 if (SMF == 'SSI')

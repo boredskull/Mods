@@ -16,16 +16,16 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-class EM
-{
-	const VERSION = '1.2.1';
+require_once(__DIR__ . '/EventManager-Hooks.php');
 
+class EM extends EM_Hooks
+{
 	public static $statuses = array('going', 'maybe', 'no', 'waitlist', 'pending');
 	public static $visibility = array('public', 'members', 'attendees', 'organisers');
 	public static $reminder_options = array(10080, 1440, 180, 60, 15);
@@ -35,20 +35,6 @@ class EM
 	/* ------------------------------------------------------------------
 	 * Settings
 	 * ---------------------------------------------------------------- */
-
-	public static function enabled()
-	{
-		global $modSettings;
-
-		return !empty($modSettings['em_enabled']) && !empty($modSettings['cal_enabled']);
-	}
-
-	public static function setting($key, $default = 0)
-	{
-		global $modSettings;
-
-		return isset($modSettings['em_' . $key]) ? $modSettings['em_' . $key] : $default;
-	}
 
 	/**
 	 * Registration settings for events that haven't been set up yet.
@@ -126,29 +112,66 @@ class EM
 	 */
 	public static function load($id_event, $fresh = false)
 	{
-		global $smcFunc;
-
 		$id_event = (int) $id_event;
 		if ($id_event <= 0)
 			return null;
 		if (!$fresh && array_key_exists($id_event, self::$events))
 			return self::$events[$id_event];
 
+		self::$events[$id_event] = null;
+		$events = self::fetch('cal.id_event = {int:id}', array('id' => $id_event));
+
+		return isset($events[$id_event]) ? $events[$id_event] : null;
+	}
+
+	/**
+	 * Several events at once, in the order of the IDs.
+	 */
+	public static function loadMany(array $ids)
+	{
+		if (empty($ids))
+			return array();
+
+		$events = self::fetch('cal.id_event IN ({array_int:ids})', array('ids' => $ids));
+
+		$ordered = array();
+		foreach ($ids as $id)
+			if (isset($events[$id]))
+				$ordered[$id] = $events[$id];
+
+		return $ordered;
+	}
+
+	/**
+	 * @param string $where Conditions, and the order and limit if they matter
+	 * @return array id => event
+	 */
+	public static function fetch($where, array $params)
+	{
+		global $smcFunc, $user_info;
+
+		// Find out if the current member can see the event's board at the same time.
+		$see = !empty($user_info['query_see_board']);
+
+		$events = array();
 		$request = $smcFunc['db_query']('', '
 			SELECT cal.id_event, cal.title, cal.start_date, cal.end_date, cal.start_time, cal.end_time, cal.timezone, cal.location,
 				cal.id_board, cal.id_topic, cal.id_member, COALESCE(mem.real_name, {string:empty}) AS organiser,
 				e.id_event AS has_settings, e.enabled, e.capacity, e.waitlist, e.waitlist_max, e.approval, e.allow_maybe, e.max_guests,
-				e.question, e.question_required, e.visibility, e.opens, e.closes, e.cancel_hours, e.reminders, e.cancelled, e.original_title
+				e.question, e.question_required, e.visibility, e.opens, e.closes, e.cancel_hours, e.reminders, e.cancelled, e.original_title' . ($see ? ',
+				COALESCE(b.id_board, 0) AS see_board' : '') . '
 			FROM {db_prefix}calendar AS cal
 				LEFT JOIN {db_prefix}em_events AS e ON (e.id_event = cal.id_event)
-				LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = cal.id_member)
-			WHERE cal.id_event = {int:id}',
-			array('id' => $id_event, 'empty' => '')
+				LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = cal.id_member)' . ($see ? '
+				LEFT JOIN {db_prefix}boards AS b ON (b.id_board = cal.id_board AND {query_see_board})' : '') . '
+			WHERE ' . $where,
+			$params + array('empty' => '')
 		);
-		$row = $smcFunc['db_fetch_assoc']($request);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$events[(int) $row['id_event']] = self::$events[(int) $row['id_event']] = self::normalise($row);
 		$smcFunc['db_free_result']($request);
 
-		return self::$events[$id_event] = $row ? self::normalise($row) : null;
+		return $events;
 	}
 
 	public static function normalise(array $row)
@@ -176,6 +199,8 @@ class EM
 
 		$event += $settings;
 		$event['has_settings'] = !empty($row['has_settings']);
+		if (isset($row['see_board']))
+			$event['see_board'] = !empty($row['see_board']);
 		$event['all_day'] = $event['start_time'] === '';
 		$event['tz'] = self::timezone($event['timezone']);
 		$event['start_ts'] = self::timestamp($event['start_date'], $event['start_time'] !== '' ? $event['start_time'] : '00:00:00', $event['tz']);
@@ -236,6 +261,8 @@ class EM
 			return false;
 		if ($event['id_board'] <= 0)
 			return true;
+		if (isset($event['see_board']))
+			return $event['see_board'];
 
 		$request = $smcFunc['db_query']('', '
 			SELECT b.id_board
@@ -377,19 +404,33 @@ class EM
 
 	public static function registration($id_event, $id_member)
 	{
+		$rows = self::registrations(array((int) $id_event), $id_member);
+
+		return isset($rows[(int) $id_event]) ? $rows[(int) $id_event] : null;
+	}
+
+	/**
+	 * A member's registrations for several events.
+	 *
+	 * @return array id => registration
+	 */
+	public static function registrations(array $ids, $id_member)
+	{
 		global $smcFunc;
 
+		$rows = array();
 		$request = $smcFunc['db_query']('', '
-			SELECT status, guests, note, registered, updated, checked_in
+			SELECT id_event, status, guests, note, registered, updated, checked_in
 			FROM {db_prefix}em_registrations
-			WHERE id_event = {int:event}
+			WHERE id_event IN ({array_int:events})
 				AND id_member = {int:member}',
-			array('event' => (int) $id_event, 'member' => (int) $id_member)
+			array('events' => $ids, 'member' => (int) $id_member)
 		);
-		$row = $smcFunc['db_fetch_assoc']($request);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$rows[(int) $row['id_event']] = $row;
 		$smcFunc['db_free_result']($request);
 
-		return $row ?: null;
+		return $rows;
 	}
 
 	/**
@@ -397,24 +438,40 @@ class EM
 	 */
 	public static function counts($id_event)
 	{
+		$counts = self::countsFor(array((int) $id_event));
+
+		return $counts[(int) $id_event];
+	}
+
+	/**
+	 * counts() for several events at once.
+	 *
+	 * @return array id => counts
+	 */
+	public static function countsFor(array $ids)
+	{
 		global $smcFunc;
 
-		$out = array_fill_keys(self::$statuses, 0) + array('seats' => 0, 'checked_in' => 0);
+		$out = array_fill_keys($ids, array_fill_keys(self::$statuses, 0) + array('seats' => 0, 'checked_in' => 0));
+		if (empty($ids))
+			return $out;
+
 		$request = $smcFunc['db_query']('', '
-			SELECT status, COUNT(*) AS n, SUM(guests) AS g, SUM(checked_in) AS c
+			SELECT id_event, status, COUNT(*) AS n, SUM(guests) AS g, SUM(checked_in) AS c
 			FROM {db_prefix}em_registrations
-			WHERE id_event = {int:event}
-			GROUP BY status',
-			array('event' => (int) $id_event)
+			WHERE id_event IN ({array_int:events})
+			GROUP BY id_event, status',
+			array('events' => $ids)
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
 		{
-			if (isset($out[$row['status']]))
-				$out[$row['status']] = (int) $row['n'];
+			$id = (int) $row['id_event'];
+			if (isset($out[$id][$row['status']]))
+				$out[$id][$row['status']] = (int) $row['n'];
 			if ($row['status'] === 'going')
 			{
-				$out['seats'] = (int) $row['n'] + (int) $row['g'];
-				$out['checked_in'] = (int) $row['c'];
+				$out[$id]['seats'] = (int) $row['n'] + (int) $row['g'];
+				$out[$id]['checked_in'] = (int) $row['c'];
 			}
 		}
 		$smcFunc['db_free_result']($request);
@@ -520,7 +577,8 @@ class EM
 				$status = $current['status'];
 			elseif ($event['approval'] && !$force && !$was_going)
 				$status = 'pending';
-			elseif ($needed <= $left)
+			// If the limit has been lowered since, people keep their place but can't bring more guests.
+			elseif ($needed <= $left || ($was_going && $needed <= $held))
 				$status = 'going';
 			elseif ($was_going)
 				return array(false, 'em_reason_no_room_guests');
@@ -615,6 +673,8 @@ class EM
 
 		$promoted = array();
 		$left = self::seatsLeft($event);
+		if ($left <= 0)
+			return array();
 
 		$request = $smcFunc['db_query']('', '
 			SELECT id_member, guests
@@ -635,19 +695,20 @@ class EM
 			if ($needed > $left)
 				continue;
 
-			$smcFunc['db_query']('', '
-				UPDATE {db_prefix}em_registrations
-				SET status = {string:going}, updated = {int:now}
-				WHERE id_event = {int:event}
-					AND id_member = {int:member}',
-				array('going' => 'going', 'now' => time(), 'event' => $event['id'], 'member' => (int) $row['id_member'])
-			);
 			$left -= $needed;
 			$promoted[] = (int) $row['id_member'];
 		}
 
 		if (!empty($promoted))
 		{
+			$smcFunc['db_query']('', '
+				UPDATE {db_prefix}em_registrations
+				SET status = {string:going}, updated = {int:now}
+				WHERE id_event = {int:event}
+					AND id_member IN ({array_int:members})',
+				array('going' => 'going', 'now' => time(), 'event' => $event['id'], 'members' => $promoted)
+			);
+
 			self::skipPastReminders($event, $promoted);
 			self::alert($promoted, 'promoted', $event);
 		}
@@ -872,7 +933,7 @@ class EM
 	 */
 	public static function alert(array $to, $action, $event, $extra_data = array())
 	{
-		global $smcFunc, $scripturl, $user_info;
+		global $smcFunc, $scripturl, $user_info, $modSettings;
 
 		$to = array_values(array_unique(array_filter(array_map('intval', $to))));
 		if (empty($to) || empty($event) || !self::setting('alerts', 1))
@@ -895,7 +956,16 @@ class EM
 			array('id_alert')
 		);
 
-		updateMemberData($to, array('alerts' => '+'));
+		// One update for everybody, rather than counting each member's alerts again.
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}members
+			SET alerts = alerts + 1
+			WHERE id_member IN ({array_int:members})',
+			array('members' => $to)
+		);
+		if (!empty($modSettings['cache_enable']))
+			foreach ($to as $id)
+				cache_put_data('user_settings-' . $id, null, 60);
 	}
 
 	/**
@@ -940,35 +1010,38 @@ class EM
 		loadLanguage('EventManager');
 
 		$now = time();
-		$events = array();
-		$request = $smcFunc['db_query']('', '
-			SELECT cal.id_event
-			FROM {db_prefix}calendar AS cal
-			WHERE cal.start_date >= {date:from}
+		$events = self::fetch('cal.start_date >= {date:from}
 				AND cal.start_date <= {date:to}',
 			array('from' => gmdate('Y-m-d', $now - 86400), 'to' => gmdate('Y-m-d', $now + 31 * 86400))
 		);
-		while ($row = $smcFunc['db_fetch_row']($request))
-			$events[] = (int) $row[0];
-		$smcFunc['db_free_result']($request);
+		foreach ($events as $id_event => $event)
+			if (!$event['enabled'] || $event['cancelled'] || $event['start_ts'] <= $now)
+				unset($events[$id_event]);
+
+		// Places that opened while an event was too busy to promote anyone.
+		$waiting = array();
+		if (!empty($events))
+		{
+			$request = $smcFunc['db_query']('', '
+				SELECT DISTINCT id_event
+				FROM {db_prefix}em_registrations
+				WHERE id_event IN ({array_int:events})
+					AND status = {string:waitlist}',
+				array('events' => array_keys($events), 'waitlist' => 'waitlist')
+			);
+			while ($row = $smcFunc['db_fetch_row']($request))
+				if ($events[(int) $row[0]]['waitlist'])
+					$waiting[] = (int) $row[0];
+			$smcFunc['db_free_result']($request);
+		}
+		foreach (self::countsFor($waiting) as $id_event => $counts)
+			if (self::seatsLeft($events[$id_event], $counts) > 0)
+				self::promote($events[$id_event]);
 
 		$statuses = self::setting('reminder_maybe', 0) ? array('going', 'maybe') : array('going');
-		$sent = 0;
 
-		foreach ($events as $id_event)
+		foreach ($events as $id_event => $event)
 		{
-			$event = self::load($id_event, true);
-			if (!$event || !$event['enabled'] || $event['cancelled'] || $event['start_ts'] <= $now)
-				continue;
-
-			// Places that opened while the event was too busy to promote anyone.
-			if ($event['waitlist'])
-			{
-				$counts = self::counts($id_event);
-				if ($counts['waitlist'] > 0 && self::seatsLeft($event, $counts) > 0)
-					self::promote($event);
-			}
-
 			if ($event['reminders'] === '')
 				continue;
 
@@ -1030,26 +1103,29 @@ class EM
 					require_once($sourcedir . '/Subs-Post.php');
 					$url = $scripturl . '?action=events;sa=view;event=' . $id_event;
 					$title = un_htmlspecialchars($event['title']);
+					$time = self::describeTime($event, true);
 					foreach ($due as $person)
 						if (!empty($person['email_address']))
 							sendmail(
 								$person['email_address'],
 								sprintf($txt['em_mail_subject'], $title, $when),
-								sprintf($txt['em_mail_body'], un_htmlspecialchars($person['real_name']), $title, self::describeTime($event, true), un_htmlspecialchars($event['location']), $url, $modSettings['mbname'] ?? ''),
+								sprintf($txt['em_mail_body'], un_htmlspecialchars($person['real_name']), $title, $time, un_htmlspecialchars($event['location']), $url, $modSettings['mbname'] ?? ''),
 								null,
 								'em_' . $id_event . '_' . $offset,
 								false,
 								2
 							);
 				}
-
-				$sent += count($due);
 			}
 		}
 
-		// Tidy up old reminder records and registrations for deleted events.
-		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}em_reminders WHERE sent < {int:old}', array('old' => $now - 90 * 86400));
-		self::pruneOrphans();
+		// Once a day, tidy up old reminder records and registrations for deleted events.
+		if ($now - (int) self::setting('tidied', 0) >= 86400)
+		{
+			$smcFunc['db_query']('', 'DELETE FROM {db_prefix}em_reminders WHERE sent < {int:old}', array('old' => $now - 90 * 86400));
+			self::pruneOrphans();
+			updateSettings(array('em_tidied' => $now));
+		}
 
 		return true;
 	}
@@ -1220,84 +1296,36 @@ class EM
 	}
 
 	/* ------------------------------------------------------------------
-	 * Hooks
+	 * Topic panel and deleted members
 	 * ---------------------------------------------------------------- */
 
-	public static function actions(&$actionArray)
-	{
-		$actionArray['events'] = array('EventManager-Pages.php', 'EM_Pages::action');
-	}
-
-	public static function menuButtons(&$buttons)
-	{
-		global $txt, $scripturl;
-
-		if (!self::enabled() || !self::setting('show_menu', 1))
-			return;
-
-		loadLanguage('EventManager');
-
-		$button = array('events' => array(
-			'title' => $txt['em_menu'],
-			'href' => $scripturl . '?action=events',
-			'show' => allowedTo('calendar_view'),
-			'icon' => 'calendar',
-		));
-
-		// Next to the calendar button when there is one.
-		$keys = array_keys($buttons);
-		$after = in_array('calendar', $keys, true) ? 'calendar' : 'home';
-		$pos = array_search($after, $keys, true);
-		$buttons = $pos === false ? $button + $buttons : array_slice($buttons, 0, $pos + 1, true) + $button + array_slice($buttons, $pos + 1, null, true);
-	}
-
 	/**
-	 * integrate_load_theme: RSVP panel above topics that have events.
+	 * The RSVP panels for a topic. Called by displayMessageList(), so the topic is one they can see.
 	 */
-	public static function loadTheme()
+	public static function topicPanels($id_topic)
 	{
-		global $topic, $context, $smcFunc;
+		global $context, $user_info;
 
-		if (!self::enabled())
+		$events = self::fetch('cal.id_topic = {int:topic}
+			ORDER BY cal.start_date
+			LIMIT 3', array('topic' => (int) $id_topic));
+		foreach ($events as $id => $event)
+			if (!$event['enabled'] || !self::canSee($event))
+				unset($events[$id]);
+
+		if (empty($events))
 			return;
 
-		loadCSSFile('eventmanager.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_eventmanager');
-
-		if (empty($topic) || !self::setting('topic_panel', 1) || isset($_REQUEST['xml']) || !empty($_REQUEST['action']))
-			return;
-
-		$ids = array();
-		$request = $smcFunc['db_query']('', '
-			SELECT id_event
-			FROM {db_prefix}calendar
-			WHERE id_topic = {int:topic}
-			ORDER BY start_date
-			LIMIT 3',
-			array('topic' => (int) $topic)
-		);
-		while ($row = $smcFunc['db_fetch_row']($request))
-			$ids[] = (int) $row[0];
-		$smcFunc['db_free_result']($request);
-
-		if (empty($ids))
-			return;
-
-		$panels = array();
-		foreach ($ids as $id)
-		{
-			$event = self::load($id);
-			if ($event && $event['enabled'] && self::canSee($event))
-				$panels[] = self::panel($event);
-		}
-
-		if (empty($panels))
-			return;
+		$counts = self::countsFor(array_keys($events));
+		$mine = $user_info['is_guest'] ? array() : self::registrations(array_keys($events), $user_info['id']);
 
 		loadLanguage('EventManager');
 		loadTemplate('EventManager');
-		loadJavaScriptFile('eventmanager.js', array('minimize' => true, 'defer' => true, 'seed' => self::VERSION), 'smf_eventmanager');
+		self::loadAssets();
 
-		$context['em_panels'] = $panels;
+		$context['em_panels'] = array();
+		foreach ($events as $id => $event)
+			$context['em_panels'][] = self::panel($event, $counts[$id], isset($mine[$id]) ? $mine[$id] : null);
 		$context['em_notice'] = isset($_SESSION['em_notice']) ? $_SESSION['em_notice'] : null;
 		unset($_SESSION['em_notice']);
 		$context['template_layers'][] = 'em_topic';
@@ -1306,17 +1334,20 @@ class EM
 	/**
 	 * Data for the RSVP box (used on the event page and in topics).
 	 */
-	public static function panel(array $event)
+	public static function panel(array $event, $counts = null, $mine = null)
 	{
 		global $user_info, $context, $scripturl;
 
-		$counts = self::counts($event['id']);
-		$mine = $user_info['is_guest'] ? null : self::registration($event['id'], $user_info['id']);
+		if ($counts === null)
+		{
+			$counts = self::counts($event['id']);
+			$mine = $user_info['is_guest'] ? null : self::registration($event['id'], $user_info['id']);
+		}
 		$open = self::registrationOpen($event);
 
 		$position = 0;
 		if ($mine && $mine['status'] === 'waitlist')
-			$position = self::waitlistPosition($event['id'], $user_info['id']);
+			$position = self::waitlistPosition($event['id'], $user_info['id'], $mine['registered']);
 
 		return array(
 			'event' => $event,
@@ -1334,29 +1365,22 @@ class EM
 		);
 	}
 
-	public static function waitlistPosition($id_event, $id_member)
+	public static function waitlistPosition($id_event, $id_member, $registered)
 	{
 		global $smcFunc;
 
 		$request = $smcFunc['db_query']('', '
-			SELECT id_member
+			SELECT COUNT(*)
 			FROM {db_prefix}em_registrations
 			WHERE id_event = {int:event}
 				AND status = {string:waitlist}
-			ORDER BY registered, id_member',
-			array('event' => (int) $id_event, 'waitlist' => 'waitlist')
+				AND (registered < {int:registered} OR (registered = {int:registered} AND id_member <= {int:member}))',
+			array('event' => (int) $id_event, 'waitlist' => 'waitlist', 'registered' => (int) $registered, 'member' => (int) $id_member)
 		);
-		$pos = 0;
-		$found = 0;
-		while ($row = $smcFunc['db_fetch_row']($request))
-		{
-			$pos++;
-			if ((int) $row[0] === (int) $id_member)
-				$found = $pos;
-		}
+		list ($position) = $smcFunc['db_fetch_row']($request);
 		$smcFunc['db_free_result']($request);
 
-		return $found;
+		return (int) $position;
 	}
 
 	public static function deleteMembers($users)
@@ -1382,51 +1406,8 @@ class EM
 		foreach (array('em_registrations', 'em_reminders', 'em_feeds') as $table)
 			$smcFunc['db_query']('', 'DELETE FROM {db_prefix}' . $table . ' WHERE id_member IN ({array_int:u})', array('u' => $users));
 
-		foreach ($events as $id)
-			if ($event = self::load($id, true))
-				self::promote($event);
+		foreach (self::loadMany($events) as $event)
+			self::promote($event);
 	}
 
-	public static function fetchAlerts(&$alerts, &$formats = array())
-	{
-		loadLanguage('EventManager');
-	}
-
-	public static function loadPermissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups = array(), &$hiddenPermissions = array(), &$relabelPermissions = array())
-	{
-		loadLanguage('EventManager');
-		$permissionList['membergroup']['em_register'] = array(false, 'calendar');
-		$permissionList['membergroup']['em_manage_any'] = array(false, 'calendar');
-	}
-
-	public static function illegalGuestPermissions()
-	{
-		global $context;
-
-		$context['non_guest_permissions'][] = 'em_register';
-		$context['non_guest_permissions'][] = 'em_manage_any';
-	}
-
-	public static function adminAreas(&$admin_areas)
-	{
-		global $txt;
-
-		loadLanguage('EventManager');
-
-		$admin_areas['config']['areas']['eventmanager'] = array(
-			'label' => $txt['em_title'],
-			'file' => 'EventManager-Pages.php',
-			'function' => 'EM_Pages::admin',
-			'icon' => 'calendar',
-			'permission' => array('admin_forum'),
-		);
-	}
-
-	public static function credits()
-	{
-		global $context, $txt;
-
-		loadLanguage('EventManager');
-		$context['copyrights']['mods'][] = sprintf($txt['em_credits'], self::VERSION);
-	}
 }

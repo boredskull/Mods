@@ -167,8 +167,16 @@ if (!$exists)
 	$smcFunc['db_insert']('insert',
 		'{db_prefix}scheduled_tasks',
 		array('next_time' => 'int', 'time_offset' => 'int', 'time_regularity' => 'int', 'time_unit' => 'string', 'disabled' => 'int', 'task' => 'string', 'callable' => 'string'),
-		array(strtotime('tomorrow') + 4 * 3600, 4 * 3600, 1, 'd', 0, 'tl_recalc', 'TrustLevels::scheduledTask'),
+		array(strtotime('tomorrow') + 4 * 3600, 4 * 3600, 1, 'd', 0, 'tl_recalc', '$sourcedir/TrustLevels.php|TrustLevels::scheduledTask'),
 		array('id_task')
+	);
+else
+	// Since 1.2 the task has to load the mod itself.
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}scheduled_tasks
+		SET callable = {string:callable}
+		WHERE task = {string:task}',
+		array('callable' => '$sourcedir/TrustLevels.php|TrustLevels::scheduledTask', 'task' => 'tl_recalc')
 	);
 
 if (SMF == 'SSI')

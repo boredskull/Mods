@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.2
+ * @version 1.2.0
  */
 
 function template_as_notice()

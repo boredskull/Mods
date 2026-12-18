@@ -1,4 +1,4 @@
-[size=4][b]Activity Stream[/b][/size] 1.1.2
+[size=4][b]Activity Stream[/b][/size] 1.2.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 A forum-wide timeline, similar to the activity streams in Invision Community and vBulletin. Members follow each other, browse ready-made streams, and build and save their own. Hooks only, with no core or theme edits.
@@ -76,4 +76,15 @@ SMF 2.1.x and PHP 7.0+.
 [li]The "follow limit reached" message now shows the number instead of a placeholder.[/li]
 [li]Who's Online shows "Viewing the Activity Stream".[/li]
 [li]Upgrading from 1.1.1 is now supported.[/li]
+[/list]
+
+[b]New in 1.2.0[/b] (efficiency release)
+[list]
+[li][b]Streams no longer read every message on the forum[/b] to find the latest ones. They start with the newest and stop when the page is full.[/li]
+[li]Popular only reads the messages from its own period.[/li]
+[li]The latest likes are found with an index, added to SMF's likes table and removed again if you uninstall.[/li]
+[li]Only a small part of the mod loads on ordinary pages, and its styles and script are separate from the rest of the forum's.[/li]
+[li]Fixed: with SMF's caching on, members who turned word censoring off could see censored titles under Popular, and the other way round.[/li]
+[li]Fixed: saving the settings added an error to the forum's error log.[/li]
+[li]Upgrades from 1.0.x and 1.1.x, keeping follows, streams and settings.[/li]
 [/list]

@@ -7,14 +7,19 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
+require_once(__DIR__ . '/EventManager.php');
+
 class EM_Pages
 {
+	/** People shown in each list on an event's page, before "Show all" */
+	const PEOPLE = 60;
+
 	public static function action()
 	{
 		global $context, $txt, $scripturl;
@@ -36,7 +41,7 @@ class EM_Pages
 		isAllowedTo('calendar_view');
 
 		loadTemplate('EventManager');
-		loadJavaScriptFile('eventmanager.js', array('minimize' => true, 'defer' => true, 'seed' => EM::VERSION), 'smf_eventmanager');
+		EM::loadAssets();
 
 		$context['em_url'] = $scripturl . '?action=events';
 		$context['em_session'] = ';' . $context['session_var'] . '=' . $context['session_id'];
@@ -106,27 +111,45 @@ class EM_Pages
 
 	/**
 	 * Registrations for an event, grouped by status.
+	 *
+	 * @param array $statuses Only these, if given
+	 * @param int $limit The most people to get for each status, or 0 for everybody
+	 * @param bool $names_only Organisers' lists can be long, and don't need avatars and the rest of the profile
 	 */
-	public static function attendees(array $event)
+	public static function attendees(array $event, array $statuses = array(), $limit = 0, $names_only = false)
 	{
-		global $smcFunc;
+		global $smcFunc, $scripturl, $txt;
 
 		$rows = array();
-		$request = $smcFunc['db_query']('', '
-			SELECT id_member, status, guests, note, registered, updated, checked_in
-			FROM {db_prefix}em_registrations
-			WHERE id_event = {int:event}
-			ORDER BY registered, id_member',
-			array('event' => $event['id'])
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			$rows[(int) $row['id_member']] = $row;
-		$smcFunc['db_free_result']($request);
+		foreach ($limit ? $statuses : array('') as $status)
+		{
+			$request = $smcFunc['db_query']('', '
+				SELECT r.id_member, r.status, r.guests, r.note, r.registered, r.checked_in' . ($names_only ? ', mem.real_name' : '') . '
+				FROM {db_prefix}em_registrations AS r' . ($names_only ? '
+					INNER JOIN {db_prefix}members AS mem ON (mem.id_member = r.id_member)' : '') . '
+				WHERE r.id_event = {int:event}' . ($limit ? '
+					AND r.status = {string:status}' : (empty($statuses) ? '' : '
+					AND r.status IN ({array_string:statuses})')) . '
+				ORDER BY r.registered, r.id_member' . ($limit ? '
+				LIMIT {int:limit}' : ''),
+				array('event' => $event['id'], 'status' => $status, 'statuses' => $statuses, 'limit' => $limit)
+			);
+			while ($row = $smcFunc['db_fetch_assoc']($request))
+				$rows[(int) $row['id_member']] = $row;
+			$smcFunc['db_free_result']($request);
+		}
 
-		$people = self::people(array_keys($rows));
+		$people = $names_only ? array() : self::people(array_keys($rows));
 		$out = array_fill_keys(EM::$statuses, array());
 		foreach ($rows as $id => $row)
 		{
+			if ($names_only)
+				$people[$id] = array(
+					'id' => $id,
+					'name' => $row['real_name'],
+					'link' => '<a href="' . $scripturl . '?action=profile;u=' . $id . '" title="' . sprintf($txt['view_profile_of_username'], $row['real_name']) . '">' . $row['real_name'] . '</a>',
+					'avatar' => '',
+				);
 			if (!isset($people[$id]) || !isset($out[$row['status']]))
 				continue;
 			$out[$row['status']][] = $people[$id] + array(
@@ -189,13 +212,15 @@ class EM_Pages
 		if ($tab === 'organising')
 			$where[] = 'cal.id_member = {int:me}';
 
+		$mine_join = '
+				LEFT JOIN {db_prefix}em_registrations AS r ON (r.id_event = cal.id_event AND r.id_member = {int:me})';
 		$from = '
 			FROM {db_prefix}calendar AS cal
-				LEFT JOIN {db_prefix}boards AS b ON (b.id_board = cal.id_board)
-				LEFT JOIN {db_prefix}em_registrations AS r ON (r.id_event = cal.id_event AND r.id_member = {int:me})
+				LEFT JOIN {db_prefix}boards AS b ON (b.id_board = cal.id_board)';
+		$where = '
 			WHERE ' . implode(' AND ', $where);
 
-		$request = $smcFunc['db_query']('', 'SELECT COUNT(*) ' . $from, $params);
+		$request = $smcFunc['db_query']('', 'SELECT COUNT(*) ' . $from . ($tab === 'mine' ? $mine_join : '') . $where, $params);
 		list ($total) = $smcFunc['db_fetch_row']($request);
 		$smcFunc['db_free_result']($request);
 
@@ -204,7 +229,7 @@ class EM_Pages
 
 		$ids = array();
 		$request = $smcFunc['db_query']('', '
-			SELECT cal.id_event, COALESCE(r.status, {string:empty}) AS my_status ' . $from . '
+			SELECT cal.id_event, COALESCE(r.status, {string:empty}) AS my_status ' . $from . $mine_join . $where . '
 			ORDER BY cal.start_date ' . ($tab === 'past' ? 'DESC' : 'ASC') . ', cal.id_event
 			LIMIT {int:start}, 20',
 			$params + array('start' => $start)
@@ -218,15 +243,12 @@ class EM_Pages
 		$smcFunc['db_free_result']($request);
 
 		$context['em_events'] = array();
-		foreach ($ids as $id)
+		$counts = EM::countsFor($ids);
+		foreach (EM::loadMany($ids) as $id => $event)
 		{
-			$event = EM::load($id);
-			if (!$event)
-				continue;
-			$counts = EM::counts($id);
 			$context['em_events'][] = array(
 				'event' => $event,
-				'counts' => $counts,
+				'counts' => $counts[$id],
 				'my_status' => $mine[$id],
 				'when' => EM::describeTime($event),
 				'url' => $context['em_url'] . ';sa=view;event=' . $id,
@@ -266,7 +288,18 @@ class EM_Pages
 		$context['em_panel'] = $panel;
 		$context['em_can_manage'] = EM::canManage($event);
 		$context['em_show_attendees'] = self::canSeeAttendees($event, $panel['mine']);
-		$context['em_attendees'] = $context['em_show_attendees'] ? self::attendees($event) : array();
+
+		// Long lists start with the first people to sign up, with a link to show everybody.
+		$context['em_attendees'] = array();
+		$context['em_all_url'] = '';
+		if ($context['em_show_attendees'] && $event['enabled'])
+		{
+			$shown = $context['em_can_manage'] ? array('going', 'maybe', 'waitlist', 'pending') : array('going', 'maybe', 'waitlist');
+			$limit = isset($_GET['all']) || max(array_intersect_key($panel['counts'], array_flip($shown))) <= self::PEOPLE ? 0 : self::PEOPLE;
+			$context['em_attendees'] = self::attendees($event, $shown, $limit);
+			if ($limit)
+				$context['em_all_url'] = $panel['url'] . ';all';
+		}
 		$context['em_topic_url'] = $event['id_topic'] > 0 ? $scripturl . '?topic=' . $event['id_topic'] . '.0' : '';
 		$context['em_calendar_url'] = $scripturl . '?action=calendar;year=' . substr($event['start_date'], 0, 4) . ';month=' . (int) substr($event['start_date'], 5, 2);
 		$context['em_ics_url'] = $context['em_url'] . ';sa=ics;event=' . $event['id'];
@@ -385,7 +418,7 @@ class EM_Pages
 
 		$context['em_event'] = $event;
 		$context['em_counts'] = EM::counts($event['id']);
-		$context['em_attendees'] = self::attendees($event);
+		$context['em_attendees'] = self::attendees($event, array(), 0, true);
 		$context['em_local'] = function ($ts) use ($event)
 		{
 			return $ts > 0 ? (new DateTime('@' . $ts))->setTimezone($event['tz'])->format('Y-m-d\TH:i') : '';
@@ -471,6 +504,7 @@ class EM_Pages
 		$status = ($_POST['status'] ?? 'going') === 'waitlist' ? 'waitlist' : 'going';
 		$added = 0;
 		$busy = 0;
+		$refused = 0;
 
 		if (!empty($names))
 		{
@@ -478,10 +512,14 @@ class EM_Pages
 			foreach ($names as $n)
 				$escaped[] = $smcFunc['htmlspecialchars'](EM::lower($n), ENT_QUOTES);
 
+			// MySQL ignores capitals already, and can use its indexes if it's left to it.
+			$real_name = $smcFunc['db_case_sensitive'] ? 'LOWER(real_name)' : 'real_name';
+			$member_name = $smcFunc['db_case_sensitive'] ? 'LOWER(member_name)' : 'member_name';
+
 			$request = $smcFunc['db_query']('', '
 				SELECT id_member
 				FROM {db_prefix}members
-				WHERE (LOWER(real_name) IN ({array_string:names}) OR LOWER(member_name) IN ({array_string:names}))
+				WHERE (' . $real_name . ' IN ({array_string:names}) OR ' . $member_name . ' IN ({array_string:names}))
 					AND is_activated = {int:active}',
 				array('names' => $escaped, 'active' => 1)
 			);
@@ -490,8 +528,16 @@ class EM_Pages
 				$ids[] = (int) $row[0];
 			$smcFunc['db_free_result']($request);
 
+			// Hold the event's lock for all of them, instead of getting it again for each one.
+			$locked = !empty($ids) && EM::lock($event['id']);
 			foreach ($ids as $id)
 			{
+				if (!$locked)
+				{
+					$busy++;
+					continue;
+				}
+
 				if ($status === 'waitlist')
 				{
 					$ok = EM::locked($event['id'], function () use ($smcFunc, $event, $id)
@@ -523,12 +569,14 @@ class EM_Pages
 				if ($ok)
 					$added++;
 				else
-					$busy++;
+					$refused++;
 			}
+			if ($locked)
+				EM::unlock($event['id']);
 		}
 
-		if ($busy)
-			self::notice(($added ? sprintf($txt['em_n_added'], $added) . ' ' : '') . sprintf($txt['em_n_busy'], $busy), 'error');
+		if ($busy || $refused)
+			self::notice(($added ? sprintf($txt['em_n_added'], $added) . ' ' : '') . ($busy ? sprintf($txt['em_n_busy'], $busy) : sprintf($txt['em_n_refused'], $refused)), 'error');
 		else
 			self::notice($added ? sprintf($txt['em_n_added'], $added) : $txt['em_none_found'], $added ? 'info' : 'error');
 		self::back($event, 'manage');
@@ -577,7 +625,7 @@ class EM_Pages
 		self::requireManager($event);
 
 		$lines = array(array($txt['em_col_member'], $txt['em_col_status'], $txt['em_col_guests'], $txt['em_col_note'], $txt['em_col_registered'], $txt['em_col_checked_in']));
-		foreach (self::attendees($event) as $status => $list)
+		foreach (self::attendees($event, array(), 0, true) as $status => $list)
 			foreach ($list as $p)
 				$lines[] = array(un_htmlspecialchars(strip_tags($p['name'])), $txt['em_status_' . $status], $p['guests'], un_htmlspecialchars($p['note']), gmdate('Y-m-d H:i', $p['registered_ts']) . ' UTC', $p['checked_in'] ? $txt['em_yes'] : '');
 
@@ -787,10 +835,7 @@ class EM_Pages
 			$ids[] = (int) $row[0];
 		$smcFunc['db_free_result']($request);
 
-		$events = array();
-		foreach ($ids as $id)
-			if ($e = EM::load($id))
-				$events[] = $e;
+		$events = EM::loadMany($ids);
 
 		while (ob_get_level() > 0)
 			@ob_end_clean();
@@ -800,58 +845,4 @@ class EM_Pages
 		die;
 	}
 
-	/* ------------------------------------------------------------------
-	 * Admin
-	 * ---------------------------------------------------------------- */
-
-	public static function admin()
-	{
-		global $context, $txt, $sourcedir, $scripturl;
-
-		isAllowedTo('admin_forum');
-		require_once($sourcedir . '/ManageServer.php');
-		loadLanguage('EventManager');
-
-		$visibility = array();
-		foreach (EM::$visibility as $v)
-			$visibility[$v] = $txt['em_visibility_' . $v];
-
-		$config_vars = array(
-			array('check', 'em_enabled', 'subtext' => $txt['em_enabled_desc']),
-			array('check', 'em_show_menu'),
-			array('check', 'em_topic_panel', 'subtext' => $txt['em_topic_panel_desc']),
-			array('check', 'em_feeds', 'subtext' => $txt['em_feeds_desc']),
-			'',
-			array('title', 'em_defaults_title'),
-			array('check', 'em_default_enabled', 'subtext' => $txt['em_default_enabled_desc']),
-			array('int', 'em_default_capacity', 'min' => 0, 'subtext' => $txt['em_default_capacity_desc']),
-			array('check', 'em_default_waitlist'),
-			array('check', 'em_default_maybe'),
-			array('select', 'em_default_visibility', $visibility),
-			array('text', 'em_default_reminders', 'subtext' => $txt['em_default_reminders_desc']),
-			'',
-			array('title', 'em_notify_title'),
-			array('check', 'em_alerts'),
-			array('check', 'em_reminder_email'),
-			array('check', 'em_reminder_maybe'),
-		);
-
-		$context['page_title'] = $txt['em_title'];
-		$context['post_url'] = $scripturl . '?action=admin;area=eventmanager;save';
-		$context['settings_title'] = $txt['em_title'];
-		$context['settings_message'] = empty($GLOBALS['modSettings']['cal_enabled']) ? '<div class="errorbox">' . $txt['em_calendar_off'] . '</div>' : $txt['em_admin_desc'];
-
-		if (isset($_GET['save']))
-		{
-			checkSession();
-			$_POST['em_default_capacity'] = max(0, (int) ($_POST['em_default_capacity'] ?? 0));
-			$_POST['em_default_reminders'] = EM::cleanReminders($_POST['em_default_reminders'] ?? '');
-			saveDBSettings($config_vars);
-			$_SESSION['adm-save'] = true;
-			redirectexit('action=admin;area=eventmanager');
-		}
-
-		prepareDBSettingContext($config_vars);
-		$context['sub_template'] = 'show_settings';
-	}
 }

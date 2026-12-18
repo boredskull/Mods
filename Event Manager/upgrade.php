@@ -1,6 +1,6 @@
 <?php
 /**
- * Event Manager 1.2.1 data-preserving upgrade (from 1.0.0 to 1.2.0).
+ * Event Manager 1.3.0 data-preserving upgrade (from 1.0.0 to 1.2.1).
  * @package EventManager
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
@@ -13,12 +13,10 @@ elseif (!defined('SMF'))
 
 global $smcFunc;
 
-// 1.2.0 stored the callable as "file|function", which SMF reads as
-// "function|file", so the reminder task never ran. The class is always
-// loaded by integrate_pre_include (also for cron.php): use the plain callable.
+// The file comes first, so that SMF loads it to run the task.
 $smcFunc['db_query']('', '
 	UPDATE {db_prefix}scheduled_tasks
 	SET callable = {string:callable}
 	WHERE task = {string:task}',
-	array('callable' => 'EM::scheduledTask', 'task' => 'em_reminders')
+	array('callable' => '$sourcedir/EventManager.php|EM::scheduledTask', 'task' => 'em_reminders')
 );

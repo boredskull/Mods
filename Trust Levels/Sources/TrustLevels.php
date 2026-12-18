@@ -8,24 +8,23 @@
  * warnings). Each level can give a membergroup, so SMF permissions follow,
  * and can limit links, images and daily posting.
  *
+ * This file does the work, and is only loaded when there is some. What every page
+ * and topic needs is in TrustLevels-Hooks.php.
+ *
  * @package TrustLevels
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-class TrustLevels
+require_once(__DIR__ . '/TrustLevels-Hooks.php');
+
+class TrustLevels extends TrustLevels_Hooks
 {
-	const VERSION = '1.1.1';
-	const MAX_LEVELS = 10;
-
-	public static $req_keys = array('days', 'posts', 'topics', 'likes', 'read', 'online');
-	public static $limit_keys = array('links', 'images', 'topics_day', 'replies_day');
-
 	/** Links/BBCode inside these are never counted or changed (e.g. quoting someone else's links). */
 	const PROTECTED_RE = '~\[(quote|code|php|nobbc|html)(?=[\s=\]])[^\]]*\](?:(?!\[\1[\s=\]]).)*?\[/\1\]~is';
 
@@ -34,73 +33,15 @@ class TrustLevels
 
 	const IMG_RE = '~\[img(?:[\s=][^\]]*)?\](.*?)\[/img\]~is';
 
-	protected static $levels = null;
-	protected static $own = null;
 	protected static $sending = false;
-	protected static $page_levels = array();
+
+	/** Links and images in the message being posted. */
+	protected static $posted = null;
+
 
 	/* ------------------------------------------------------------------
 	 * Levels
 	 * ---------------------------------------------------------------- */
-
-	public static function levels()
-	{
-		global $modSettings;
-
-		if (self::$levels !== null)
-			return self::$levels;
-
-		$levels = !empty($modSettings['tl_levels']) ? json_decode($modSettings['tl_levels'], true) : null;
-		if (!is_array($levels) || count($levels) < 2)
-			$levels = self::defaultLevels();
-
-		return self::$levels = array_values(array_map(array(__CLASS__, 'normaliseLevel'), array_slice($levels, 0, self::MAX_LEVELS)));
-	}
-
-	public static function resetCache()
-	{
-		self::$levels = null;
-		self::$own = null;
-	}
-
-	public static function top()
-	{
-		return count(self::levels()) - 1;
-	}
-
-	protected static function limitValue($value)
-	{
-		return $value === '' || $value === null ? -1 : max(-1, (int) $value);
-	}
-
-	public static function normaliseLevel($l)
-	{
-		$l = is_array($l) ? $l : array();
-		$req = isset($l['req']) && is_array($l['req']) ? $l['req'] : array();
-		$lim = isset($l['limits']) && is_array($l['limits']) ? $l['limits'] : array();
-
-		$out = array(
-			'name' => isset($l['name']) && trim((string) $l['name']) !== '' ? mb_substr(trim((string) $l['name']), 0, 40) : 'Level',
-			'description' => isset($l['description']) ? mb_substr((string) $l['description'], 0, 255) : '',
-			'color' => isset($l['color']) && preg_match('~^#[0-9a-f]{6}$~i', $l['color']) ? strtolower($l['color']) : '#7a7a7a',
-			'group' => isset($l['group']) ? max(0, (int) $l['group']) : 0,
-			'manual' => !empty($l['manual']),
-			'req' => array(),
-			'limits' => array(),
-			'pm_subject' => isset($l['pm_subject']) ? mb_substr((string) $l['pm_subject'], 0, 100) : '',
-			'pm_body' => isset($l['pm_body']) ? mb_substr((string) $l['pm_body'], 0, 5000) : '',
-		);
-
-		foreach (self::$req_keys as $key)
-			$out['req'][$key] = isset($req[$key]) ? max(0, (int) $req[$key]) : 0;
-		$out['req']['max_warning'] = isset($req['max_warning']) && $req['max_warning'] !== '' ? max(-1, min(100, (int) $req['max_warning'])) : -1;
-
-		foreach (self::$limit_keys as $key)
-			$out['limits'][$key] = self::limitValue(isset($lim[$key]) ? $lim[$key] : -1);
-		$out['limits']['sig_links'] = !empty($lim['sig_links']);
-
-		return $out;
-	}
 
 	/**
 	 * Sensible defaults, similar to Discourse's levels.
@@ -146,11 +87,13 @@ class TrustLevels
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * Everything is read from data SMF already keeps.
+	 * Members' details from SMF's own tables. The last four (see $count_keys) each
+	 * need a query of their own, so recalc() only asks for them when they matter.
 	 *
+	 * @param array|null $keys Which of $count_keys to include, or null for all of them
 	 * @return array id_member => stats
 	 */
-	public static function stats(array $ids)
+	public static function stats(array $ids, $keys = null)
 	{
 		global $smcFunc;
 
@@ -161,9 +104,11 @@ class TrustLevels
 
 		$now = time();
 		$request = $smcFunc['db_query']('', '
-			SELECT id_member, real_name, date_registered, posts, total_time_logged_in, warning, id_group, additional_groups
-			FROM {db_prefix}members
-			WHERE id_member IN ({array_int:ids})',
+			SELECT mem.id_member, mem.real_name, mem.date_registered, mem.posts, mem.total_time_logged_in, mem.warning,
+				mem.id_group, mem.additional_groups, tm.level, tm.locked, tm.held_warning
+			FROM {db_prefix}members AS mem
+				LEFT JOIN {db_prefix}trust_members AS tm ON (tm.id_member = mem.id_member)
+			WHERE mem.id_member IN ({array_int:ids})',
 			array('ids' => $ids)
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
@@ -179,26 +124,40 @@ class TrustLevels
 				'posts' => (int) $row['posts'],
 				'online' => (int) floor((int) $row['total_time_logged_in'] / 60),
 				'warning' => (int) $row['warning'],
-				'topics' => 0,
-				'likes' => 0,
-				'read' => 0,
-				'last_warning' => 0,
 				'groups' => array_values(array_unique($groups)),
+				'stored' => $row['level'] === null ? null : array('level' => (int) $row['level'], 'locked' => !empty($row['locked']), 'held_warning' => (int) $row['held_warning']),
 			);
 		}
 		$smcFunc['db_free_result']($request);
 
-		$ids = array_keys($out);
-		if (empty($ids))
-			return $out;
+		foreach ($keys === null ? self::$count_keys : $keys as $key)
+			self::addCount($out, $key, array_keys($out));
 
-		$counts = array(
+		return $out;
+	}
+
+	/**
+	 * Look up one of the $count_keys for some members.
+	 */
+	protected static function addCount(array &$stats, $key, array $ids)
+	{
+		global $smcFunc;
+
+		if (empty($ids))
+			return;
+
+		$sql = array(
 			'topics' => '
 				SELECT id_member_started AS id, COUNT(*) AS n
 				FROM {db_prefix}topics
 				WHERE id_member_started IN ({array_int:ids})
 					AND approved = {int:yes}
 				GROUP BY id_member_started',
+			'read' => '
+				SELECT id_member AS id, COUNT(*) AS n
+				FROM {db_prefix}log_topics
+				WHERE id_member IN ({array_int:ids})
+				GROUP BY id_member',
 			'likes' => '
 				SELECT m.id_member AS id, COUNT(*) AS n
 				FROM {db_prefix}user_likes AS ul
@@ -207,11 +166,6 @@ class TrustLevels
 					AND m.id_member IN ({array_int:ids})
 					AND ul.id_member != m.id_member
 				GROUP BY m.id_member',
-			'read' => '
-				SELECT id_member AS id, COUNT(*) AS n
-				FROM {db_prefix}log_topics
-				WHERE id_member IN ({array_int:ids})
-				GROUP BY id_member',
 			// When the warning level last went up (for the probation period).
 			'last_warning' => '
 				SELECT id_recipient AS id, MAX(log_time) AS n
@@ -222,16 +176,13 @@ class TrustLevels
 				GROUP BY id_recipient',
 		);
 
-		foreach ($counts as $key => $sql)
-		{
-			$request = $smcFunc['db_query']('', $sql, array('ids' => $ids, 'yes' => 1, 'msg' => 'msg', 'warning' => 'warning', 'zero' => 0));
-			while ($row = $smcFunc['db_fetch_assoc']($request))
-				if (isset($out[(int) $row['id']]))
-					$out[(int) $row['id']][$key] = (int) $row['n'];
-			$smcFunc['db_free_result']($request);
-		}
+		foreach ($ids as $id)
+			$stats[$id][$key] = 0;
 
-		return $out;
+		$request = $smcFunc['db_query']('', $sql[$key], array('ids' => $ids, 'yes' => 1, 'msg' => 'msg', 'warning' => 'warning', 'zero' => 0));
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$stats[(int) $row['id']][$key] = (int) $row['n'];
+		$smcFunc['db_free_result']($request);
 	}
 
 	/* ------------------------------------------------------------------
@@ -254,13 +205,27 @@ class TrustLevels
 		return (bool) array_intersect(array_map('intval', $groups), self::exemptGroups());
 	}
 
-	public static function meets(array $req, array $s)
+	/**
+	 * Does a member meet these requirements?
+	 *
+	 * What's already known is checked first, because one miss settles it. If it comes
+	 * down to something that hasn't been looked up, $need says what.
+	 */
+	public static function meets(array $req, array $s, &$need = null)
 	{
+		$unknown = null;
 		foreach (self::$req_keys as $key)
-			if ((int) $s[$key] < (int) $req[$key])
+		{
+			if ((int) $req[$key] <= 0)
+				continue;
+			if (!isset($s[$key]))
+				$unknown = $unknown === null || array_search($key, self::$count_keys, true) < array_search($unknown, self::$count_keys, true) ? $key : $unknown;
+			elseif ((int) $s[$key] < (int) $req[$key])
 				return false;
+		}
 
-		return true;
+		$need = $unknown;
+		return $unknown === null;
 	}
 
 	/**
@@ -275,16 +240,30 @@ class TrustLevels
 	 *
 	 * @param array $s Stats from stats()
 	 * @param int|null $stored Current stored level, or null if none
+	 * @param string|null $need Set to one of $count_keys if the answer depends on it and
+	 *   $s doesn't have it. The level returned means nothing until it's been added.
 	 */
-	public static function compute(array $s, $stored = null)
+	public static function compute(array $s, $stored = null, &$need = null)
 	{
-		$level = self::computeRaw($s, $stored);
+		$level = self::computeRaw($s, $stored, $need);
 
 		// Probation: no automatic promotion for a while after a warning.
-		if ($stored !== null && $level > (int) $stored && !self::isExempt($s['groups']) && self::probationUntil($s) > 0)
-			return (int) $stored;
+		if ($need === null && $stored !== null && $level > (int) $stored && self::probationDays() > 0 && !self::isExempt($s['groups']))
+		{
+			if (!isset($s['last_warning']))
+				$need = 'last_warning';
+			elseif (self::probationUntil($s) > 0)
+				return (int) $stored;
+		}
 
 		return $level;
+	}
+
+	protected static function probationDays()
+	{
+		global $modSettings;
+
+		return isset($modSettings['tl_probation_days']) ? (int) $modSettings['tl_probation_days'] : 0;
 	}
 
 	/**
@@ -292,9 +271,7 @@ class TrustLevels
 	 */
 	public static function probationUntil(array $s)
 	{
-		global $modSettings;
-
-		$days = isset($modSettings['tl_probation_days']) ? (int) $modSettings['tl_probation_days'] : 0;
+		$days = self::probationDays();
 		if ($days <= 0 || empty($s['last_warning']))
 			return 0;
 
@@ -306,10 +283,11 @@ class TrustLevels
 	/**
 	 * The level ignoring probation.
 	 */
-	public static function computeRaw(array $s, $stored = null)
+	public static function computeRaw(array $s, $stored = null, &$need = null)
 	{
 		global $modSettings;
 
+		$need = null;
 		$levels = self::levels();
 		$top = count($levels) - 1;
 
@@ -325,39 +303,45 @@ class TrustLevels
 				break;
 			}
 
-		// The highest automatic level reached, ignoring warnings.
-		$earned = 0;
-		for ($i = 1; $i <= $top; $i++)
+		$level = 0;
+		if ($stored !== null)
 		{
-			if ($levels[$i]['manual'] || !self::meets($levels[$i]['req'], $s))
-				break;
-			$earned = $i;
+			$stored = max(0, min((int) $stored, $top));
+			$mode = isset($modSettings['tl_demote']) && in_array($modSettings['tl_demote'], array('never', 'warnings', 'always'), true) ? $modSettings['tl_demote'] : 'warnings';
+
+			// A level at or above a manual level was given by staff, so keep it.
+			for ($i = 1; $i <= $stored; $i++)
+				if ($levels[$i]['manual'])
+					return $mode === 'never' ? $stored : min($stored, $warn_cap);
+
+			if ($mode !== 'always')
+			{
+				// Warnings leave no room to go up, so nothing else matters.
+				if ($warn_cap <= $stored)
+					return $mode === 'never' ? $stored : $warn_cap;
+
+				// The only question is whether they can go up. That means meeting the next level
+				// and every one below it, so check the most any of them asks for, all at once.
+				if ($stored < $top)
+				{
+					$next = $levels[$stored + 1]['req'];
+					for ($i = 1; $i <= $stored; $i++)
+						foreach (self::$req_keys as $key)
+							$next[$key] = max($next[$key], $levels[$i]['req'][$key]);
+
+					if ($levels[$stored + 1]['manual'] || !self::meets($next, $s, $need))
+						return $stored;
+
+					$level = $stored + 1;
+				}
+			}
 		}
 
-		$computed = min($earned, $warn_cap);
+		// The highest automatic level reached.
+		while ($level < $warn_cap && !$levels[$level + 1]['manual'] && self::meets($levels[$level + 1]['req'], $s, $need))
+			$level++;
 
-		if ($stored === null)
-			return $computed;
-
-		$stored = max(0, min((int) $stored, $top));
-		$mode = isset($modSettings['tl_demote']) && in_array($modSettings['tl_demote'], array('never', 'warnings', 'always'), true) ? $modSettings['tl_demote'] : 'warnings';
-
-		// A level at or above a manual level was given by staff, so keep it.
-		$manual = false;
-		for ($i = 1; $i <= $stored; $i++)
-			if ($levels[$i]['manual'])
-				$manual = true;
-
-		if ($manual)
-			return $mode === 'never' ? $stored : min($stored, max($warn_cap, $computed));
-
-		if ($mode === 'always')
-			return $computed;
-
-		if ($mode === 'warnings')
-			return min(max($stored, $earned), $warn_cap);
-
-		return max($stored, $computed);
+		return $level;
 	}
 
 	/**
@@ -369,43 +353,61 @@ class TrustLevels
 	 */
 	public static function recalc(array $ids, $force_sync = false)
 	{
-		global $smcFunc;
+		global $smcFunc, $user_info;
 
-		$stats = self::stats($ids);
-		if (empty($stats))
-			return 0;
+		$stats = self::stats($ids, array());
+		$result = array();
 
-		$stored = array();
-		$request = $smcFunc['db_query']('', '
-			SELECT id_member, level, locked, held_warning
-			FROM {db_prefix}trust_members
-			WHERE id_member IN ({array_int:ids})',
-			array('ids' => array_keys($stats))
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			$stored[(int) $row['id_member']] = array('level' => (int) $row['level'], 'locked' => !empty($row['locked']), 'held_warning' => (int) $row['held_warning']);
-		$smcFunc['db_free_result']($request);
+		// Work out everyone's level from what's in the members table. Where that isn't enough,
+		// look up what's missing for all of those members together and try them again.
+		$todo = array();
+		foreach ($stats as $id => $s)
+			if (empty($s['stored']['locked']))
+				$todo[] = $id;
+
+		while (!empty($todo))
+		{
+			$missing = array();
+			foreach ($todo as $id)
+			{
+				$need = null;
+				$result[$id] = self::compute($stats[$id], $stats[$id]['stored'] === null ? null : $stats[$id]['stored']['level'], $need);
+				if ($need !== null)
+					$missing[$need][] = $id;
+			}
+
+			$todo = array();
+			foreach ($missing as $key => $members)
+			{
+				self::addCount($stats, $key, $members);
+				$todo = array_merge($todo, $members);
+			}
+		}
 
 		$changed = 0;
-		$touch = array();
+		$initial = array();
 
 		foreach ($stats as $id => $s)
 		{
-			$row = isset($stored[$id]) ? $stored[$id] : null;
+			$row = $s['stored'];
 
 			if ($row !== null && $row['locked'])
 			{
 				if ($force_sync)
 					self::syncGroups($id, min($row['level'], self::top()), $s['groups']);
-				$touch[] = $id;
 				continue;
 			}
 
-			$old = $row !== null ? $row['level'] : null;
-			$new = self::compute($s, $old);
+			$new = $result[$id];
+			if ($row === null)
+			{
+				$initial[$id] = $new;
+				continue;
+			}
+			$old = $row['level'];
 
 			// A promotion held back by probation: note it in the history once per warning.
-			if ($old !== null && $new === $old && $row['held_warning'] !== (int) $s['last_warning'] && ($until = self::probationUntil($s)) > 0)
+			if ($new === $old && !empty($s['last_warning']) && $row['held_warning'] !== $s['last_warning'] && ($until = self::probationUntil($s)) > 0)
 			{
 				$would = self::computeRaw($s, $old);
 				if ($would > $old)
@@ -415,33 +417,70 @@ class TrustLevels
 						UPDATE {db_prefix}trust_members
 						SET held_warning = {int:w}
 						WHERE id_member = {int:id}',
-						array('w' => (int) $s['last_warning'], 'id' => $id)
+						array('w' => $s['last_warning'], 'id' => $id)
 					);
 				}
 			}
 
-			if ($old === null || $new !== $old)
+			if ($new !== $old)
 			{
-				self::setLevel($id, $new, $old, 0, $old === null ? 'initial' : 'auto', false, $s);
-				$changed += $old === null ? 0 : 1;
+				self::setLevel($id, $new, $old, 0, 'auto', false, $s);
+				$changed++;
 			}
-			else
+			elseif ($force_sync)
+				self::syncGroups($id, $new, $s['groups']);
+		}
+
+		// Members checked for the first time are saved together.
+		if (!empty($initial))
+		{
+			$now = time();
+			$rows = $log = array();
+			foreach ($initial as $id => $level)
 			{
-				if ($force_sync)
-					self::syncGroups($id, $new, $s['groups']);
-				$touch[] = $id;
+				$rows[] = array($id, $level, 0, $now, $now, 0);
+				if ($level > 0)
+					$log[] = array($id, 'level', -1, $level, $now, 0, 'initial');
+			}
+
+			$smcFunc['db_insert']('replace',
+				'{db_prefix}trust_members',
+				array('id_member' => 'int', 'level' => 'int', 'locked' => 'int', 'updated' => 'int', 'last_calc' => 'int', 'held_warning' => 'int'),
+				$rows,
+				array('id_member')
+			);
+			if (!empty($log))
+				$smcFunc['db_insert']('insert',
+					'{db_prefix}trust_log',
+					array('id_member' => 'int', 'action' => 'string-12', 'old_level' => 'int', 'new_level' => 'int', 'logged' => 'int', 'id_changer' => 'int', 'reason' => 'string-255'),
+					$log,
+					array('id_log')
+				);
+
+			foreach ($initial as $id => $level)
+			{
+				self::forget($id);
+				if (!self::isExempt($stats[$id]['groups']))
+					self::syncGroups($id, $level, $stats[$id]['groups']);
 			}
 		}
 
-		if (!empty($touch))
-			$smcFunc['db_query']('', '
-				UPDATE {db_prefix}trust_members
-				SET last_calc = {int:now}
-				WHERE id_member IN ({array_int:ids})',
-				array('now' => time(), 'ids' => $touch)
-			);
-
 		return $changed;
+	}
+
+	/**
+	 * A member's level changed, so drop any copies of the old one.
+	 */
+	protected static function forget($id)
+	{
+		global $user_info, $cache_enable;
+
+		if (!empty($user_info['id']) && (int) $user_info['id'] === (int) $id)
+			self::$own = null;
+
+		// At its higher levels SMF caches posters' details, which include the level.
+		if (!empty($cache_enable) && $cache_enable >= 3)
+			cache_put_data('member_data-normal-' . (int) $id, null, 240);
 	}
 
 	/**
@@ -449,14 +488,14 @@ class TrustLevels
 	 */
 	public static function setLevel($id, $new, $old, $changer = 0, $reason = 'auto', $locked = false, $stats = null)
 	{
-		global $smcFunc, $user_info;
+		global $smcFunc;
 
 		$id = (int) $id;
 		$new = max(0, min((int) $new, self::top()));
 
 		if ($stats === null)
 		{
-			$all = self::stats(array($id));
+			$all = self::stats(array($id), array());
 			$stats = isset($all[$id]) ? $all[$id] : null;
 			if ($stats === null)
 				return;
@@ -494,11 +533,7 @@ class TrustLevels
 		if ($old !== null && $new > $old && $reason !== 'initial')
 			self::sendPromotion($id, $stats['name'], $new);
 
-		if (!empty($user_info['id']) && (int) $user_info['id'] === $id)
-		{
-			self::$own = null;
-			unset($_SESSION['tl_level']);
-		}
+		self::forget($id);
 	}
 
 	/**
@@ -1016,7 +1051,15 @@ class TrustLevels
 	 */
 	public static function post2Pre(&$post_errors)
 	{
-		global $modSettings, $topic, $smcFunc, $user_info, $txt;
+		$before = count($post_errors);
+		self::checkPost($post_errors);
+		if (count($post_errors) > $before)
+			loadLanguage('TrustLevels');
+	}
+
+	protected static function checkPost(&$post_errors)
+	{
+		global $modSettings, $topic, $smcFunc, $user_info;
 
 		if (empty($modSettings['tl_enabled']) || self::isExemptUser())
 			return;
@@ -1025,14 +1068,17 @@ class TrustLevels
 		if ($level === null)
 			return;
 
-		loadLanguage('TrustLevels');
-
 		$levels = self::levels();
 		$limits = $levels[$level]['limits'];
 		$name = $smcFunc['htmlspecialchars']($levels[$level]['name'], ENT_QUOTES);
 
-		$counts = array();
-		self::process(isset($_POST['message']) ? (string) $_POST['message'] : '', -1, -1, $counts);
+		// preparse() has already seen the message, and turned anything over the limits into
+		// plain text, so go by what it counted.
+		$counts = array('links' => 0, 'images' => 0);
+		if (self::$posted !== null)
+			$counts = self::$posted;
+		elseif ($limits['links'] >= 0 || $limits['images'] >= 0)
+			self::process(isset($_POST['message']) ? (string) $_POST['message'] : '', -1, -1, $counts);
 
 		if ($limits['links'] >= 0 && $counts['links'] > $limits['links'])
 			$post_errors[] = $limits['links'] === 0 ? array('tl_no_links', array($name)) : array('tl_too_many_links', array($limits['links'], $name));
@@ -1102,6 +1148,10 @@ class TrustLevels
 		if ($action === 'pm' && empty($modSettings['tl_apply_pm']))
 			return;
 
+		// Going back to the post form: show what they typed.
+		if ($action === 'post2' && $previewing)
+			return;
+
 		$limits = self::limitsFor($level);
 		$max_links = $action === 'profile' ? ($limits['sig_links'] ? -1 : 0) : $limits['links'];
 		$max_images = $limits['images'];
@@ -1109,35 +1159,18 @@ class TrustLevels
 		if ($max_links < 0 && $max_images < 0)
 			return;
 
-		$message = self::process($message, $max_links, $max_images);
+		$counts = array();
+		$message = self::process($message, $max_links, $max_images, $counts);
+
+		// On the post form, SMF does this before post2Pre() can check the message. The first
+		// time is the message itself, and any others are poll options.
+		if ($action === 'post2' && self::$posted === null)
+			self::$posted = $counts;
 	}
 
 	/* ------------------------------------------------------------------
 	 * Recalculation triggers
 	 * ---------------------------------------------------------------- */
-
-	/**
-	 * integrate_load_theme: styles, plus an hourly check of the current
-	 * member's level (so promotions happen while they browse).
-	 */
-	public static function loadTheme()
-	{
-		global $modSettings, $user_info;
-
-		if (empty($modSettings['tl_enabled']))
-			return;
-
-		loadCSSFile('trustlevels.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_trustlevels');
-
-		if (!empty($user_info['is_guest']) || empty($user_info['id']) || (isset($_REQUEST['action']) && in_array($_REQUEST['action'], array('logout', 'keepalive', 'dlattach', '.xml', 'xmlhttp'), true)))
-			return;
-
-		if (empty($_SESSION['tl_checked']) || $_SESSION['tl_checked'] < time() - 3600)
-		{
-			$_SESSION['tl_checked'] = time();
-			self::recalc(array($user_info['id']));
-		}
-	}
 
 	/**
 	 * integrate_after_create_post
@@ -1200,79 +1233,6 @@ class TrustLevels
 	}
 
 	/* ------------------------------------------------------------------
-	 * Display
-	 * ---------------------------------------------------------------- */
-
-	public static function badge($level, $small = false)
-	{
-		$levels = self::levels();
-		if (!isset($levels[$level]))
-			return '';
-
-		$l = $levels[$level];
-
-		return '<span class="tl-badge tl-level-' . (int) $level . ($small ? ' tl-badge-small' : '') . '" style="--tl-color:' . $l['color'] . '" title="' . htmlspecialchars($l['description'] !== '' ? $l['description'] : $l['name'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($l['name'], ENT_QUOTES, 'UTF-8') . '</span>';
-	}
-
-	/**
-	 * integrate_display_message_list: load the posters' levels in one query.
-	 */
-	public static function displayMessageList(&$messages, &$posters)
-	{
-		global $modSettings, $smcFunc;
-
-		if (empty($modSettings['tl_enabled']) || empty($modSettings['tl_badge']) || $modSettings['tl_badge'] === 'off' || empty($posters))
-			return;
-
-		$ids = array_values(array_filter(array_map('intval', (array) $posters)));
-		if (empty($ids))
-			return;
-
-		$request = $smcFunc['db_query']('', '
-			SELECT id_member, level
-			FROM {db_prefix}trust_members
-			WHERE id_member IN ({array_int:ids})',
-			array('ids' => $ids)
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			self::$page_levels[(int) $row['id_member']] = (int) $row['level'];
-		$smcFunc['db_free_result']($request);
-	}
-
-	/**
-	 * integrate_prepare_display_context: add the badge to the poster info.
-	 */
-	public static function prepareDisplay(&$output, &$message, $counter = 0)
-	{
-		global $modSettings, $txt;
-
-		if (empty($modSettings['tl_enabled']) || empty($modSettings['tl_badge']) || $modSettings['tl_badge'] === 'off')
-			return;
-
-		$id = isset($output['member']['id']) ? (int) $output['member']['id'] : 0;
-		if ($id <= 0)
-			return;
-
-		$level = isset(self::$page_levels[$id]) ? self::$page_levels[$id] : 0;
-		$min = isset($modSettings['tl_badge_min']) ? (int) $modSettings['tl_badge_min'] : 1;
-		if ($level < $min || $level > self::top())
-			return;
-
-		$placement = in_array($modSettings['tl_badge'], array('below_avatar', 'icons', 'standard', 'above_member', 'after_member'), true) ? $modSettings['tl_badge'] : 'below_avatar';
-
-		if (!isset($output['custom_fields']) || !is_array($output['custom_fields']))
-			$output['custom_fields'] = array();
-
-		$output['custom_fields'][$placement][] = array(
-			'title' => isset($txt['tl_level']) ? $txt['tl_level'] : 'Trust level',
-			'col_name' => 'trust_level',
-			'value' => self::badge($level, true),
-			'raw' => $level,
-			'placement' => $placement,
-		);
-	}
-
-	/* ------------------------------------------------------------------
 	 * Profile
 	 * ---------------------------------------------------------------- */
 
@@ -1287,6 +1247,7 @@ class TrustLevels
 
 		$profile_areas['info']['areas']['trustlevel'] = array(
 			'label' => $txt['tl_profile_label'],
+			'file' => 'TrustLevels.php',
 			'function' => 'TrustLevels::profileArea',
 			'icon' => 'members',
 			'permission' => array(
@@ -1306,6 +1267,7 @@ class TrustLevels
 
 		loadLanguage('TrustLevels');
 		loadTemplate('TrustLevels');
+		self::loadStyles(true);
 
 		$own = $memID === (int) $user_info['id'];
 		// Staff can't change their own level (and so their own level groups),
@@ -1335,7 +1297,8 @@ class TrustLevels
 			redirectexit('action=profile;area=trustlevel;u=' . $memID);
 		}
 
-		if (self::storedLevel($memID) === null)
+		$stats = self::stats(array($memID), array());
+		if (isset($stats[$memID]) && $stats[$memID]['stored'] === null)
 			self::recalc(array($memID));
 
 		$request = $smcFunc['db_query']('', '
@@ -1347,10 +1310,20 @@ class TrustLevels
 		$row = $smcFunc['db_fetch_assoc']($request);
 		$smcFunc['db_free_result']($request);
 
-		$stats = self::stats(array($memID));
-		$stats = isset($stats[$memID]) ? $stats[$memID] : array_fill_keys(array_merge(self::$req_keys, array('warning', 'last_warning')), 0) + array('groups' => array(), 'name' => '');
-
 		$level = empty($row) ? 0 : max(0, min((int) $row['level'], $top));
+
+		if (isset($stats[$memID]))
+		{
+			// Only count what's going to be shown.
+			$exempt = self::isExempt($stats[$memID]['groups']);
+			if (!$exempt && ($own || $can_manage || !empty($modSettings['tl_profile_public'])) && $level < $top && !$levels[$level + 1]['manual'])
+				foreach (array('topics', 'read', 'likes') as $key)
+					if ($levels[$level + 1]['req'][$key] > 0)
+						self::addCount($stats, $key, array($memID));
+			if (!$exempt && self::probationDays() > 0)
+				self::addCount($stats, 'last_warning', array($memID));
+		}
+		$stats = (isset($stats[$memID]) ? $stats[$memID] : array()) + array_fill_keys(array_merge(self::$req_keys, array('warning', 'last_warning')), 0) + array('groups' => array(), 'name' => '');
 
 		$next = null;
 		for ($i = $level + 1; $i <= $top; $i++)

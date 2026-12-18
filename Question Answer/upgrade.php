@@ -1,6 +1,6 @@
 <?php
 /**
- * Questions & Answers upgrade (1.0.0 - 1.2.0 to 1.2.1): create the adjustment ledger
+ * Questions & Answers upgrade (1.0.0 to 1.2.1): create the adjustment ledger
  * and add any column an older install is missing.
  * Does not overwrite existing members, points, questions or settings.
  * @package QuestionsAnswers

@@ -1,41 +1,10 @@
 /**
- * Trust Levels
+ * Trust Levels: profile and admin panel
  * BoredSkull https://boredskull.net (c) 2026, ISC licence
  *
  * Text uses the theme's colour and backgrounds are translucent, so this
  * suits light and dark themes. Each level's colour comes from --tl-color.
  */
-
-/* ===== Badge ===== */
-.tl-badge {
-	--tl-color: #7a7a7a;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35em;
-	padding: 0.2em 0.75em 0.2em 0.6em;
-	border-radius: 1em;
-	border: 1px solid var(--tl-color);
-	background: color-mix(in srgb, var(--tl-color) 14%, transparent);
-	color: inherit;
-	font-weight: bold;
-	font-size: 0.95em;
-	line-height: 1.3;
-	white-space: nowrap;
-	vertical-align: middle;
-}
-@supports not (background: color-mix(in srgb, red 10%, transparent)) {
-	.tl-badge { background: rgba(127, 127, 127, 0.1); }
-}
-.tl-badge::before {
-	content: "";
-	width: 0.55em;
-	height: 0.55em;
-	border-radius: 50%;
-	background: var(--tl-color);
-	flex: 0 0 auto;
-}
-.tl-badge-small { font-size: 0.78em; padding: 0.1em 0.6em 0.1em 0.5em; }
-.poster li.custom.trust_level { margin: 0.25em 0; list-style: none; }
 
 /* ===== Profile ===== */
 .tl_current { display: flex; gap: 1.2em; align-items: center; flex-wrap: wrap; }

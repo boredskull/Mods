@@ -1,6 +1,6 @@
 <?php
 /**
- * Enhanced Reactions 1.1.0 installer and non-destructive upgrader. ISC.
+ * Enhanced Reactions 1.1.1 installer and non-destructive upgrader. ISC.
  * Uses SMF's database API, so it works on MySQL/MariaDB and PostgreSQL.
  */
 if (!defined('SMF')) die('No direct access');

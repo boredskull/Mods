@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:EventManager</id>
 	<name>Event Manager</name>
-	<version>1.2.1</version>
+	<version>1.3.0</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -12,39 +12,44 @@
 
 		<require-file name="Sources/EventManager.php" destination="$sourcedir" />
 		<require-file name="Sources/EventManager-Pages.php" destination="$sourcedir" />
+		<require-file name="Sources/EventManager-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/EventManager-Admin.php" destination="$sourcedir" />
 		<require-file name="Themes/default/EventManager.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/eventmanager.css" destination="$themedir/css" />
 		<require-file name="Themes/default/scripts/eventmanager.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/EventManager.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/EventManagerMenu.english.php" destination="$languagedir" />
 
 		<database>install.php</database>
 
-		<hook hook="integrate_pre_include" function="$sourcedir/EventManager.php" />
-		<hook hook="integrate_actions" function="EM::actions" />
-		<hook hook="integrate_menu_buttons" function="EM::menuButtons" />
-		<hook hook="integrate_load_theme" function="EM::loadTheme" />
-		<hook hook="integrate_delete_members" function="EM::deleteMembers" />
-		<hook hook="integrate_fetch_alerts" function="EM::fetchAlerts" />
-		<hook hook="integrate_load_permissions" function="EM::loadPermissions" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="EM::illegalGuestPermissions" />
-		<hook hook="integrate_admin_areas" function="EM::adminAreas" />
-		<hook hook="integrate_credits" function="EM::credits" />
+		<hook hook="integrate_actions" function="EM_Hooks::actions" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="EM_Hooks::menuButtons" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_display_message_list" function="EM_Hooks::displayMessageList" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_remove_event" function="EM_Hooks::removeEvent" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_delete_members" function="EM::deleteMembers" file="$sourcedir/EventManager.php" />
+		<hook hook="integrate_fetch_alerts" function="EM_Hooks::fetchAlerts" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="EM_Admin::loadPermissions" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="EM_Admin::illegalGuestPermissions" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_admin_areas" function="EM_Admin::adminAreas" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_credits" function="EM_Admin::credits" file="$sourcedir/EventManager-Admin.php" />
 
 		<redirect url="?action=admin;area=eventmanager" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.2.0" for="2.1.*">
+	<upgrade from="1.0.0-1.2.1" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/EventManager.php" destination="$sourcedir" />
 		<require-file name="Sources/EventManager-Pages.php" destination="$sourcedir" />
+		<require-file name="Sources/EventManager-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/EventManager-Admin.php" destination="$sourcedir" />
 		<require-file name="Themes/default/EventManager.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/eventmanager.css" destination="$themedir/css" />
 		<require-file name="Themes/default/scripts/eventmanager.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/EventManager.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/EventManagerMenu.english.php" destination="$languagedir" />
 		<database>upgrade.php</database>
-	</upgrade>
 
-	<uninstall for="2.1.*">
+		<!-- Hooks now load the file they need, instead of the mod being loaded on every page. -->
 		<hook hook="integrate_pre_include" function="$sourcedir/EventManager.php" reverse="true" />
 		<hook hook="integrate_actions" function="EM::actions" reverse="true" />
 		<hook hook="integrate_menu_buttons" function="EM::menuButtons" reverse="true" />
@@ -55,6 +60,29 @@
 		<hook hook="integrate_load_illegal_guest_permissions" function="EM::illegalGuestPermissions" reverse="true" />
 		<hook hook="integrate_admin_areas" function="EM::adminAreas" reverse="true" />
 		<hook hook="integrate_credits" function="EM::credits" reverse="true" />
+		<hook hook="integrate_actions" function="EM_Hooks::actions" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="EM_Hooks::menuButtons" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_display_message_list" function="EM_Hooks::displayMessageList" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_remove_event" function="EM_Hooks::removeEvent" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_delete_members" function="EM::deleteMembers" file="$sourcedir/EventManager.php" />
+		<hook hook="integrate_fetch_alerts" function="EM_Hooks::fetchAlerts" file="$sourcedir/EventManager-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="EM_Admin::loadPermissions" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="EM_Admin::illegalGuestPermissions" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_admin_areas" function="EM_Admin::adminAreas" file="$sourcedir/EventManager-Admin.php" />
+		<hook hook="integrate_credits" function="EM_Admin::credits" file="$sourcedir/EventManager-Admin.php" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_actions" function="EM_Hooks::actions" file="$sourcedir/EventManager-Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="EM_Hooks::menuButtons" file="$sourcedir/EventManager-Hooks.php" reverse="true" />
+		<hook hook="integrate_display_message_list" function="EM_Hooks::displayMessageList" file="$sourcedir/EventManager-Hooks.php" reverse="true" />
+		<hook hook="integrate_remove_event" function="EM_Hooks::removeEvent" file="$sourcedir/EventManager-Hooks.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="EM::deleteMembers" file="$sourcedir/EventManager.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="EM_Hooks::fetchAlerts" file="$sourcedir/EventManager-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="EM_Admin::loadPermissions" file="$sourcedir/EventManager-Admin.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="EM_Admin::illegalGuestPermissions" file="$sourcedir/EventManager-Admin.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="EM_Admin::adminAreas" file="$sourcedir/EventManager-Admin.php" reverse="true" />
+		<hook hook="integrate_credits" function="EM_Admin::credits" file="$sourcedir/EventManager-Admin.php" reverse="true" />
 
 		<!-- Always runs: removes the scheduled task so it can't call missing code -->
 		<code type="file">uninstall-task.php</code>
@@ -65,9 +93,12 @@
 
 		<remove-file name="$sourcedir/EventManager.php" />
 		<remove-file name="$sourcedir/EventManager-Pages.php" />
+		<remove-file name="$sourcedir/EventManager-Hooks.php" />
+		<remove-file name="$sourcedir/EventManager-Admin.php" />
 		<remove-file name="$themedir/EventManager.template.php" />
 		<remove-file name="$themedir/css/eventmanager.css" />
 		<remove-file name="$themedir/scripts/eventmanager.js" />
 		<remove-file name="$languagedir/EventManager.english.php" />
+		<remove-file name="$languagedir/EventManagerMenu.english.php" />
 	</uninstall>
 </package-info>

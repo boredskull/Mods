@@ -7,11 +7,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
+
+require_once(__DIR__ . '/TrustLevels.php');
 
 class TrustLevels_Admin
 {
@@ -23,7 +25,7 @@ class TrustLevels_Admin
 
 		loadLanguage('TrustLevels');
 		loadTemplate('TrustLevels');
-		loadCSSFile('trustlevels.css', array('minimize' => true, 'seed' => TrustLevels::VERSION), 'smf_trustlevels');
+		TrustLevels::loadStyles(true);
 		loadJavaScriptFile('trustlevels-admin.js', array('minimize' => true, 'defer' => true, 'seed' => TrustLevels::VERSION), 'smf_trustlevels_admin');
 
 		$subActions = array(
@@ -264,7 +266,7 @@ class TrustLevels_Admin
 			FROM {db_prefix}trust_members AS tl
 				INNER JOIN {db_prefix}members AS mem ON (mem.id_member = tl.id_member)
 			WHERE ' . $where . '
-			ORDER BY tl.updated DESC
+			ORDER BY tl.updated DESC, tl.id_member DESC
 			LIMIT {int:start}, {int:per_page}',
 			array('level' => (int) $filter, 'yes' => 1, 'start' => $start, 'per_page' => $per_page)
 		);

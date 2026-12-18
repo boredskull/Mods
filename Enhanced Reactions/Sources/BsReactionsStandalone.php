@@ -1,9 +1,12 @@
 <?php
 /**
- * Enhanced Reactions 1.1.0: independent post reactions.
+ * Enhanced Reactions 1.1.1: independent post reactions.
  * Copyright (c) 2026 BoredSkull. ISC licensed.
  */
 if (!defined('SMF')) die('No direct access');
+
+// Other mods' pages can load this file on its own, and it needs the rest of the mod.
+require_once __DIR__ . '/BsReactions.php';
 
 function bsr_v107_permissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups, &$hiddenPermissions, &$relabelPermissions)
 {

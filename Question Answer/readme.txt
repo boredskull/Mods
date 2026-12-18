@@ -1,4 +1,4 @@
-[size=4][b]Questions & Answers[/b][/size] 1.2.1 by [url=https://boredskull.net]BoredSkull[/url]
+[size=4][b]Questions & Answers[/b][/size] 1.3.0 by [url=https://boredskull.net]BoredSkull[/url]
 
 Question topics for SMF 2.1, in the style of XenForo's question threads and Stack Overflow, with a built-in "topic solved" system.
 
@@ -64,3 +64,18 @@ Recounts preserve adjustments (including for members with no votes). The package
 
 [b]v1.2.1 display fix[/b]
 Topic subjects, member names and board names containing characters such as & or quotes showed as "Q&amp;A" on the Questions page, profiles, alerts, the solution box and the admin pages. They now show correctly. The upgrade also adds a database column very old installs may be missing. Upgrades in place from 1.0.0 to 1.2.0.
+
+
+[b]v1.3.0 efficiency release[/b]
+[list]
+[li]Only a small part of the mod loads on each page. The rest loads when it's needed.[/li]
+[li]Viewing a question takes five or six fewer database queries. The question, its solution and posters' reputation are fetched along with what SMF already asks for.[/li]
+[li]Long questions sorted by votes only fetch the page being viewed, instead of every answer.[/li]
+[li]The Questions page is much faster on forums with a lot of questions.[/li]
+[li]Voting no longer goes through everything the author has ever posted to work out their reputation.[/li]
+[li]Deleting ordinary posts and topics no longer recalculates everybody's reputation.[/li]
+[li]Styles and scripts only load on the pages that use them.[/li]
+[li]Fixed: on the error page for a board somebody can't see, the bar above a question still showed whether it was solved and how many answers it had.[/li]
+[li]Fixed: topics split off in question-only boards become questions straight away.[/li]
+[/list]
+Upgrades in place from 1.0.0 to 1.2.1, keeping all questions, votes, reputation and settings.

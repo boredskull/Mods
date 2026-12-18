@@ -1,4 +1,4 @@
-[size=4][b]Trust Levels[/b][/size] 1.1.1
+[size=4][b]Trust Levels[/b][/size] 1.2.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Members earn trust as they take part, and new accounts start with sensible limits. This stops most spam without getting in the way of real members. Hooks only, with no core or theme edits.
@@ -60,4 +60,15 @@ Upgrading from 1.0 keeps all levels and history. Level groups members already ha
 [li][b]Made-up quotes count[/b]: links inside a [nobbc][quote][/nobbc] are only left out when it quotes a real post and the links are in that post. Before, wrapping links in [nobbc][quote][/nobbc] got round the limits.[/li]
 [li]Replies per day no longer counts the first posts of new topics (those count towards topics per day).[/li]
 [li]Staff with "Manage members' trust levels" can no longer change their own level. Administrators still can.[/li]
+[/list]
+
+[b]New in 1.2.0[/b] (efficiency release)
+[list]
+[li]Only a small part of the mod loads on each page. The rest loads when there's something for it to do.[/li]
+[li]Checking a member's level starts with their own details, and only counts topics, topics read and likes when those would make the difference. Most checks don't need them.[/li]
+[li]Badges no longer need a query of their own on each topic.[/li]
+[li]Recalculating a large forum saves members together instead of one at a time.[/li]
+[li]The badge's styles only load in topics, and the rest only on the trust level and admin pages.[/li]
+[li]Fixed: going over the links or images limit on the post form gives the error message it was meant to. Before, the post went through with the extras turned into plain text, without saying so.[/li]
+[li]Fixed: after recalculating, the admin's Members list could show somebody on two pages, or miss them out.[/li]
 [/list]

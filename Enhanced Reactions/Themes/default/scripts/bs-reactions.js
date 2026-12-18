@@ -1,4 +1,4 @@
-/* Enhanced Reactions 1.1.0, BoredSkull. ISC licence.
+/* Enhanced Reactions 1.1.1, BoredSkull. ISC licence.
    One picker, one pop-up and one click listener serve every post, including posts added to the page later. */
 (function () {
   'use strict';

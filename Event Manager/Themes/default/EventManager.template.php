@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 function template_em_notice()
@@ -243,7 +243,7 @@ function template_em_list()
  * Event page
  * -------------------------------------------------------------------- */
 
-function template_em_attendee_list($title, array $list, $show_notes)
+function template_em_attendee_list($title, array $list, $show_notes, $total, $all_url)
 {
 	global $txt;
 
@@ -251,7 +251,7 @@ function template_em_attendee_list($title, array $list, $show_notes)
 		return;
 
 	echo '
-		<h4 class="em_list_title">', $title, ' <span class="em_count">', count($list), '</span></h4>
+		<h4 class="em_list_title">', $title, ' <span class="em_count">', $total, '</span></h4>
 		<ul class="em_people">';
 	foreach ($list as $person)
 	{
@@ -267,6 +267,10 @@ function template_em_attendee_list($title, array $list, $show_notes)
 	}
 	echo '
 		</ul>';
+
+	if ($all_url !== '' && $total > count($list))
+		echo '
+		<p><a href="', $all_url, '" class="button">', sprintf($txt['em_show_all'], $total), '</a></p>';
 }
 
 function template_em_view()
@@ -339,11 +343,11 @@ function template_em_view()
 	{
 		$a = $context['em_attendees'];
 		$notes = $context['em_can_manage'];
-		template_em_attendee_list($txt['em_list_going'], $a['going'], $notes);
-		template_em_attendee_list($txt['em_list_maybe'], $a['maybe'], $notes);
-		template_em_attendee_list($txt['em_list_waitlist'], $a['waitlist'], $notes);
+		template_em_attendee_list($txt['em_list_going'], $a['going'], $notes, $context['em_all_url'] !== '' ? $p['counts']['going'] : count($a['going']), $context['em_all_url']);
+		template_em_attendee_list($txt['em_list_maybe'], $a['maybe'], $notes, $context['em_all_url'] !== '' ? $p['counts']['maybe'] : count($a['maybe']), $context['em_all_url']);
+		template_em_attendee_list($txt['em_list_waitlist'], $a['waitlist'], $notes, $context['em_all_url'] !== '' ? $p['counts']['waitlist'] : count($a['waitlist']), $context['em_all_url']);
 		if ($context['em_can_manage'])
-			template_em_attendee_list($txt['em_list_pending'], $a['pending'], $notes);
+			template_em_attendee_list($txt['em_list_pending'], $a['pending'], $notes, $context['em_all_url'] !== '' ? $p['counts']['pending'] : count($a['pending']), $context['em_all_url']);
 		if (empty($a['going']) && empty($a['maybe']) && empty($a['waitlist']))
 			echo '
 		<p class="em_hidden">', $txt['em_nobody_yet'], '</p>';

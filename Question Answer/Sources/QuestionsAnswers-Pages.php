@@ -7,11 +7,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
+
+require_once(__DIR__ . '/QuestionsAnswers-Manage.php');
 
 class QA_Pages
 {
@@ -19,7 +21,7 @@ class QA_Pages
 	{
 		global $context, $txt, $scripturl;
 
-		if (!QA::enabled())
+		if (!QA_Manage::enabled())
 			redirectexit();
 
 		loadLanguage('QuestionsAnswers');
@@ -78,7 +80,7 @@ class QA_Pages
 		$ok = $smcFunc['db_num_rows']($request) > 0;
 		$smcFunc['db_free_result']($request);
 
-		$row = $ok ? QA::topicRow($id_topic) : null;
+		$row = $ok ? QA_Manage::topicRow($id_topic) : null;
 		if (!$row)
 			fatal_lang_error('qa_error_not_found', false);
 
@@ -88,7 +90,7 @@ class QA_Pages
 	protected static function requireManager(array $topic)
 	{
 		is_not_guest();
-		if (!QA::canManage($topic))
+		if (!QA_Manage::canManage($topic))
 			fatal_lang_error('qa_error_not_allowed', false);
 	}
 
@@ -110,7 +112,7 @@ class QA_Pages
 		$id_msg = isset($_REQUEST['msg']) ? (int) $_REQUEST['msg'] : 0;
 		$dir = isset($_REQUEST['v']) && $_REQUEST['v'] === 'down' ? -1 : 1;
 
-		$result = QA::vote($id_msg, $dir);
+		$result = QA_Manage::vote($id_msg, $dir);
 
 		if (self::wantsJson())
 			self::json($result[0]
@@ -120,13 +122,13 @@ class QA_Pages
 		if (!$result[0])
 			fatal_lang_error($result[1], false);
 
-		$msg = QA::message($id_msg);
+		$msg = QA_Manage::message($id_msg);
 		redirectexit('topic=' . $msg['id_topic'] . '.msg' . $id_msg . '#msg' . $id_msg);
 	}
 
 	protected static function topicFromMsg()
 	{
-		$msg = QA::message(isset($_REQUEST['msg']) ? (int) $_REQUEST['msg'] : 0);
+		$msg = QA_Manage::message(isset($_REQUEST['msg']) ? (int) $_REQUEST['msg'] : 0);
 		if (!$msg)
 			fatal_lang_error('qa_error_not_found', false);
 
@@ -139,7 +141,7 @@ class QA_Pages
 		list ($topic, $msg) = self::topicFromMsg();
 		self::requireManager($topic);
 
-		$result = QA::accept($topic, $msg['id_msg']);
+		$result = QA_Manage::accept($topic, $msg['id_msg']);
 		if ($result !== true)
 			fatal_lang_error($result, false);
 
@@ -154,7 +156,7 @@ class QA_Pages
 
 		// Do not silently redirect if the clicked answer is no longer the
 		// accepted one or if the database update fails.
-		$result = QA::setSolved($topic, false, $msg['id_msg']);
+		$result = QA_Manage::setSolved($topic, false, $msg['id_msg']);
 		if ($result !== true)
 			fatal_lang_error($result, false);
 
@@ -173,7 +175,7 @@ class QA_Pages
 	{
 		checkSession('get');
 		$topic = self::topicFromRequest();
-		$result = QA::setSolved($topic, true);
+		$result = QA_Manage::setSolved($topic, true);
 		if ($result !== true)
 			fatal_lang_error($result, false);
 		self::backToTopic($topic);
@@ -183,7 +185,7 @@ class QA_Pages
 	{
 		checkSession('get');
 		$topic = self::topicFromRequest();
-		$result = QA::setSolved($topic, false);
+		$result = QA_Manage::setSolved($topic, false);
 		if ($result !== true)
 			fatal_lang_error($result, false);
 		self::backToTopic($topic);
@@ -193,10 +195,10 @@ class QA_Pages
 	{
 		checkSession('get');
 		$topic = self::topicFromRequest();
-		if (QA::boardMode($topic['id_board']) === QA::MODE_OFF)
+		if (QA_Manage::boardMode($topic['id_board']) === QA::MODE_OFF)
 			fatal_lang_error('qa_error_board_off', false);
 
-		QA::makeQuestion($topic['id_topic']);
+		QA_Manage::makeQuestion($topic['id_topic']);
 		self::backToTopic($topic);
 	}
 
@@ -204,10 +206,10 @@ class QA_Pages
 	{
 		checkSession('get');
 		$topic = self::topicFromRequest();
-		if (QA::boardMode($topic['id_board']) !== QA::MODE_OPTIONAL)
+		if (QA_Manage::boardMode($topic['id_board']) !== QA::MODE_OPTIONAL)
 			fatal_lang_error('qa_error_question_only', false);
 
-		QA::unmakeQuestion($topic);
+		QA_Manage::unmakeQuestion($topic);
 		self::backToTopic($topic);
 	}
 
@@ -222,7 +224,7 @@ class QA_Pages
 	{
 		global $smcFunc;
 
-		$qa_boards = QA::boards();
+		$qa_boards = QA_Manage::boards();
 		if (empty($qa_boards))
 			return array();
 
@@ -248,6 +250,7 @@ class QA_Pages
 		global $context, $smcFunc, $user_info, $txt, $scripturl, $modSettings;
 
 		loadTemplate('QuestionsAnswers');
+		QA::loadStyles();
 
 		$context['page_title'] = $txt['qa_title_questions'];
 		$context['linktree'][] = array('url' => $scripturl . '?action=questions', 'name' => $txt['qa_title_questions']);
@@ -278,7 +281,7 @@ class QA_Pages
 		if (empty($boards))
 			return;
 
-		QA::syncQuestionOnly();
+		QA_Manage::syncQuestionOnly();
 
 		$where = array('t.id_board IN ({array_int:boards})');
 		$params = array('boards' => $id_board ? array($id_board) : array_keys($boards), 'one' => 1, 'zero' => 0, 'me' => (int) $user_info['id']);
@@ -309,9 +312,7 @@ class QA_Pages
 			WHERE ' . implode('
 				AND ', $where);
 
-		$request = $smcFunc['db_query']('', 'SELECT COUNT(*) ' . $from, $params);
-		list ($total) = $smcFunc['db_fetch_row']($request);
-		$smcFunc['db_free_result']($request);
+		$total = self::total($from, $params);
 
 		$per_page = 20;
 		$start = isset($_GET['start']) ? max(0, (int) $_GET['start']) : 0;
@@ -322,6 +323,20 @@ class QA_Pages
 			'active' => 't.id_last_msg DESC',
 			'answers' => 't.num_replies DESC, t.id_last_msg DESC',
 		);
+
+		// The database would sort every match to find these 20. When plenty of the forum's topics
+		// match, it's far quicker to go back through them from the newest until there are enough.
+		// (PostgreSQL works that out for itself.)
+		$walk = $sort !== 'answers' && $tab !== 'mine' && $smcFunc['db_title'] !== POSTGRE_TITLE
+			&& $total > 1000 && $total * 20 > (int) $modSettings['totalTopics'] && ($start + $per_page) * 10 < $total;
+		if ($walk)
+			$from = str_replace(
+				'{db_prefix}qa_topics AS q
+				INNER JOIN {db_prefix}topics AS t',
+				'{db_prefix}topics AS t
+				STRAIGHT_JOIN {db_prefix}qa_topics AS q',
+				$from
+			);
 
 		$ids = array();
 		$request = $smcFunc['db_query']('', '
@@ -366,11 +381,11 @@ class QA_Pages
 
 			$context['qa_questions'][] = array(
 				'id' => $id,
-				'subject' => QA::escape($row['subject']),
+				'subject' => QA_Manage::escape($row['subject']),
 				'url' => $scripturl . '?topic=' . $id . '.0',
-				'board' => isset($boards[(int) $row['id_board']]) ? QA::escape($boards[(int) $row['id_board']]) : '',
+				'board' => isset($boards[(int) $row['id_board']]) ? QA_Manage::escape($boards[(int) $row['id_board']]) : '',
 				'board_url' => $scripturl . '?board=' . $row['id_board'] . '.0',
-				'starter' => !empty($row['id_member_started']) ? '<a href="' . QA::escape($scripturl) . '?action=profile;u=' . (int) $row['id_member_started'] . '">' . QA::escape($row['starter']) . '</a>' : QA::escape($row['starter']),
+				'starter' => !empty($row['id_member_started']) ? '<a href="' . QA_Manage::escape($scripturl) . '?action=profile;u=' . (int) $row['id_member_started'] . '">' . QA_Manage::escape($row['starter']) . '</a>' : QA_Manage::escape($row['starter']),
 				'time' => timeformat($row['poster_time']),
 				'answers' => (int) $row['num_replies'],
 				'views' => (int) $row['num_views'],
@@ -378,9 +393,31 @@ class QA_Pages
 				'has_answer' => !empty($row['id_answer']),
 				'answer_score' => (int) $row['answer_score'],
 				'answer_url' => !empty($row['id_answer']) ? $scripturl . '?topic=' . $id . '.msg' . $row['id_answer'] . '#msg' . $row['id_answer'] : '',
-				'last' => (int) $row['num_replies'] > 0 ? sprintf($txt['qa_last_answer'], timeformat($row['last_time']), QA::escape($row['last_poster'])) : '',
+				'last' => (int) $row['num_replies'] > 0 ? sprintf($txt['qa_last_answer'], timeformat($row['last_time']), QA_Manage::escape($row['last_poster'])) : '',
 			);
 		}
+	}
+
+	/**
+	 * How many questions match, for the page numbers. Where there are a lot of them this means
+	 * going through them all, so remember it for a few minutes while somebody looks around.
+	 */
+	protected static function total($from, array $params)
+	{
+		global $smcFunc;
+
+		$key = md5($from . json_encode($params));
+		if (isset($_SESSION['qa_totals'][$key]) && $_SESSION['qa_totals'][$key][1] > time() - 300)
+			return $_SESSION['qa_totals'][$key][0];
+
+		$request = $smcFunc['db_query']('', 'SELECT COUNT(*) ' . $from, $params);
+		list ($total) = $smcFunc['db_fetch_row']($request);
+		$smcFunc['db_free_result']($request);
+
+		if ($total > 1000)
+			$_SESSION['qa_totals'] = array($key => array((int) $total, time())) + array_slice(isset($_SESSION['qa_totals']) ? $_SESSION['qa_totals'] : array(), 0, 9, true);
+
+		return (int) $total;
 	}
 
 	public static function leaders($limit)
@@ -399,7 +436,7 @@ class QA_Pages
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
 			$out[] = array(
-				'link' => '<a href="' . QA::escape($scripturl) . '?action=profile;area=qa;u=' . (int) $row['id_member'] . '">' . QA::escape($row['real_name']) . '</a>',
+				'link' => '<a href="' . QA_Manage::escape($scripturl) . '?action=profile;area=qa;u=' . (int) $row['id_member'] . '">' . QA_Manage::escape($row['real_name']) . '</a>',
 				'reputation' => (int) $row['reputation'],
 				'accepted' => (int) $row['accepted'],
 			);
@@ -418,10 +455,11 @@ class QA_Pages
 
 		loadLanguage('QuestionsAnswers');
 		loadTemplate('QuestionsAnswers');
+		QA::loadStyles();
 
 		$memID = (int) $memID;
-		QA::syncQuestionOnly();
-		$reps = QA::loadReps(array($memID));
+		QA_Manage::syncQuestionOnly();
+		$reps = QA_Manage::loadReps(array($memID));
 		$stats = isset($reps[$memID]) ? $reps[$memID] : array('reputation' => 0, 'up' => 0, 'down' => 0, 'accepted' => 0);
 
 		$request = $smcFunc['db_query']('', '
@@ -493,7 +531,7 @@ class QA_Pages
 			{
 				censorText($row['subject']);
 				$out[] = array(
-					'subject' => QA::escape($row['subject']),
+					'subject' => QA_Manage::escape($row['subject']),
 					'url' => $scripturl . '?topic=' . $row['id_topic'] . '.msg' . $row['id_msg'] . '#msg' . $row['id_msg'],
 					'score' => (int) $row['score'],
 					'accepted' => !empty($row['accepted']),
@@ -505,10 +543,10 @@ class QA_Pages
 
 		$context['qa_profile'] = array(
 			'stats' => $stats,
-			'points' => QA::points(),
+			'points' => QA_Manage::points(),
 			'top' => $format($answers),
 			'accepted' => $format($accepted),
-			'name' => isset($user_profile[$memID]['real_name']) ? QA::escape($user_profile[$memID]['real_name']) : '',
+			'name' => isset($user_profile[$memID]['real_name']) ? QA_Manage::escape($user_profile[$memID]['real_name']) : '',
 		);
 		$context['page_title'] = $txt['qa_profile_area'];
 		$context['sub_template'] = 'qa_profile';
@@ -547,6 +585,7 @@ class QA_Pages
 		isAllowedTo('admin_forum');
 		loadLanguage('QuestionsAnswers');
 		loadTemplate('QuestionsAnswers');
+		QA::loadStyles();
 
 		$context['page_title'] = $txt['qa_title'];
 		$context[$context['admin_menu_name']]['tab_data'] = array(
@@ -593,13 +632,13 @@ class QA_Pages
 		if (isset($_GET['save']))
 		{
 			checkSession();
-			$old = QA::points();
+			$old = QA_Manage::points();
 			foreach (array('qa_points_up', 'qa_points_down', 'qa_points_accepted', 'qa_downvote_min_rep') as $k)
 				$_POST[$k] = max(0, min(1000, (int) ($_POST[$k] ?? 0)));
 			saveDBSettings($config_vars);
 
 			// New points values: everyone's reputation needs recounting.
-			if (QA::points() !== $old)
+			if (QA_Manage::points() !== $old)
 				$_SESSION['qa_recount_needed'] = true;
 
 			$_SESSION['adm-save'] = true;
@@ -633,7 +672,7 @@ class QA_Pages
 		{
 			checkSession();
 
-			$old = QA::boards();
+			$old = QA_Manage::boards();
 			$new = array();
 			foreach ((array) ($_POST['mode'] ?? array()) as $id => $mode)
 				if (isset($all[(int) $id]) && in_array((int) $mode, array(1, 2), true))
@@ -655,7 +694,7 @@ class QA_Pages
 		unset($_SESSION['qa_board_notice']);
 
 		$context['qa_all_boards'] = $all;
-		$context['qa_modes'] = QA::boards();
+		$context['qa_modes'] = QA_Manage::boards();
 		$context['sub_template'] = 'qa_admin_boards';
 	}
 
@@ -766,7 +805,7 @@ class QA_Pages
                     fatal_lang_error('qa_adjust_invalid_points', false);
                 if ($reason === '' || strlen($reason) > 1000)
                     fatal_lang_error('qa_adjust_invalid_reason', false);
-                QA::addAdjustment($member_id, ($type === 'deduct' ? -1 : 1) * (int) $amount, $reason);
+                QA_Manage::addAdjustment($member_id, ($type === 'deduct' ? -1 : 1) * (int) $amount, $reason);
                 redirectexit('action=admin;area=questionsanswers;sa=reputation;member=' . $member_id . ';saved=1');
             }
             if (isset($_POST['recalculate_member']))
@@ -784,7 +823,7 @@ class QA_Pages
                     $smcFunc['db_free_result']($request);
                     if (!$found)
                         fatal_lang_error('qa_adjust_member_not_found', false);
-                    QA::recalcMembers(array($member_id));
+                    QA_Manage::recalcMembers(array($member_id));
                     $smcFunc['db_transaction']('commit');
                 }
                 catch (\Throwable $e)
@@ -811,7 +850,7 @@ class QA_Pages
                     fatal_lang_error('qa_adjust_invalid_reversal', false);
                 try
                 {
-                    QA::reverseAdjustment($id_adjustment, $reason);
+                    QA_Manage::reverseAdjustment($id_adjustment, $reason);
                 }
                 catch (\InvalidArgumentException $e)
                 {
@@ -841,11 +880,11 @@ class QA_Pages
             $smcFunc['db_free_result']($request);
             if ($member)
             {
-                $reps = QA::loadReps(array($member_id));
+                $reps = QA_Manage::loadReps(array($member_id));
                 $stats = isset($reps[$member_id]) ? $reps[$member_id] : array('up' => 0, 'down' => 0, 'accepted' => 0, 'reputation' => 0);
-                $points = QA::points();
+                $points = QA_Manage::points();
                 $earned = (int) $stats['up'] * $points['up'] - (int) $stats['down'] * $points['down'] + (int) $stats['accepted'] * $points['accepted'];
-                $adjustments = QA::adjustmentTotal($member_id);
+                $adjustments = QA_Manage::adjustmentTotal($member_id);
                 $context['qa_rep_member'] = array(
                     'id' => $member_id,
                     'name' => $member['real_name'],
@@ -887,7 +926,7 @@ class QA_Pages
 			checkSession('request');
 
 			$start = isset($_REQUEST['start']) ? max(0, (int) $_REQUEST['start']) : 0;
-			$next = QA::recountStep($start);
+			$next = QA_Manage::recountStep($start);
 
 			if ($next !== false)
 				redirectexit('action=admin;area=questionsanswers;sa=maintain;recount;start=' . $next . ';' . $context['session_var'] . '=' . $context['session_id']);

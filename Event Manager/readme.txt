@@ -1,4 +1,4 @@
-[size=4][b]Event Manager[/b][/size] 1.2.1 by [url=https://boredskull.net]BoredSkull[/url]
+[size=4][b]Event Manager[/b][/size] 1.3.0 by [url=https://boredskull.net]BoredSkull[/url]
 
 Registration for SMF's own calendar events. Members answer [b]Going[/b], [b]Maybe[/b] or [b]Not going[/b]; organisers set limits, run a waiting list and get an attendee list. Reminders go out automatically.
 
@@ -75,3 +75,15 @@ Upgrading keeps all events, registrations and settings.
 [li][b]All-day events in calendar apps[/b]: on servers ahead of UTC (including the UK in summer), the .ics file and calendar feed gave one-day all-day events an end date the same as their start, so some calendar apps hid them.[/li]
 [li]Upgrading from 1.2.0 is now supported.[/li]
 [/list]
+
+[b]New in 1.3.0[/b] (efficiency release)
+[list]
+[li]Only a small part of the mod loads on ordinary pages, and its styles only load where there's something to show.[/li]
+[li]The Events page gets all its events together instead of one at a time, and so do calendar feeds and the reminder task.[/li]
+[li]Alerts to everybody signed up for an event are counted in one go.[/li]
+[li]Event pages show the first 60 people in each list, with a button to show everybody.[/li]
+[li]Registrations are removed as soon as an event is deleted from the calendar.[/li]
+[li]Fixed: after the limit was lowered below the number of people going, those already going couldn't change their answer to the question or bring fewer guests.[/li]
+[li]Fixed: adding somebody who had already signed up to the waiting list said the event was too busy.[/li]
+[/list]
+Upgrades from 1.0.0 to 1.2.1, keeping all events, registrations and settings.

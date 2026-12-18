@@ -128,7 +128,7 @@
 	font: inherit;
 	font-size: 0.85em;
 }
-.rp_tab_active { background: var(--rp-accent); border-color: var(--rp-accent); color: #fff; }
+.rp_tab.rp_tab_active { background: var(--rp-accent); border-color: var(--rp-accent); color: #fff; }
 .rp_round { margin-bottom: 0.8em; }
 .rp_round_title { margin: 0.4em 0; font-size: 0.95em; }
 .rp_bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55em; }

@@ -166,19 +166,17 @@ if (!$exists)
 	$smcFunc['db_insert']('insert',
 		'{db_prefix}scheduled_tasks',
 		array('next_time' => 'int', 'time_offset' => 'int', 'time_regularity' => 'int', 'time_unit' => 'string', 'disabled' => 'int', 'task' => 'string', 'callable' => 'string'),
-		array(time() + 300, 0, 15, 'm', 0, 'em_reminders', 'EM::scheduledTask'),
+		array(time() + 300, 0, 15, 'm', 0, 'em_reminders', '$sourcedir/EventManager.php|EM::scheduledTask'),
 		array('id_task')
 	);
 
-// Repair the callable for existing installations as well. The class is
-// always loaded by the integrate_pre_include hook (also when cron.php runs
-// tasks), so the plain callable is all SMF needs. 1.2.0 stored it as
-// "file|function", which SMF reads the other way round, so it never ran.
+// Set the callable for existing installations as well. The file comes first, so
+// that SMF loads it to run the task.
 $smcFunc['db_query']('', '
 	UPDATE {db_prefix}scheduled_tasks
 	SET callable = {string:callable}
 	WHERE task = {string:task}',
-	array('callable' => 'EM::scheduledTask', 'task' => 'em_reminders')
+	array('callable' => '$sourcedir/EventManager.php|EM::scheduledTask', 'task' => 'em_reminders')
 );
 
 if (SMF == 'SSI')
