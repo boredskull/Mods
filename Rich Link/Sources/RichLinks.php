@@ -7,20 +7,23 @@
  * thumbnail). Metadata is fetched once when a post is saved and stored,
  * so page views never trigger remote requests.
  *
+ * This file finds links and fetches their details, and has the settings.
+ * Showing the cards is in RichLinks-Display.php, so topics only load that.
+ *
  * @package RichLinkPreviews
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.3
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-class RichLinks
-{
-	const VERSION = '1.0.3';
+require_once(__DIR__ . '/RichLinks-Display.php');
 
+class RichLinks extends RichLinks_Display
+{
 	/** Redirect hops followed (each one is re-validated). */
 	const MAX_REDIRECTS = 3;
 
@@ -68,7 +71,7 @@ class RichLinks
 		if (empty($msgOptions['id']))
 			return;
 
-		self::handle((int) $msgOptions['id'], isset($msgOptions['body']) ? $msgOptions['body'] : '');
+		self::handle((int) $msgOptions['id'], isset($msgOptions['body']) ? $msgOptions['body'] : '', true);
 	}
 
 	/**
@@ -94,17 +97,22 @@ class RichLinks
 
 	/**
 	 * Decide whether to fetch now, queue a background task, or clear old previews.
+	 *
+	 * @param bool $new A new post can't have any old previews.
 	 */
-	protected static function handle($id_msg, $body)
+	protected static function handle($id_msg, $body, $new = false)
 	{
 		global $modSettings;
 
 		if (empty($modSettings['richlinks_enabled']) || $id_msg <= 0)
 			return;
 
-		if (self::extractUrls($body) === array())
+		// Nothing to do if there are no links, or only ones that never get a card, such as
+		// YouTube videos and pictures.
+		if (!self::hasPreviews($body))
 		{
-			self::deleteForMessages(array($id_msg));
+			if (!$new)
+				self::deleteForMessages(array($id_msg));
 			return;
 		}
 
@@ -122,6 +130,18 @@ class RichLinks
 				self::queue(0);
 			}
 		}
+	}
+
+	/**
+	 * Could any of the links in this post get a card?
+	 */
+	protected static function hasPreviews($body)
+	{
+		foreach (self::extractUrls($body) as $url)
+			if (self::classify($url, false) !== false)
+				return true;
+
+		return false;
 	}
 
 	/**
@@ -174,29 +194,35 @@ class RichLinks
 			$body = $row['body'];
 		}
 
-		$urls = self::extractUrls($body);
-		$max = self::maxPerPost();
+		// Work out the cards first, so what we already know about them can be read in one go.
+		$links = array();
+		foreach (self::extractUrls($body) as $url)
+		{
+			if (count($links) >= self::maxPerPost())
+				break;
+
+			if (($link = self::classify($url)) !== false)
+				$links[$url] = $link;
+		}
+
+		$known = self::knownMetadata(array_keys(array_filter($links, function ($link)
+		{
+			return $link['type'] === 'web';
+		})));
 		$deadline = microtime(true) + $budget;
 		$rows = array();
 		$position = 0;
 		$retry = false;
 
-		foreach ($urls as $url)
+		foreach ($links as $url => $link)
 		{
-			if ($position >= $max)
-				break;
-
-			$link = self::classify($url);
-			if ($link === false)
-				continue;
-
 			if ($link['type'] === 'web')
 			{
 				$hash = sha1($url);
 
 				// Keep a basic card even when a site blocks our request, times out,
 				// or has no usable Open Graph metadata. Do not fetch beyond budget.
-				if (microtime(true) >= $deadline || self::ensureMetadata($url, $hash, $deadline) === null)
+				if (microtime(true) >= $deadline || self::ensureMetadata($url, $hash, $deadline, isset($known[$hash]) ? $known[$hash] : null) === null)
 					$retry = true;
 
 				$rows[] = array($id_msg, $position++, 'web', 0, $hash, $url);
@@ -336,35 +362,12 @@ class RichLinks
 	}
 
 	/**
-	 * Remove BBCode blocks (and their contents), innermost first so
-	 * nested quotes are handled.
-	 *
-	 * @return string|null Null on a PCRE failure.
-	 */
-	public static function stripBlocks($text, array $tags)
-	{
-		$tag_list = implode('|', array_map('preg_quote', $tags));
-		$pattern = '~\[(' . $tag_list . ')(?=[\s=\]])[^\]]*\](?:(?!\[\1[\s=\]]).)*?\[/\1\]~is';
-
-		for ($i = 0; $i < 50; $i++)
-		{
-			$new = preg_replace($pattern, ' ', $text);
-			if ($new === null)
-				return null;
-			if ($new === $text)
-				break;
-			$text = $new;
-		}
-
-		return $text;
-	}
-
-	/**
 	 * Decide what kind of preview a URL gets.
 	 *
+	 * @param bool $lookup False to only say whether it might get one, without using the database.
 	 * @return array|false array('type' => web|topic|board, 'id' => int) or false to skip.
 	 */
-	protected static function classify($url)
+	protected static function classify($url, $lookup = true)
 	{
 		global $boardurl, $modSettings;
 
@@ -386,7 +389,7 @@ class RichLinks
 			if (empty($modSettings['richlinks_internal']))
 				return false;
 
-			return self::classifyInternal($url);
+			return self::classifyInternal($url, $lookup);
 		}
 
 		return array('type' => 'web', 'id' => 0);
@@ -395,7 +398,7 @@ class RichLinks
 	/**
 	 * Links to this forum come from the database, never from an HTTP request.
 	 */
-	protected static function classifyInternal($url)
+	protected static function classifyInternal($url, $lookup = true)
 	{
 		global $smcFunc;
 
@@ -411,6 +414,9 @@ class RichLinks
 
 		if (preg_match('~(?:^|[?&;])msg=(\d+)~i', $query, $m))
 		{
+			if (!$lookup)
+				return array('type' => 'topic', 'id' => 0);
+
 			$request = $smcFunc['db_query']('', '
 				SELECT id_topic
 				FROM {db_prefix}messages
@@ -473,25 +479,40 @@ class RichLinks
 	 * ---------------------------------------------------------------- */
 
 	/**
+	 * What's already stored about these URLs, by hash.
+	 */
+	protected static function knownMetadata(array $urls)
+	{
+		global $smcFunc;
+
+		$known = array();
+		if (empty($urls))
+			return $known;
+
+		$request = $smcFunc['db_query']('', '
+			SELECT url_hash, status, fetched
+			FROM {db_prefix}rich_links_cache
+			WHERE url_hash IN ({array_string:hashes})',
+			array('hashes' => array_map('sha1', $urls))
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$known[$row['url_hash']] = $row;
+		$smcFunc['db_free_result']($request);
+
+		return $known;
+	}
+
+	/**
 	 * Make sure a usable cache row exists for this URL.
 	 *
+	 * @param array|null $cached The row that's there now, if any.
 	 * @return bool|null True if a preview can be shown, null if there was no time left to try.
 	 */
-	protected static function ensureMetadata($url, $hash, $deadline)
+	protected static function ensureMetadata($url, $hash, $deadline, $cached)
 	{
 		global $smcFunc;
 
 		$now = time();
-
-		$request = $smcFunc['db_query']('', '
-			SELECT status, fetched
-			FROM {db_prefix}rich_links_cache
-			WHERE url_hash = {string:hash}
-			LIMIT 1',
-			array('hash' => $hash)
-		);
-		$cached = $smcFunc['db_fetch_assoc']($request);
-		$smcFunc['db_free_result']($request);
 
 		if (!empty($cached))
 		{
@@ -808,6 +829,11 @@ class RichLinks
 
 	protected static function resolve($host)
 	{
+		// The page and its picture are often on the same host.
+		static $done = array();
+		if (isset($done[$host]))
+			return $done[$host];
+
 		$ips = @gethostbynamel($host);
 		$ips = is_array($ips) ? $ips : array();
 
@@ -820,7 +846,7 @@ class RichLinks
 						$ips[] = $record['ipv6'];
 		}
 
-		return array_values(array_unique($ips));
+		return $done[$host] = array_values(array_unique($ips));
 	}
 
 	/**
@@ -1140,276 +1166,6 @@ class RichLinks
 		return function_exists('mb_check_encoding') ? mb_check_encoding($text, 'UTF-8') : preg_match('//u', $text) === 1;
 	}
 
-	protected static function lowerText($text)
-	{
-		return function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
-	}
-
-	protected static function textLength($text)
-	{
-		if (function_exists('mb_strlen'))
-			return mb_strlen($text, 'UTF-8');
-		if (function_exists('iconv_strlen'))
-		{
-			$length = @iconv_strlen($text, 'UTF-8');
-			if ($length !== false)
-				return $length;
-		}
-		return preg_match_all('/./us', $text, $matches) !== false ? count($matches[0]) : strlen($text);
-	}
-
-	protected static function textSubstr($text, $start, $length)
-	{
-		if (function_exists('mb_substr'))
-			return mb_substr($text, $start, $length, 'UTF-8');
-		if (function_exists('iconv_substr'))
-		{
-			$part = @iconv_substr($text, $start, $length, 'UTF-8');
-			if ($part !== false)
-				return $part;
-		}
-		return preg_match_all('/./us', $text, $matches) !== false ? implode('', array_slice($matches[0], $start, $length)) : substr($text, $start, $length);
-	}
-
-	/**
-	 * Normalise both SMF's pre-escaped fields and raw database values into
-	 * exactly one HTML-escaped output string.
-	 */
-	protected static function escapeStored($value)
-	{
-		$value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-	}
-
-	/**
-	 * Plain text only: entities decoded, tags, control and bidi-override
-	 * characters removed, whitespace collapsed, and shortened.
-	 */
-	public static function cleanText($text, $max)
-	{
-		$text = html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		$text = strip_tags($text);
-		$text = (string) preg_replace('~[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]~u', '', $text);
-		$text = trim((string) preg_replace('~\s+~u', ' ', $text));
-
-		if (self::textLength($text) > $max)
-			$text = rtrim(self::textSubstr($text, 0, $max - 1)) . '…';
-
-		return $text;
-	}
-
-	/* ------------------------------------------------------------------
-	 * Hooks: display
-	 * ---------------------------------------------------------------- */
-
-	/**
-	 * integrate_display_message_list: load every preview for the page in one query.
-	 */
-	public static function displayMessageList(&$messages, &$posters)
-	{
-		global $modSettings, $context, $smcFunc;
-
-		if (empty($modSettings['richlinks_enabled']) || empty($messages))
-			return;
-
-		$request = $smcFunc['db_query']('', '
-			SELECT rl.id_msg, rl.position, rl.link_type, rl.ref_id, rl.url,
-				c.title, c.description, c.image, c.site_name, c.status
-			FROM {db_prefix}rich_links_msg AS rl
-				LEFT JOIN {db_prefix}rich_links_cache AS c ON (c.url_hash = rl.url_hash AND rl.link_type = {string:web})
-			WHERE rl.id_msg IN ({array_int:messages})
-			ORDER BY rl.id_msg, rl.position',
-			array(
-				'messages' => array_map('intval', $messages),
-				'web' => 'web',
-			)
-		);
-
-		$rows = array();
-		$topics = array();
-		$boards = array();
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-		{
-			$rows[] = $row;
-
-			if ($row['link_type'] === 'topic')
-				$topics[(int) $row['ref_id']] = (int) $row['ref_id'];
-			elseif ($row['link_type'] === 'board')
-				$boards[(int) $row['ref_id']] = (int) $row['ref_id'];
-		}
-		$smcFunc['db_free_result']($request);
-
-		if (empty($rows))
-			return;
-
-		loadLanguage('RichLinks');
-
-		$internal = self::loadInternal($topics, $boards);
-		$show_images = !empty($modSettings['richlinks_images']);
-		$max = self::maxPerPost();
-		$context['richlinks_cards'] = array();
-
-		foreach ($rows as $row)
-		{
-			$id_msg = (int) $row['id_msg'];
-			if (isset($context['richlinks_cards'][$id_msg]) && count($context['richlinks_cards'][$id_msg]) >= $max)
-				continue;
-
-			$card = null;
-
-			if ($row['link_type'] === 'web')
-				$card = self::webCard($row, $show_images);
-			elseif ($row['link_type'] === 'topic' && isset($internal['topics'][(int) $row['ref_id']]))
-				$card = $internal['topics'][(int) $row['ref_id']];
-			elseif ($row['link_type'] === 'board' && isset($internal['boards'][(int) $row['ref_id']]))
-				$card = $internal['boards'][(int) $row['ref_id']];
-
-			if ($card === null)
-				continue;
-
-			$card['href'] = $smcFunc['htmlspecialchars']($row['url'], ENT_QUOTES);
-			$context['richlinks_cards'][$id_msg][] = $card;
-		}
-
-		if (!empty($context['richlinks_cards']))
-		{
-			loadTemplate('RichLinks');
-			loadCSSFile('richlinks.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_richlinks');
-		}
-	}
-
-	/**
-	 * integrate_prepare_display_context
-	 */
-	public static function prepareDisplayContext(&$output, &$message, $counter = 0)
-	{
-		global $context;
-
-		if (empty($output['id']) || empty($context['richlinks_cards'][$output['id']]) || !function_exists('template_richlinks_block'))
-			return;
-
-		$output['body'] .= template_richlinks_block($context['richlinks_cards'][$output['id']]);
-	}
-
-	protected static function webCard(array $row, $show_images)
-	{
-		global $smcFunc;
-
-		$domain = preg_replace('~^www\.~', '', self::lowerText((string) parse_url($row['url'], PHP_URL_HOST)));
-		if (function_exists('idn_to_utf8') && strpos($domain, 'xn--') !== false)
-			$domain = idn_to_utf8($domain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $domain;
-
-		$has_metadata = !empty($row['status']) && !empty($row['title']);
-		$image = '';
-		if ($has_metadata && $show_images && !empty($row['image']))
-			$image = function_exists('get_proxied_url') ? get_proxied_url($row['image']) : $row['image'];
-
-		// The hyperlink itself can still be previewed when external sites
-		// reject automated requests. Never use untrusted HTML in the card.
-		$site = $has_metadata && !empty($row['site_name']) ? $row['site_name'] : $domain;
-		$title = $has_metadata ? $row['title'] : $domain;
-		$description = $has_metadata ? (string) $row['description'] : self::cleanText($row['url'], 200);
-
-		return array(
-			'internal' => false,
-			'title' => $smcFunc['htmlspecialchars']($title, ENT_QUOTES),
-			'description' => $smcFunc['htmlspecialchars']($description, ENT_QUOTES),
-			'image' => $smcFunc['htmlspecialchars']($image, ENT_QUOTES),
-			'site' => $smcFunc['htmlspecialchars']($site, ENT_QUOTES),
-			'domain' => self::lowerText($site) === $domain ? '' : $smcFunc['htmlspecialchars']($domain, ENT_QUOTES),
-			'meta' => '',
-		);
-	}
-
-	/**
-	 * Topic and board cards are built live, so they respect the viewer's
-	 * board access and always show the current title.
-	 */
-	protected static function loadInternal(array $topics, array $boards)
-	{
-		global $smcFunc, $modSettings, $txt, $context;
-
-		$out = array('topics' => array(), 'boards' => array());
-		if (empty($modSettings['richlinks_internal']) || (empty($topics) && empty($boards)))
-			return $out;
-
-		$site = !empty($context['forum_name_html_safe']) ? $context['forum_name_html_safe'] : $smcFunc['htmlspecialchars']($context['forum_name'], ENT_QUOTES);
-
-		if (!empty($topics))
-		{
-			$request = $smcFunc['db_query']('', '
-				SELECT t.id_topic, t.num_replies, m.subject, m.body,
-					COALESCE(mem.real_name, m.poster_name) AS poster_name, b.name AS board_name
-				FROM {db_prefix}topics AS t
-					INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-					INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-					LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
-				WHERE t.id_topic IN ({array_int:topics})
-					AND {query_see_board}' . (!empty($modSettings['postmod_active']) ? '
-					AND t.approved = {int:approved}' : ''),
-				array(
-					'topics' => array_values($topics),
-					'approved' => 1,
-				)
-			);
-			while ($row = $smcFunc['db_fetch_assoc']($request))
-				$out['topics'][(int) $row['id_topic']] = array(
-					'internal' => true,
-					'title' => self::escapeStored($row['subject']),
-					'description' => self::snippet($row['body'], 220),
-					'image' => '',
-					'site' => $site,
-					'domain' => '',
-					'meta' => self::escapeStored($row['board_name'])
-						. ' &middot; ' . sprintf($txt['richlinks_started_by'], self::escapeStored($row['poster_name']))
-						. ' &middot; ' . sprintf($txt['richlinks_replies'], comma_format($row['num_replies'])),
-				);
-			$smcFunc['db_free_result']($request);
-		}
-
-		if (!empty($boards))
-		{
-			$request = $smcFunc['db_query']('', '
-				SELECT b.id_board, b.name, b.description, b.num_topics, b.num_posts
-				FROM {db_prefix}boards AS b
-				WHERE b.id_board IN ({array_int:boards})
-					AND {query_see_board}',
-				array('boards' => array_values($boards))
-			);
-			while ($row = $smcFunc['db_fetch_assoc']($request))
-				$out['boards'][(int) $row['id_board']] = array(
-					'internal' => true,
-					'title' => self::escapeStored($row['name']),
-					'description' => self::snippet($row['description'], 220),
-					'image' => '',
-					'site' => $site,
-					'domain' => '',
-					'meta' => sprintf($txt['richlinks_board_stats'], comma_format($row['num_topics']), comma_format($row['num_posts'])),
-				);
-			$smcFunc['db_free_result']($request);
-		}
-
-		return $out;
-	}
-
-	/**
-	 * Short plain-text extract of a stored (already HTML-escaped) body.
-	 */
-	protected static function snippet($body, $length)
-	{
-		$body = self::stripBlocks((string) $body, array('quote', 'code', 'php', 'html', 'spoiler', 'hide', 'img'));
-		if ($body === null)
-			return '';
-
-		$body = preg_replace('~<br\s*/?>~i', ' ', $body);
-		$body = preg_replace('~\[/?[a-z][^\]]*\]~i', '', $body);
-		$body = trim((string) preg_replace('~\s+~u', ' ', strip_tags($body)));
-
-		$body = html_entity_decode($body, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		$body = self::cleanText($body, $length);
-		return self::escapeStored($body);
-	}
-
 	/* ------------------------------------------------------------------
 	 * Admin
 	 * ---------------------------------------------------------------- */
@@ -1502,7 +1258,7 @@ class RichLinks
 				{
 					$cursor = (int) $row['id_msg'];
 					$scanned++;
-					if (self::extractUrls($row['body']) !== array())
+					if (self::hasPreviews($row['body']))
 					{
 						self::queue($cursor);
 						$queued++;
@@ -1641,13 +1397,6 @@ class RichLinks
 	/* ------------------------------------------------------------------
 	 * Settings helpers
 	 * ---------------------------------------------------------------- */
-
-	public static function maxPerPost()
-	{
-		global $modSettings;
-
-		return empty($modSettings['richlinks_max']) ? 3 : max(1, min(20, (int) $modSettings['richlinks_max']));
-	}
 
 	protected static function timeout()
 	{

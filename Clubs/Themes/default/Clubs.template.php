@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 function clubs_h($s)
@@ -491,7 +491,7 @@ function template_clubs_tab_members()
 
 		echo '
 	<div class="windowbg">
-		<h4 class="club_section">', $txt['clubs_section_' . $section], ' <span class="club_count">', count($context['club_members'][$section]), '</span></h4>';
+		<h4 class="club_section">', $txt['clubs_section_' . $section], ' <span class="club_count">', $section === 'members' ? comma_format($context['club_members_total']) : count($context['club_members'][$section]), '</span></h4>';
 
 		if (empty($context['club_members'][$section]))
 			echo '
@@ -513,6 +513,10 @@ function template_clubs_tab_members()
 			</li>';
 			echo '
 		</ul>';
+
+			if ($section === 'members' && $context['page_index'] !== '')
+				echo '
+		<div class="pagelinks">', $context['page_index'], '</div>';
 		}
 
 		echo '

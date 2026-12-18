@@ -111,7 +111,8 @@ foreach ($defaults as $key => $value)
 if (!empty($new))
 	updateSettings($new);
 
-cache_put_data('bbm_config', null, 0);
+// Made again when it's next needed.
+updateSettings(array('bbm_config' => '', 'bbm_styles' => 1));
 
 if (SMF == 'SSI')
 	echo 'Advanced BBCode & Editor Manager database changes are complete.';

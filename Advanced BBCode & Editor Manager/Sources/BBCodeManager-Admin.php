@@ -7,11 +7,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
+
+require_once(__DIR__ . '/BBCodeManager.php');
 
 class BBM_Admin
 {
@@ -26,6 +28,7 @@ class BBM_Admin
 		loadLanguage('BBCodeManager');
 		loadTemplate('BBCodeManager');
 		loadCSSFile('bbcodemanager.css', array('minimize' => true, 'seed' => BBM::VERSION), 'smf_bbm');
+		loadCSSFile('bbcodemanager-admin.css', array('minimize' => false, 'seed' => BBM::VERSION), 'smf_bbm_admin');
 		loadJavaScriptFile('bbcodemanager-admin.js', array('minimize' => true, 'defer' => true, 'seed' => BBM::VERSION), 'smf_bbm_admin');
 
 		$subActions = array(
@@ -1967,7 +1970,6 @@ class BBM_Admin
 			array(version_compare(PHP_VERSION, '7.0', '>='), sprintf($txt['bbm_diag_php'], PHP_VERSION)),
 			array(function_exists('imagecreatefromstring'), $txt['bbm_diag_gd']),
 			array(is_dir(self::iconDir()) && is_writable(self::iconDir()), $txt['bbm_diag_icons']),
-			array(!empty($modSettings['cache_enable']), $txt['bbm_diag_cache'], true),
 			array(!empty($modSettings['bbm_enabled']), $txt['bbm_diag_enabled']),
 		);
 
@@ -2025,7 +2027,7 @@ class BBM_Admin
 			foreach (explode(',', isset($modSettings[$hook]) ? $modSettings[$hook] : '') as $fn)
 			{
 				$fn = trim($fn);
-				if ($fn !== '' && strpos($fn, 'BBM::') === false)
+				if ($fn !== '' && strpos($fn, 'BBM::') === false && strpos($fn, 'BBM_Tags::') === false)
 					$functions[] = $fn;
 			}
 			$mods[$hook] = $functions;
@@ -2172,8 +2174,10 @@ class BBM_Admin
 	{
 		global $smcFunc;
 
+		// No icons, nothing to do. Otherwise every saved revision has to be read.
 		$dir = self::iconDir();
-		if (!is_dir($dir))
+		$files = is_dir($dir) ? glob($dir . '/*.png') : array();
+		if (empty($files))
 			return;
 
 		$used = array();
@@ -2195,7 +2199,7 @@ class BBM_Admin
 		}
 		$smcFunc['db_free_result']($request);
 
-		foreach (glob($dir . '/*.png') ?: array() as $path)
+		foreach ($files as $path)
 		{
 			$name = basename($path);
 			if (preg_match('~^[a-z0-9]+_[a-f0-9]{8}\.png$~i', $name) && !isset($used[$name]))

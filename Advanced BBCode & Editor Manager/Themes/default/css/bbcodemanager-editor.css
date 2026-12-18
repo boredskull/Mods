@@ -1,0 +1,88 @@
+/**
+ * Advanced BBCode & Editor Manager: editor
+ * BoredSkull https://boredskull.net (c) 2026, ISC licence
+ */
+
+/* ===== Editor: WYSIWYG placeholders ===== */
+.bbm-wysiwyg {
+	outline: 1px dashed rgba(127, 127, 127, 0.6);
+	outline-offset: 1px;
+	background: rgba(127, 127, 127, 0.07);
+}
+.bbm-wysiwyg-block {
+	display: block;
+	position: relative;
+	margin: 0.6em 0;
+	padding: 1.4em 0.6em 0.4em;
+}
+.bbm-wysiwyg-block::before {
+	content: attr(data-bbm-label);
+	position: absolute;
+	top: 0.2em;
+	left: 0.6em;
+	font-size: 0.7em;
+	opacity: 0.65;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+/* ===== Editor: command palette ===== */
+.bbm-palette {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding-top: 12vh;
+	background: rgba(0, 0, 0, 0.35);
+}
+.bbm-palette-box {
+	width: min(480px, 92vw);
+	background: #fff;
+	color: #222;
+	border-radius: 8px;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+	overflow: hidden;
+}
+@media (prefers-color-scheme: dark) {
+	.bbm-palette-box { background: #24272b; color: #e6e6e6; }
+}
+.bbm-palette-input {
+	width: 100%;
+	box-sizing: border-box;
+	border: 0 !important;
+	border-bottom: 1px solid rgba(127, 127, 127, 0.3) !important;
+	padding: 0.8em 1em !important;
+	font-size: 1.05em;
+	background: transparent !important;
+	color: inherit !important;
+	outline: none;
+}
+.bbm-palette-list { list-style: none; margin: 0; padding: 0.3em 0; max-height: 50vh; overflow-y: auto; }
+.bbm-palette-list li { padding: 0.5em 1em; cursor: pointer; display: flex; justify-content: space-between; gap: 1em; }
+.bbm-palette-list li small { opacity: 0.55; }
+.bbm-palette-list li.active, .bbm-palette-list li:hover { background: rgba(61, 127, 184, 0.16); }
+.bbm-palette-empty { opacity: 0.6; cursor: default !important; }
+.bbm-palette-hint { padding: 0.4em 1em; font-size: 0.75em; opacity: 0.6; border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.sceditor-button-bbm_palette div { background: none !important; text-indent: 0 !important; font-size: 13px; line-height: 16px; text-align: center; }
+
+/* Custom buttons without uploaded icons get two-letter labels from the
+   editor script. Avoid sprite styles hiding the letters. */
+a.sceditor-button.bbm-button-labelled div {
+	background: none !important;
+	text-indent: 0 !important;
+}
+
+/* ===== Editor: mobile toolbar ===== */
+@media (max-width: 700px), (pointer: coarse) {
+	.bbm-mobile .sceditor-toolbar {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: thin;
+	}
+	.bbm-mobile .sceditor-group { flex: 0 0 auto; }
+	.bbm-mobile .sceditor-button { width: 34px !important; height: 34px !important; padding: 9px !important; box-sizing: border-box; }
+}

@@ -314,7 +314,6 @@ $txt['bbm_diag_none'] = 'None';
 $txt['bbm_diag_php'] = 'PHP %1$s';
 $txt['bbm_diag_gd'] = 'GD extension (re-draws uploaded icons for safety)';
 $txt['bbm_diag_icons'] = 'Icon folder Themes/default/images/bbm is writable';
-$txt['bbm_diag_cache'] = 'SMF caching is on (recommended, the configuration is cached)';
 $txt['bbm_diag_enabled'] = 'The manager is enabled';
 $txt['bbm_diag_conflict'] = '[%1$s] has the same name as a tag from SMF or another mod. Both will run, which gives unpredictable results. Rename or delete it.';
 $txt['bbm_diag_core_disabled'] = '[%1$s] is disabled in Admin &gt; Posts and Topics &gt; BBCode, so it won\'t be parsed.';

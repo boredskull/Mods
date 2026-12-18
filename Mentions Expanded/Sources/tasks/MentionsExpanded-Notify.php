@@ -9,7 +9,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.1
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -36,7 +36,7 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 		// Core's edit hook runs BEFORE the edited body is saved. Never send a
 		// notification until we've verified what actually exists in the database.
 		$request = $smcFunc['db_query']('', '
-			SELECT m.id_board, m.id_topic, m.body, m.subject, m.approved,
+			SELECT m.id_board, m.id_topic, m.body, m.subject, m.approved, m.modified_time,
 				t.approved AS topic_approved
 			FROM {db_prefix}messages AS m
 				INNER JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
@@ -55,7 +55,7 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 		if (!$board)
 			return true;
 
-		require_once($sourcedir . '/MentionsExpanded.php');
+		require_once($sourcedir . '/MentionsExpanded-Post.php');
 		$body = mex_clean_body($post['body']);
 		$everyone = !empty($d['everyone']) && !empty($modSettings['mentions_expanded_everyone']) && mex_has_token($body, 'everyone');
 		$here = array();
@@ -81,15 +81,12 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 
 		$params = array(
 			'msg' => $msg,
-			'board' => $board,
 			'last' => $last_id,
 			'poster' => $poster,
 			'active' => 1,
 			'batch' => $batch,
 			'admin' => 1,
-			'regular' => 0,
-			'allow' => 0,
-			'deny' => 1,
+			'blank' => '',
 			'type' => 'msg',
 		);
 
@@ -112,33 +109,40 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 			$targets[] = 'mem.id_member IN ({array_int:t_here})';
 		}
 
-		// SMF 2.1's board_permissions_view is the authoritative table for board visibility.
-		// Group 0 ("Regular Members") only applies to members with no primary group,
-		// exactly as SMF builds $user_info['groups'].
-		$groupMatch = '(bpv.id_group = mem.id_group
-			OR (bpv.id_group > {int:regular} AND (bpv.id_group = mem.id_post_group
-				OR FIND_IN_SET(bpv.id_group, mem.additional_groups) != 0)))';
-		$visibility = 'EXISTS (
-			SELECT 1 FROM {db_prefix}board_permissions_view AS bpv
-			WHERE bpv.id_board = {int:board} AND bpv.deny = {int:allow} AND ' . $groupMatch . ')';
-		if (!empty($modSettings['deny_boards_access']))
-			$visibility .= ' AND NOT EXISTS (
-				SELECT 1 FROM {db_prefix}board_permissions_view AS bpv
-				WHERE bpv.id_board = {int:board} AND bpv.deny = {int:deny} AND ' . $groupMatch . ')';
+		// Which groups can see this board? SMF 2.1's board_permissions_view is the authoritative
+		// table for board visibility. It's the same for everybody, so only ask once.
+		$can_see = array(0 => array(), 1 => array());
+		$request = $smcFunc['db_query']('', '
+			SELECT id_group, deny
+			FROM {db_prefix}board_permissions_view
+			WHERE id_board = {int:board}',
+			array('board' => $board)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$can_see[empty($row['deny']) ? 0 : 1][] = (int) $row['id_group'];
+		$smcFunc['db_free_result']($request);
+
+		$visibility = $this->inGroups('allow', $can_see[0], $params);
+		if (!empty($modSettings['deny_boards_access']) && !empty($can_see[1]))
+			$visibility .= ' AND NOT ' . $this->inGroups('deny', $can_see[1], $params);
 		$visibility = '(mem.id_group = {int:admin} OR FIND_IN_SET({int:admin}, mem.additional_groups) != 0 OR (' . $visibility . '))';
 
 		// Core mentions have their own notification task. Skip those recipients
-		// regardless of which job is scheduled first so we don't duplicate emails.
+		// regardless of which job is scheduled first so we don't duplicate emails. Also
+		// skip anybody we've already told about this post.
 		$request = $smcFunc['db_query']('', '
 			SELECT mem.id_member, mem.email_address, mem.lngfile
 			FROM {db_prefix}members AS mem
 				LEFT JOIN {db_prefix}mentions AS core ON (
 					core.content_type = {string:type} AND core.content_id = {int:msg}
 					AND core.id_mentioned = mem.id_member)
+				LEFT JOIN {db_prefix}mentions_expanded_recipients AS done ON (
+					done.id_msg = {int:msg} AND done.id_member = mem.id_member)
 			WHERE mem.id_member > {int:last}
 				AND mem.id_member != {int:poster}
 				AND mem.is_activated = {int:active}
 				AND core.id_mentioned IS NULL
+				AND done.id_member IS NULL
 				AND (' . implode(' OR ', $targets) . ')
 				AND ' . $visibility . '
 				AND FIND_IN_SET({int:poster}, mem.pm_ignore_list) = 0
@@ -162,77 +166,27 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 		if (!empty($members))
 		{
 			$prefs = getNotifyPrefs(array_keys($members), 'msg_mention', true);
-			$extra = $smcFunc['json_encode'](array(
-				'content_subject' => $post['subject'],
-				'content_link' => $scripturl . '?msg=' . $msg,
-			));
-			$alert_rows = array();
-			$alert_ids = array();
 
-			// Recipient claims and alert counter updates belong to one transaction.
-			// A retry must not send every alert in the batch again.
-			$smcFunc['db_transaction']('begin');
-			try
+			// Who wants to know, and how?
+			$want = array();
+			foreach ($members as $id => $member)
 			{
-				$already = array();
-				$request = $smcFunc['db_query']('', '
-					SELECT id_member FROM {db_prefix}user_alerts
-					WHERE content_type = {string:type} AND content_id = {int:msg}
-						AND content_action = {string:action} AND id_member IN ({array_int:members})',
-					array('type' => 'msg', 'msg' => $msg, 'action' => 'mention', 'members' => array_keys($members))
-				);
-				while ($row = $smcFunc['db_fetch_assoc']($request))
-					$already[(int) $row['id_member']] = true;
-				$smcFunc['db_free_result']($request);
-
-				foreach ($members as $id => $member)
-				{
-					if (isset($already[$id]))
-						continue;
-
-					$smcFunc['db_insert']('ignore',
-						'{db_prefix}mentions_expanded_recipients',
-						array('id_msg' => 'int', 'id_member' => 'int', 'processed_time' => 'int'),
-						array($msg, $id, time()),
-						array('id_msg', 'id_member')
-					);
-					if (!$smcFunc['db_affected_rows']())
-						continue;
-
-					$pref = isset($prefs[$id]['msg_mention']) ? (int) $prefs[$id]['msg_mention'] : 1;
-					if ($pref & 0x01)
-					{
-						$alert_ids[] = $id;
-						$alert_rows[] = array(time(), $id, $poster,
-							isset($d['poster_name']) ? $d['poster_name'] : '', 'msg', $msg, 'mention', 0, $extra);
-					}
-
-					if (($pref & 0x02) && !empty($modSettings['mentions_expanded_email']) && !empty($member['email_address']))
-					{
-						$lang = empty($member['lngfile']) || empty($modSettings['userLanguage']) ? $language : $member['lngfile'];
-						$email[$lang][] = $member['email_address'];
-					}
-				}
-
-				if (!empty($alert_rows))
-				{
-					$smcFunc['db_insert']('',
-						'{db_prefix}user_alerts',
-						array('alert_time' => 'int', 'id_member' => 'int', 'id_member_started' => 'int',
-							'member_name' => 'string', 'content_type' => 'string', 'content_id' => 'int',
-							'content_action' => 'string', 'is_read' => 'int', 'extra' => 'string'),
-						$alert_rows,
-						array('id_alert')
-					);
-					updateMemberData($alert_ids, array('alerts' => '+'));
-				}
-				$smcFunc['db_transaction']('commit');
+				$pref = isset($prefs[$id]['msg_mention']) ? (int) $prefs[$id]['msg_mention'] : 1;
+				$want[$id] = ($pref & 0x01) | (!empty($modSettings['mentions_expanded_email']) && !empty($member['email_address']) ? $pref & 0x02 : 0);
 			}
-			catch (Throwable $error)
-			{
-				$smcFunc['db_transaction']('rollback');
-				throw $error;
-			}
+
+			$want = $this->send(array_filter($want), $msg, $poster, $d, $post);
+
+			// Another task is busy with the same members. Leave this one to be tried again.
+			if ($want === false)
+				return false;
+
+			foreach ($want as $id => $how)
+				if ($how & 0x02)
+				{
+					$lang = empty($members[$id]['lngfile']) || empty($modSettings['userLanguage']) ? $language : $members[$id]['lngfile'];
+					$email[$lang][] = $members[$id]['email_address'];
+				}
 		}
 
 		// Email delivery happens after the DB transaction. A crashed mail process
@@ -249,8 +203,9 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 					un_htmlspecialchars($post['subject']),
 					$scripturl . '?msg=' . $msg,
 					un_htmlspecialchars($mbname));
-				foreach ($addresses as $address)
-					sendmail($address, $subject, $body, null, 'mex_' . $msg, false, 3);
+
+				// SMF puts each address in its mail queue separately, so nobody sees the others.
+				sendmail($addresses, $subject, $body, null, 'mex_' . $msg, false, 3);
 			}
 		}
 
@@ -265,5 +220,160 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 			);
 		}
 		return true;
+	}
+
+	/**
+	 * SQL for "is this member in one of these groups?"
+	 *
+	 * Group 0 ("Regular Members") only applies to members with no primary group, exactly
+	 * as SMF builds $user_info['groups'].
+	 */
+	private function inGroups($name, array $groups, array &$params)
+	{
+		if (empty($groups))
+			return '1=0';
+
+		$params[$name] = $groups;
+		$sql = 'mem.id_group IN ({array_int:' . $name . '})';
+
+		$groups = array_values(array_filter($groups, function ($id)
+		{
+			return $id > 0;
+		}));
+		if (!empty($groups))
+		{
+			$params[$name . '_named'] = $groups;
+			$sql .= ' OR mem.id_post_group IN ({array_int:' . $name . '_named})';
+
+			$extra = array();
+			foreach ($groups as $i => $id)
+			{
+				$params[$name . '_' . $i] = $id;
+				$extra[] = 'FIND_IN_SET({int:' . $name . '_' . $i . '}, mem.additional_groups) != 0';
+			}
+			$sql .= ' OR (mem.additional_groups != {string:blank} AND (' . implode(' OR ', $extra) . '))';
+		}
+
+		return '(' . $sql . ')';
+	}
+
+	/**
+	 * Claim these members for this post and send their alerts, all in one go.
+	 *
+	 * @param int[] $want id_member => how they want to know (1 = alert, 2 = email)
+	 * @return int[]|bool Those we got, or false if another task kept getting in the way
+	 */
+	private function send(array $want, $msg, $poster, array $d, array $post)
+	{
+		global $smcFunc, $scripturl, $cache_enable;
+
+		// SMF may have already sent an alert for a mention that has since been edited out. Can't
+		// have happened if the post was never edited. This looks through all of their alerts.
+		if (!empty($want) && !empty($post['modified_time']))
+		{
+			$request = $smcFunc['db_query']('', '
+				SELECT id_member
+				FROM {db_prefix}user_alerts
+				WHERE id_member IN ({array_int:members})
+					AND content_type = {literal:msg}
+					AND content_id = {int:msg}
+					AND content_action = {literal:mention}',
+				array('members' => array_keys($want), 'msg' => $msg)
+			);
+			while ($row = $smcFunc['db_fetch_assoc']($request))
+				unset($want[(int) $row['id_member']]);
+			$smcFunc['db_free_result']($request);
+		}
+
+		$extra = $smcFunc['json_encode'](array(
+			'content_subject' => $post['subject'],
+			'content_link' => $scripturl . '?msg=' . $msg,
+		));
+
+		for ($attempt = 0; $attempt < 3 && !empty($want); $attempt++)
+		{
+			$claims = $alerts = $alert_members = array();
+			foreach ($want as $id => $how)
+			{
+				$claims[] = array($msg, $id, time());
+				if ($how & 0x01)
+				{
+					$alert_members[] = $id;
+					$alerts[] = array(time(), $id, $poster, isset($d['poster_name']) ? $d['poster_name'] : '', 'msg', $msg, 'mex_mention', 0, $extra);
+				}
+			}
+
+			// Claims, alerts and the alert counters belong to one transaction, so a retry
+			// can't send any of them twice.
+			$smcFunc['db_transaction']('begin');
+			try
+			{
+				$smcFunc['db_insert']('ignore',
+					'{db_prefix}mentions_expanded_recipients',
+					array('id_msg' => 'int', 'id_member' => 'int', 'processed_time' => 'int'),
+					$claims,
+					array('id_msg', 'id_member')
+				);
+
+				// Did another task get to some of them first? Take those out and start again.
+				if ($smcFunc['db_affected_rows']() != count($claims))
+				{
+					$smcFunc['db_transaction']('rollback');
+
+					$request = $smcFunc['db_query']('', '
+						SELECT id_member
+						FROM {db_prefix}mentions_expanded_recipients
+						WHERE id_msg = {int:msg}
+							AND id_member IN ({array_int:members})',
+						array('msg' => $msg, 'members' => array_keys($want))
+					);
+					while ($row = $smcFunc['db_fetch_assoc']($request))
+						unset($want[(int) $row['id_member']]);
+					$smcFunc['db_free_result']($request);
+					continue;
+				}
+
+				if (!empty($alerts))
+				{
+					$smcFunc['db_insert']('',
+						'{db_prefix}user_alerts',
+						array('alert_time' => 'int', 'id_member' => 'int', 'id_member_started' => 'int',
+							'member_name' => 'string', 'content_type' => 'string', 'content_id' => 'int',
+							'content_action' => 'string', 'is_read' => 'int', 'extra' => 'string'),
+						$alerts,
+						array('id_alert')
+					);
+
+					// Each of them has one more. updateMemberData() would count every alert
+					// they have again, member by member.
+					$smcFunc['db_query']('', '
+						UPDATE {db_prefix}members
+						SET alerts = alerts + 1
+						WHERE id_member IN ({array_int:members})',
+						array('members' => $alert_members)
+					);
+				}
+				$smcFunc['db_transaction']('commit');
+			}
+			catch (Throwable $error)
+			{
+				$smcFunc['db_transaction']('rollback');
+				throw $error;
+			}
+
+			// SMF keeps these for a minute when caching is turned up.
+			if (!empty($cache_enable) && $cache_enable >= 2)
+				foreach ($alert_members as $id)
+				{
+					cache_put_data('user_settings-' . $id, null, 60);
+					if ($cache_enable >= 3)
+						foreach (array('profile', 'normal', 'minimal') as $set)
+							cache_put_data('member_data-' . $set . '-' . $id, null, 120);
+				}
+
+			return $want;
+		}
+
+		return empty($want) ? array() : false;
 	}
 }

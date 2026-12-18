@@ -1,4 +1,4 @@
-[size=14pt][b]Board Rules[/b][/size] v1.0.3 for SMF 2.1.x
+[size=14pt][b]Board Rules[/b][/size] v1.1.0 for SMF 2.1.x
 By [url=https://boredskull.net]BoredSkull[/url] - ISC License
 
 A complete, hook-based rules system for your forum. No core files are edited.
@@ -38,4 +38,15 @@ Tick "Remove all data associated with this modification" to delete the rules tab
 [li]Deleting a member now removes their acceptance record.[/li]
 [li]The readme now shows correctly in the Package Manager.[/li]
 [li]Added an upgrade path from 1.0.2 (and 1.0.1); rules, acceptances and settings are kept.[/li]
+[/list]
+
+[b]Changes in v1.1.0 (efficiency release)[/b]
+[list]
+[li]Boards without rules of their own no longer use the database. With caching off, opening any board used to load every rule on the forum to check.[/li]
+[li]Boards with rules only load the rules for that board.[/li]
+[li]Members who have accepted the latest rules are only checked once per visit, not on every page.[/li]
+[li]The stylesheet is only loaded on pages that show rules. Other pages just get the menu icon.[/li]
+[li]Fixed: the error page for a board that visitors can't open showed them its name and rules.[/li]
+[li]The rules page, registration and alert code is only loaded when it is needed.[/li]
+[li]Upgrades from 1.0.1, 1.0.2 and 1.0.3; rules, acceptances and settings are kept.[/li]
 [/list]

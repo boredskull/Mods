@@ -19,7 +19,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.5
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -27,7 +27,7 @@ if (!defined('SMF'))
 
 class Clubs
 {
-	const VERSION = '1.1.5';
+	const VERSION = '1.2.0';
 
 	public static $types = array('open', 'closed', 'private', 'readonly');
 	public static $in_group = array('owner', 'leader', 'member');
@@ -96,7 +96,7 @@ class Clubs
 
 	public static function load($id_club, $fresh = false)
 	{
-		global $smcFunc;
+		global $smcFunc, $user_info;
 
 		$id_club = (int) $id_club;
 		if ($id_club <= 0)
@@ -105,14 +105,20 @@ class Clubs
 			return self::$clubs[$id_club];
 
 		$request = $smcFunc['db_query']('', '
-			SELECT id_club, name, description, type, status, id_owner, id_group, id_board, icon, color,
-				member_events, num_members, created, id_profile, id_ban_group, guests
-			FROM {db_prefix}clubs
-			WHERE id_club = {int:id}',
-			array('id' => $id_club)
+			SELECT c.id_club, c.name, c.description, c.type, c.status, c.id_owner, c.id_group, c.id_board, c.icon, c.color,
+				c.member_events, c.num_members, c.created, c.id_profile, c.id_ban_group, c.guests, cm.role AS my_role
+			FROM {db_prefix}clubs AS c
+				LEFT JOIN {db_prefix}club_members AS cm ON (cm.id_club = c.id_club AND cm.id_member = {int:me})
+			WHERE c.id_club = {int:id}',
+			array('id' => $id_club, 'me' => empty($user_info['id']) ? 0 : (int) $user_info['id'])
 		);
 		$row = $smcFunc['db_fetch_assoc']($request);
 		$smcFunc['db_free_result']($request);
+
+		// Nearly everything that loads a club goes on to ask what this member is in it.
+		if (!empty($row) && !empty($user_info['id']))
+			self::$roles[$id_club . ':' . (int) $user_info['id']] = $row['my_role'];
+		unset($row['my_role']);
 
 		if (!empty($row))
 			foreach (array('id_club', 'id_owner', 'id_group', 'id_board', 'member_events', 'num_members', 'created', 'id_profile', 'id_ban_group', 'guests') as $key)
@@ -128,21 +134,22 @@ class Clubs
 			if (strpos($key, (int) $id_club . ':') === 0)
 				unset(self::$roles[$key]);
 		self::$map = null;
-		cache_put_data('clubs_board_map', null, 0);
+		updateSettings(array('clubs_board_map' => ''));
 	}
 
 	/**
-	 * id_board => id_club for every club board.
+	 * id_board => id_club for every club board. Kept with SMF's settings, and made again when
+	 * it's next needed after a club or board is added, changed or removed.
 	 */
 	public static function boardMap()
 	{
-		global $smcFunc;
+		global $smcFunc, $modSettings;
 
 		if (self::$map !== null)
 			return self::$map;
 
-		if (($cached = cache_get_data('clubs_board_map', 600)) !== null)
-			return self::$map = $cached;
+		if (!empty($modSettings['clubs_board_map']) && is_array($saved = json_decode($modSettings['clubs_board_map'], true)))
+			return self::$map = $saved;
 
 		$map = array();
 		$request = $smcFunc['db_query']('', '
@@ -154,7 +161,7 @@ class Clubs
 			$map[(int) $row[0]] = (int) $row[1];
 		$smcFunc['db_free_result']($request);
 
-		cache_put_data('clubs_board_map', $map, 600);
+		updateSettings(array('clubs_board_map' => json_encode($map)));
 
 		return self::$map = $map;
 	}
@@ -817,8 +824,9 @@ class Clubs
 			SELECT id_member
 			FROM {db_prefix}club_members
 			WHERE id_club = {int:club}
-				AND role IN ({array_string:roles})',
-			array('club' => (int) $id_club, 'roles' => array('owner', 'leader'))
+				AND role IN ({array_string:roles})
+			ORDER BY CASE role WHEN {string:owner} THEN 0 ELSE 1 END, joined, id_member',
+			array('club' => (int) $id_club, 'roles' => array('owner', 'leader'), 'owner' => 'owner')
 		);
 		while ($row = $smcFunc['db_fetch_row']($request))
 			$ids[] = (int) $row[0];
@@ -1456,66 +1464,23 @@ class Clubs
 	 * Hooks
 	 * ---------------------------------------------------------------- */
 
-	public static function actions(&$actionArray)
-	{
-		$actionArray['clubs'] = array('Clubs-Pages.php', 'Clubs_Pages::action');
-	}
-
-	public static function menuButtons(&$buttons)
-	{
-		global $txt, $scripturl;
-
-		if (!self::enabled() || !self::setting('show_menu', 1))
-			return;
-
-		loadLanguage('Clubs');
-
-		$button = array('clubs' => array(
-			'title' => $txt['clubs_menu'],
-			'href' => $scripturl . '?action=clubs',
-			'show' => allowedTo('clubs_view'),
-			'icon' => 'members',
-		));
-
-		$keys = array_keys($buttons);
-		$after = in_array('activity', $keys, true) ? 'activity' : 'home';
-		$pos = array_search($after, $keys, true);
-		$buttons = $pos === false ? $button + $buttons : array_slice($buttons, 0, $pos + 1, true) + $button + array_slice($buttons, $pos + 1, null, true);
-	}
-
 	/**
-	 * integrate_load_theme: show the club header above club boards and topics.
+	 * Show the club's header above one of its boards or topics. Called by Clubs_Hooks::loadTheme().
 	 */
-	public static function loadTheme()
+	public static function boardHeader($id_club)
 	{
-		global $board, $context, $scripturl, $user_info;
+		global $context, $scripturl, $board_info, $user_info, $modSettings;
 
-		// Finish an upgrade the package manager couldn't run (see runUpgrades()).
-		if (!empty($user_info['is_admin']) && self::setting('upgraded', '') !== self::VERSION)
-			self::runUpgrades();
-
-		if (!self::enabled())
+		// SMF loads the theme for its "you can't see this" page too. Don't give away the club.
+		if (!empty($board_info['error']) && ($board_info['error'] !== 'access' || empty($user_info['is_mod']) || !empty($modSettings['deny_boards_access'])))
 			return;
 
-		loadCSSFile('clubs.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_clubs');
-
-		if (empty($board) || isset($_REQUEST['xml']) || isset($_REQUEST['api']))
-			return;
-
-		$action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-		if ($action !== '' && $action !== 'post')
-			return;
-
-		$map = self::boardMap();
-		if (!isset($map[(int) $board]))
-			return;
-
-		$club = self::load($map[(int) $board]);
+		$club = self::load($id_club);
 		if (!$club)
 			return;
 
 		loadLanguage('Clubs');
-		loadTemplate('Clubs');
+		self::loadTemplate();
 
 		$context['club_header'] = array(
 			'club' => $club,
@@ -1530,19 +1495,13 @@ class Clubs
 	}
 
 	/**
-	 * integrate_mark_read_button runs on the board index after the
-	 * categories are built; use it to hide the Clubs category there.
+	 * The templates and their stylesheet. The stylesheet is kept out of SMF's combined file, or
+	 * club pages would get their own copy of the whole forum stylesheet.
 	 */
-	public static function boardIndex()
+	public static function loadTemplate()
 	{
-		global $context;
-
-		if (!self::enabled() || !self::setting('hide_index', 1))
-			return;
-
-		$cat = (int) self::setting('category', 0);
-		if ($cat > 0 && isset($context['categories'][$cat]))
-			unset($context['categories'][$cat]);
+		loadTemplate('Clubs');
+		loadCSSFile('clubs.css', array('minimize' => false, 'seed' => self::VERSION), 'smf_clubs');
 	}
 
 	public static function deleteMembers($users)
@@ -1558,6 +1517,13 @@ class Clubs
 		$owned = array();
 		while ($row = $smcFunc['db_fetch_row']($request))
 			$owned[] = (int) $row[0];
+		$smcFunc['db_free_result']($request);
+
+		// Only the clubs they were in need counting again.
+		$request = $smcFunc['db_query']('', 'SELECT DISTINCT id_club FROM {db_prefix}club_members WHERE id_member IN ({array_int:u})', array('u' => $users));
+		$in = array();
+		while ($row = $smcFunc['db_fetch_row']($request))
+			$in[] = (int) $row[0];
 		$smcFunc['db_free_result']($request);
 
 		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}club_members WHERE id_member IN ({array_int:u})', array('u' => $users));
@@ -1585,12 +1551,7 @@ class Clubs
 			self::syncModerators($id_club);
 		}
 
-		$request = $smcFunc['db_query']('', 'SELECT id_club FROM {db_prefix}clubs', array());
-		$all = array();
-		while ($row = $smcFunc['db_fetch_row']($request))
-			$all[] = (int) $row[0];
-		$smcFunc['db_free_result']($request);
-		foreach ($all as $id_club)
+		foreach (array_diff($in, $owned) as $id_club)
 			self::updateCount($id_club);
 	}
 

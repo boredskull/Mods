@@ -8,3 +8,12 @@ $smcFunc['db_query']('', '
 	WHERE task_class = {string:class}',
 	array('class' => 'MentionsExpanded_Notify')
 );
+
+// Hand our alerts over to SMF, so members who haven't read them yet still can.
+$smcFunc['db_query']('', '
+	UPDATE {db_prefix}user_alerts
+	SET content_action = {literal:mention}
+	WHERE content_type = {literal:msg}
+		AND content_action = {literal:mex_mention}',
+	array()
+);

@@ -13,6 +13,7 @@
 	var cfg = {};
 	var configReady = false;
 	var formatsDone = false;
+	var found = false;
 
 	function readConfig() {
 		if (configReady)
@@ -305,7 +306,7 @@
 				if (container)
 					labelCustomButtons(container);
 				if (readConfig() && setup(instance, ta))
-					ta.bbmReady = true;
+					ta.bbmReady = found = true;
 			}
 		});
 	}
@@ -317,12 +318,14 @@
 	function start() {
 		readConfig();
 		registerFormats();
-		var tries = 0;
+		// Wait for the editor to appear. Once it has, look a few more times in case there's
+		// another, then stop.
+		var tries = 0, extra = 0;
 		var timer = setInterval(function () {
 			readConfig();
 			registerFormats();
 			scan();
-			if (++tries > 60)
+			if (++tries > 60 || (formatsDone && found && ++extra > 4))
 				clearInterval(timer);
 		}, 250);
 		scan();

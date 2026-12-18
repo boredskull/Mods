@@ -170,7 +170,7 @@ if (!class_exists('Clubs'))
 	require_once($sourcedir . '/Clubs.php');
 loadLanguage('Clubs');
 
-if (defined('Clubs::VERSION') && Clubs::VERSION === '1.1.5' && method_exists('Clubs', 'runUpgrades'))
+if (defined('Clubs::VERSION') && Clubs::VERSION === '1.2.0' && method_exists('Clubs', 'runUpgrades'))
 	Clubs::runUpgrades();
 else
 {

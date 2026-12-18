@@ -1,4 +1,4 @@
-[size=4][b]Rich Link Previews[/b][/size] 1.0.3
+[size=4][b]Rich Link Previews[/b][/size] 1.1.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Paste a link and get a preview card. Members don't need any BBCode: when a post is saved, plain URLs and [nobbc][url][/nobbc] links are found automatically, and each website's title, description and thumbnail are shown under the post.
@@ -32,4 +32,14 @@ SMF 2.1.x, PHP 7.0+, and the PHP cURL extension for external links (DOM and intl
 [list]
 [li]Links that weren't looked up because a post's time limit ran out are no longer saved as failed. Before, they were blocked for every post for 24 hours, and the post kept a basic card permanently. They are now looked up again in the background.[/li]
 [li]The weekly clean-up of old data now also runs when "Fetch previews in the background" is off.[/li]
+[/list]
+
+[b]v1.1.0 (efficiency release)[/b]
+[list]
+[li]The mod is no longer loaded on every page. Topics load a small part of it, and posting loads the rest.[/li]
+[li]The stylesheet has its own file, so visitors no longer download the whole forum stylesheet a second time for topics with cards.[/li]
+[li]Posts whose only links never get a card, such as YouTube videos, pictures and excluded domains, no longer start a background job.[/li]
+[li]New posts without links no longer use the database at all.[/li]
+[li]What's already known about a post's links is read together, and each website's address is only looked up once per job.[/li]
+[li]Existing settings and previews are kept.[/li]
 [/list]

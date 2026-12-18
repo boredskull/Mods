@@ -1,0 +1,85 @@
+/**
+ * Advanced BBCode & Editor Manager: admin panel
+ * BoredSkull https://boredskull.net (c) 2026, ISC licence
+ */
+
+/* ===== Admin ===== */
+.bbm_actions { margin: 0.6em 0; }
+.bbm_table td { vertical-align: top; }
+.bbm_nowrap { white-space: nowrap; }
+.bbm_usage { font-size: 0.85em; word-break: break-all; }
+.bbm_warn { color: #c0392b; font-size: 0.85em; }
+.bbm_status { display: inline-block; padding: 0.1em 0.6em; border-radius: 1em; font-size: 0.85em; font-weight: bold; text-decoration: none !important; }
+.bbm_on { background: rgba(60, 143, 78, 0.18); color: #2d7a3e; }
+.bbm_off { background: rgba(192, 57, 43, 0.15); color: #b03a2e; }
+.bbm_error_list { margin: 0.3em 0 0 1.2em; }
+.bbm_inline { display: inline; }
+.bbm_form textarea.bbm_code { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+.bbm_tag_input { width: 10em; }
+.bbm_radios { border: 0; padding: 0; margin: 0; }
+.bbm_radios label { display: block; margin-bottom: 0.35em; }
+.bbm_param { border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 6px; padding: 0.6em; margin: 0 0 0.6em; }
+.bbm_param_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5em 0.8em; margin-bottom: 0.5em; }
+.bbm_param_grid label { display: flex; flex-direction: column; font-size: 0.85em; gap: 0.2em; }
+.bbm_param_grid label.bbm_param_check { flex-direction: row; align-items: center; gap: 0.4em; }
+.bbm_param_grid .bbm_wide { grid-column: 1 / -1; }
+.bbm_param:not([data-type="number"]) .bbm_for_number,
+.bbm_param:not([data-type="text"]) .bbm_for_text,
+.bbm_param:not([data-type="choice"]) .bbm_for_choice { display: none; }
+.bbm_starters { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; margin-bottom: 0.5em; }
+.bbm_placeholders { display: flex; flex-wrap: wrap; gap: 0.3em; margin-bottom: 0.4em; min-height: 1.6em; }
+.bbm_chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+	padding: 0.2em 0.6em;
+	border: 1px solid rgba(127, 127, 127, 0.4);
+	border-radius: 1em;
+	background: rgba(127, 127, 127, 0.1);
+	font: inherit;
+	font-size: 0.85em;
+	color: inherit;
+	cursor: pointer;
+	user-select: none;
+}
+.bbm_chip:focus-visible { outline: 2px solid currentColor; }
+.bbm_chip_custom { border-color: rgba(61, 127, 184, 0.6); background: rgba(61, 127, 184, 0.12); }
+.bbm_chip_sep { border-style: dashed; opacity: 0.8; }
+.bbm_chip_x, .bbm_row_x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.1em; line-height: 1; padding: 0 0.1em; opacity: 0.6; }
+.bbm_chip_x:hover, .bbm_row_x:hover { opacity: 1; }
+.bbm_dragging { opacity: 0.4; }
+.bbm_rows { display: flex; flex-direction: column; gap: 0.5em; }
+.bbm_row, .bbm_pool {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35em;
+	align-items: center;
+	min-height: 2.4em;
+	padding: 0.4em;
+	border: 1px dashed rgba(127, 127, 127, 0.45);
+	border-radius: 6px;
+}
+.bbm_row { position: relative; padding-right: 2em; }
+.bbm_row_x { position: absolute; right: 0.4em; top: 0.4em; }
+.bbm_pool { max-height: 220px; overflow-y: auto; margin-top: 0.4em; }
+.bbm_drop { border-color: #3d7fb8; background: rgba(61, 127, 184, 0.08); }
+.bbm_pool_filter { margin-left: 0.5em; }
+.bbm_preview_area { border: 1px dashed rgba(127, 127, 127, 0.4); border-radius: 6px; padding: 0.6em 1em; min-height: 2.5em; }
+.bbm_preview_area.bbm_loading { opacity: 0.55; }
+.bbm_library { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.8em; margin-top: 0.6em; }
+.bbm_library_item h4 { margin: 0 0 0.3em; }
+.bbm_library_item .bbm_preview_area { margin: 0.5em 0; }
+.bbm_check_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.2em 0.8em; }
+.bbm_allowed fieldset { border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 6px; margin: 0 0 0.6em; padding: 0.5em 0.8em; }
+.bbm_allowed.bbm_disabled { opacity: 0.45; }
+.bbm_board_list { max-height: 320px; overflow-y: auto; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 6px; padding: 0.4em 0.6em; }
+.bbm_board_list label, .bbm_board_cat { display: block; }
+.bbm_board_cat { margin-top: 0.4em; }
+.bbm_icon_preview { width: 16px; height: 16px; vertical-align: middle; margin-right: 0.5em; }
+.bbm_checks { list-style: none; margin: 0; padding: 0; }
+.bbm_checks li { padding: 0.25em 0 0.25em 1.6em; position: relative; }
+.bbm_checks li::before { position: absolute; left: 0; font-weight: bold; }
+.bbm_check_ok::before { content: "\2713"; color: #2d7a3e; }
+.bbm_check_warn::before { content: "!"; color: #c98a12; }
+.bbm_check_bad::before { content: "\00d7"; color: #c0392b; }
+.bbm_tag_cloud code { display: inline-block; margin: 0 0.2em 0.3em 0; }

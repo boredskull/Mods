@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.5
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -25,8 +25,8 @@ class Clubs_Pages
 		isAllowedTo('clubs_view');
 
 		loadLanguage('Clubs');
-		loadTemplate('Clubs');
-		loadJavaScriptFile('clubs.js', array('minimize' => true, 'defer' => true, 'seed' => Clubs::VERSION), 'smf_clubs');
+		Clubs::loadTemplate();
+		loadJavaScriptFile('clubs.js', array('minimize' => false, 'defer' => true, 'seed' => Clubs::VERSION), 'smf_clubs');
 
 		$context['clubs_url'] = $scripturl . '?action=clubs';
 		$context['clubs_session'] = ';' . $context['session_var'] . '=' . $context['session_id'];
@@ -114,25 +114,40 @@ class Clubs_Pages
 		return $found;
 	}
 
-	protected static function people(array $ids)
+	/**
+	 * Names, links and avatars. SMF's own member loading would also fetch everybody's signature,
+	 * groups, custom fields and more, none of which is shown here.
+	 */
+	protected static function people(array $ids, $with_avatar = true)
 	{
-		global $memberContext;
+		global $smcFunc, $scripturl, $txt;
 
 		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
 		$out = array();
 		if (empty($ids))
 			return $out;
 
-		foreach ((array) loadMemberData($ids) as $id)
-			if (loadMemberContext($id))
-				$out[$id] = array(
-					'id' => $id,
-					'name' => $memberContext[$id]['name'],
-					'link' => $memberContext[$id]['link'],
-					'avatar' => !empty($memberContext[$id]['avatar']['href']) ? $memberContext[$id]['avatar']['href'] : '',
-				);
+		$request = $smcFunc['db_query']('', '
+			SELECT mem.id_member, mem.real_name' . ($with_avatar ? ', mem.email_address, mem.avatar, a.filename' : '') . '
+			FROM {db_prefix}members AS mem' . ($with_avatar ? '
+				LEFT JOIN {db_prefix}attachments AS a ON (a.id_member = mem.id_member)' : '') . '
+			WHERE mem.id_member IN ({array_int:ids})',
+			array('ids' => $ids)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+		{
+			$avatar = $with_avatar ? set_avatar_data(array('avatar' => $row['avatar'], 'email' => $row['email_address'], 'filename' => $row['filename'])) : array();
+			$out[(int) $row['id_member']] = array(
+				'id' => (int) $row['id_member'],
+				'name' => $row['real_name'],
+				'link' => '<a href="' . $scripturl . '?action=profile;u=' . $row['id_member'] . '" title="' . sprintf($txt['view_profile_of_username'], $row['real_name']) . '">' . $row['real_name'] . '</a>',
+				'avatar' => !empty($avatar['href']) ? $avatar['href'] : '',
+			);
+		}
+		$smcFunc['db_free_result']($request);
 
-		return $out;
+		// In the order they were asked for.
+		return array_replace(array_intersect_key(array_flip($ids), $out), $out);
 	}
 
 	public static function card(array $row)
@@ -464,7 +479,10 @@ class Clubs_Pages
 
 		$people = self::people(array_merge($leaders, $recent));
 		$context['club_leaders'] = array_values(array_intersect_key($people, array_flip($leaders)));
-		$context['club_recent'] = array_values(array_intersect_key($people, array_flip($recent)));
+		$context['club_recent'] = array();
+		foreach ($recent as $id)
+			if (isset($people[$id]))
+				$context['club_recent'][] = $people[$id];
 
 		$context['club_topics'] = array();
 		$context['club_events'] = array();
@@ -520,36 +538,50 @@ class Clubs_Pages
 	{
 		global $context, $smcFunc;
 
+		$is_leader = Clubs::isLeader($club);
 		$lists = array('leaders' => array(), 'members' => array(), 'pending' => array(), 'invited' => array(), 'banned' => array());
-		$messages = array();
 		$all = array();
+		$per_page = 48;
 
-		$request = $smcFunc['db_query']('', '
+		// Everybody except ordinary members, then one page of those.
+		// Requests, invitations and bans are only for leaders.
+		$roles = $is_leader ? array('owner', 'leader', 'pending', 'invited', 'banned') : array('owner', 'leader');
+		$select = '
 			SELECT id_member, role, joined, message
 			FROM {db_prefix}club_members
 			WHERE id_club = {int:club}
-			ORDER BY CASE role WHEN {string:owner} THEN 0 WHEN {string:leader} THEN 1 ELSE 2 END, joined
-			LIMIT 1000',
-			array('club' => $club['id_club'], 'owner' => 'owner', 'leader' => 'leader')
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
+				AND role IN ({array_string:roles})
+			ORDER BY CASE role WHEN {string:owner} THEN 0 WHEN {string:leader} THEN 1 ELSE 2 END, joined, id_member
+			LIMIT {int:start}, {int:limit}';
+		$params = array('club' => $club['id_club'], 'owner' => 'owner', 'leader' => 'leader');
+
+		$add = function ($params) use ($select, $smcFunc, &$lists, &$all)
 		{
-			$id = (int) $row['id_member'];
-			$key = in_array($row['role'], array('owner', 'leader'), true) ? 'leaders' : ($row['role'] === 'member' ? 'members' : $row['role']);
-			if (!isset($lists[$key]))
-				continue;
-			$lists[$key][$id] = array('role' => $row['role'], 'joined' => timeformat($row['joined']), 'message' => $row['message']);
-			$all[] = $id;
-		}
-		$smcFunc['db_free_result']($request);
+			$request = $smcFunc['db_query']('', $select, $params);
+			while ($row = $smcFunc['db_fetch_assoc']($request))
+			{
+				$id = (int) $row['id_member'];
+				$key = in_array($row['role'], array('owner', 'leader'), true) ? 'leaders' : ($row['role'] === 'member' ? 'members' : $row['role']);
+				$lists[$key][$id] = array('role' => $row['role'], 'joined' => timeformat($row['joined']), 'message' => $row['message']);
+				$all[] = $id;
+			}
+			$smcFunc['db_free_result']($request);
+		};
+
+		$add($params + array('roles' => $roles, 'start' => 0, 'limit' => 1000));
+
+		// The club's own count includes its leaders.
+		$total = max(0, $club['num_members'] - count($lists['leaders']));
+		$start = isset($_GET['start']) ? max(0, (int) $_GET['start']) : 0;
+		$context['page_index'] = $total > $per_page ? constructPageIndex($context['club']['url'] . ';tab=members', $start, $total, $per_page) : '';
+		$add($params + array('roles' => array('member'), 'start' => $total > $per_page ? $start : 0, 'limit' => $per_page));
+		$context['club_members_total'] = max($total, count($lists['members']));
 
 		$people = self::people($all);
-		$is_leader = Clubs::isLeader($club);
 
 		$context['club_members'] = array();
 		foreach ($lists as $key => $rows)
 		{
-			// Requests, invitations and bans are only for leaders.
 			if (!$is_leader && in_array($key, array('pending', 'invited', 'banned'), true))
 				continue;
 
@@ -660,17 +692,18 @@ class Clubs_Pages
 		if (!empty($events))
 		{
 			$request = $smcFunc['db_query']('', '
-				SELECT id_event, id_member, status
+				SELECT id_event, status, COUNT(*) AS total, MAX(CASE WHEN id_member = {int:me} THEN 1 ELSE 0 END) AS mine
 				FROM {db_prefix}club_rsvp
-				WHERE id_event IN ({array_int:events})',
-				array('events' => array_keys($events))
+				WHERE id_event IN ({array_int:events})
+				GROUP BY id_event, status',
+				array('events' => array_keys($events), 'me' => (int) $user_info['id'])
 			);
 			while ($row = $smcFunc['db_fetch_assoc']($request))
 			{
 				$e = (int) $row['id_event'];
 				if (isset($events[$e]['counts'][$row['status']]))
-					$events[$e]['counts'][$row['status']]++;
-				if ((int) $row['id_member'] === (int) $user_info['id'])
+					$events[$e]['counts'][$row['status']] = (int) $row['total'];
+				if (!empty($row['mine']))
 					$events[$e]['mine'] = $row['status'];
 			}
 			$smcFunc['db_free_result']($request);
@@ -748,7 +781,7 @@ class Clubs_Pages
 			while ($row = $smcFunc['db_fetch_row']($request))
 				$ids[] = (int) $row[0];
 			$smcFunc['db_free_result']($request);
-			$context['club_transfer_to'] = self::people($ids);
+			$context['club_transfer_to'] = self::people($ids, false);
 		}
 	}
 
@@ -1231,7 +1264,7 @@ class Clubs_Pages
 
 		isAllowedTo('admin_forum');
 		loadLanguage('Clubs');
-		loadTemplate('Clubs');
+		Clubs::loadTemplate();
 
 		$context['page_title'] = $txt['clubs_title'];
 		$context['clubs_admin_url'] = $scripturl . '?action=admin;area=clubs';
@@ -1285,10 +1318,12 @@ class Clubs_Pages
 			if (empty($_POST['clubs_types']))
 				$_POST['clubs_types'] = array('open');
 
+			$access = array(Clubs::setting('guests', 1), Clubs::setting('gmods_private', 1), Clubs::setting('ban_hides', 1));
 			saveDBSettings($config_vars);
 
-			// Guest and moderator access may have changed.
-			self::resyncAll();
+			// Every club's boards have to be set up again, but only if who can see them changed.
+			if ($access != array(Clubs::setting('guests', 1), Clubs::setting('gmods_private', 1), Clubs::setting('ban_hides', 1)))
+				self::resyncAll();
 
 			$_SESSION['adm-save'] = true;
 			redirectexit('action=admin;area=clubs');

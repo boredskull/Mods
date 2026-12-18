@@ -9,7 +9,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.3
+ * @version 1.1.0
  */
 
 function template_richlinks_block(array $cards)

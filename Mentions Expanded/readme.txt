@@ -1,4 +1,4 @@
-[size=5][b]Mentions Expanded[/b][/size] 1.1.1 by [url=https://boredskull.net]BoredSkull[/url]
+[size=5][b]Mentions Expanded[/b][/size] 1.2.0 by [url=https://boredskull.net]BoredSkull[/url]
 For SMF 2.1.x - built on SMF's core mentions, 100% hooks, no file edits.
 
 [b]Adds[/b]
@@ -29,6 +29,19 @@ For SMF 2.1.x - built on SMF's core mentions, 100% hooks, no file edits.
 
 [b]License[/b]
 ISC - see license.txt.
+
+[b]What's new in v1.2.0 (efficiency release)[/b]
+[list]
+[li]Notifications are claimed, sent and counted a whole batch at a time, instead of member by member.[/li]
+[li]Emails go into SMF's mail queue together instead of one at a time.[/li]
+[li]Which groups can see the board is looked up once, not for every member.[/li]
+[li]Posting and editing only use the database when the post really has one of these mentions in it. Email addresses and normal mentions are ignored.[/li]
+[li]Group names are looked up at most once per page, and only if a post might have a group mention. Forums without caching used to look them up for every post with an @ in it.[/li]
+[li]The list of who was notified is cleared after 30 days by SMF's weekly maintenance. It used to grow forever.[/li]
+[li]Fixed: adding or removing a normal mention or quote in a post deleted everybody's @everyone, @here and group alerts for it.[/li]
+[li]Fixed: a mention with BBC straight after it, such as [nobbc][b]@everyone[/b][/nobbc], was highlighted but nobody was notified.[/li]
+[li]Upgrades from 1.0.x, 1.1.0 and 1.1.1. Settings, permissions and history are kept.[/li]
+[/list]
 
 [b]What's new in v1.1.1[/b]
 [list]

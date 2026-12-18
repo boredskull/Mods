@@ -1,5 +1,5 @@
 <?php
-/** Mentions Expanded v1.1.1 non-destructive schema upgrade. */
+/** Mentions Expanded non-destructive schema upgrade. */
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
 	require_once(dirname(__FILE__) . '/SSI.php');
 elseif (!defined('SMF'))

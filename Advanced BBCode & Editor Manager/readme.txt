@@ -1,4 +1,4 @@
-[size=4][b]Advanced BBCode & Editor Manager[/b][/size] 1.1.0
+[size=4][b]Advanced BBCode & Editor Manager[/b][/size] 1.2.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 One place to manage your forum's posting experience: custom BBCodes, toolbar layouts, and which formatting each membergroup can use in each board. Hooks only, with no core or theme edits.
@@ -63,4 +63,15 @@ SMF 2.1.x and PHP 7.0+. GD is recommended for icon uploads.
 [li]Appearance admin tab for custom BBCode text, background, border, and title colours.[/li]
 [li]Per-theme overrides or global fallback. Disabled overrides preserve existing theme styles.[/li]
 [li]Strict hex validation and CSRF-protected saves.[/li]
+[/list]
+
+[b]Version 1.2.0 (efficiency release)[/b]
+[list]
+[li]Pages no longer use the database to look up custom BBCodes. With caching off, this used to take three queries on nearly every page.[/li]
+[li]Pages without an editor only load the part of the mod that shows BBCodes.[/li]
+[li]Styles for the admin panel and the editor are only loaded there. If none of your BBCodes use the mod's own designs, its styles aren't loaded at all.[/li]
+[li]The editor script stops looking for editors once it has found them, instead of checking four times a second for 15 seconds.[/li]
+[li]Button names for the toolbar builder are only saved when an admin opens an editor. On forums with more than one language, they used to be saved again each time somebody with another language opened one.[/li]
+[li]Saving a change only reads through the saved revisions if there are uploaded icons to tidy up.[/li]
+[li]Upgrades directly from 1.0.0, 1.0.1, 1.0.2 and 1.1.0. Your BBCodes, profiles, assignments and history are kept.[/li]
 [/list]

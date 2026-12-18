@@ -3,432 +3,25 @@
 /**
  * Advanced BBCode & Editor Manager for SMF 2.1
  *
- * Runtime: registers custom BBCodes, builds the editor toolbar from
- * the active profile, and enforces each profile's allowed tags on the server.
+ * Builds the editor toolbar from the active profile, and enforces each
+ * profile's allowed tags on the server. Showing custom BBCodes in posts is in
+ * BBCodeManager-Tags.php, so that pages without an editor only load that.
  *
  * @package BBCodeManager
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-class BBM
+require_once(__DIR__ . '/BBCodeManager-Tags.php');
+
+class BBM extends BBM_Tags
 {
-	const VERSION = '1.1.0';
-	const MAX_PARAMS = 6;
-
-	public static $modes = array('parsed', 'unparsed', 'closed');
-	public static $param_types = array('text', 'number', 'color', 'url', 'choice');
-	public static $contexts = array('post', 'pm', 'signature');
-
-	protected static $config = null;
-	protected static $profile = false;
 	protected static $all_tags = null;
-
-	/* ------------------------------------------------------------------
-	 * Configuration
-	 * ---------------------------------------------------------------- */
-
-	/**
-	 * Tags, profiles, rules and tooltips, cached as one array.
-	 */
-	public static function config($fresh = false)
-	{
-		global $smcFunc, $modSettings;
-
-		if (!$fresh && self::$config !== null)
-			return self::$config;
-
-		if (!$fresh && ($cached = cache_get_data('bbm_config', 3600)) !== null)
-			return self::$config = $cached;
-
-		$config = array('tags' => array(), 'profiles' => array(), 'rules' => array(), 'tooltips' => array());
-
-		$request = $smcFunc['db_query']('', '
-			SELECT id_tag, tag, title, description, mode, block_level, params, template,
-				button, icon, tooltip, shortcut, enabled, sort_order
-			FROM {db_prefix}bbm_tags
-			ORDER BY sort_order, tag',
-			array()
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			$config['tags'][(int) $row['id_tag']] = self::normaliseTag($row);
-		$smcFunc['db_free_result']($request);
-
-		$request = $smcFunc['db_query']('', '
-			SELECT id_profile, name, toolbar, allowed, is_default
-			FROM {db_prefix}bbm_profiles
-			ORDER BY name',
-			array()
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			$config['profiles'][(int) $row['id_profile']] = self::normaliseProfile($row);
-		$smcFunc['db_free_result']($request);
-
-		$request = $smcFunc['db_query']('', '
-			SELECT id_rule, id_profile, contexts, boards, id_groups, priority
-			FROM {db_prefix}bbm_rules
-			ORDER BY priority DESC, id_rule',
-			array()
-		);
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-			$config['rules'][(int) $row['id_rule']] = array(
-				'id_rule' => (int) $row['id_rule'],
-				'id_profile' => (int) $row['id_profile'],
-				'contexts' => self::csvList($row['contexts'], false),
-				'boards' => self::csvList($row['boards']),
-				'groups' => self::csvList($row['id_groups']),
-				'priority' => (int) $row['priority'],
-			);
-		$smcFunc['db_free_result']($request);
-
-		$tips = !empty($modSettings['bbm_tooltips']) ? json_decode($modSettings['bbm_tooltips'], true) : array();
-		$config['tooltips'] = is_array($tips) ? $tips : array();
-
-		cache_put_data('bbm_config', $config, 3600);
-
-		return self::$config = $config;
-	}
-
-	public static function clearCache()
-	{
-		self::$config = null;
-		self::$profile = false;
-		cache_put_data('bbm_config', null, 0);
-	}
-
-	public static function normaliseTag(array $row)
-	{
-		$params = is_array($row['params']) ? $row['params'] : json_decode((string) $row['params'], true);
-
-		return array(
-			'id_tag' => isset($row['id_tag']) ? (int) $row['id_tag'] : 0,
-			'tag' => (string) $row['tag'],
-			'title' => (string) $row['title'],
-			'description' => (string) $row['description'],
-			'mode' => in_array($row['mode'], self::$modes, true) ? $row['mode'] : 'parsed',
-			'block_level' => !empty($row['block_level']),
-			'params' => is_array($params) ? array_values($params) : array(),
-			'template' => (string) $row['template'],
-			'button' => !empty($row['button']),
-			'icon' => (string) $row['icon'],
-			'tooltip' => (string) $row['tooltip'],
-			'shortcut' => (string) $row['shortcut'],
-			'enabled' => !empty($row['enabled']),
-			'sort_order' => isset($row['sort_order']) ? (int) $row['sort_order'] : 0,
-		);
-	}
-
-	public static function normaliseProfile(array $row)
-	{
-		$toolbar = is_array($row['toolbar']) ? $row['toolbar'] : json_decode((string) $row['toolbar'], true);
-		$allowed = is_array($row['allowed']) ? $row['allowed'] : json_decode((string) $row['allowed'], true);
-
-		return array(
-			'id_profile' => isset($row['id_profile']) ? (int) $row['id_profile'] : 0,
-			'name' => (string) $row['name'],
-			'toolbar' => is_array($toolbar) ? $toolbar : array(),
-			// null means every tag is allowed
-			'allowed' => is_array($allowed) ? array_values($allowed) : null,
-			'is_default' => !empty($row['is_default']),
-		);
-	}
-
-	public static function csvList($value, $ints = true)
-	{
-		$out = array();
-		foreach (explode(',', (string) $value) as $item)
-		{
-			$item = trim($item);
-			if ($item === '')
-				continue;
-			$out[] = $ints ? (int) $item : $item;
-		}
-
-		return array_values(array_unique($out));
-	}
-
-	/* ------------------------------------------------------------------
-	 * BBCode registration
-	 * ---------------------------------------------------------------- */
-
-	/**
-	 * integrate_bbc_codes
-	 */
-	public static function bbcCodes(&$codes, &$no_autolink_tags)
-	{
-		global $modSettings;
-
-		if (empty($modSettings['bbm_enabled']))
-			return;
-
-		foreach (self::config()['tags'] as $tag)
-			if ($tag['enabled'])
-				foreach (self::buildCodes($tag) as $code)
-					$codes[] = $code;
-	}
-
-	/**
-	 * Turn one tag definition into SMF code entries. A tag with
-	 * options gets an "=" version, and a plain version too unless
-	 * an option is required.
-	 */
-	public static function buildCodes(array $t)
-	{
-		list ($before, $after) = self::splitTemplate($t);
-
-		$base = array('tag' => $t['tag'], 'bbm_id' => (int) $t['id_tag']);
-		if ($t['block_level'])
-		{
-			$base['block_level'] = true;
-			$base['trim'] = 'both';
-		}
-
-		$defaults = self::defaults($t);
-		$has_params = !empty($t['params']);
-		$required = false;
-		foreach ($t['params'] as $p)
-			if (!empty($p['required']))
-				$required = true;
-
-		$codes = array();
-
-		if ($t['mode'] === 'closed')
-		{
-			$codes[] = $base + array('type' => 'closed', 'content' => self::fill($before, $defaults));
-			return $codes;
-		}
-
-		if ($t['mode'] === 'unparsed')
-		{
-			if ($has_params)
-				$codes[] = $base + array(
-					'type' => 'unparsed_equals_content',
-					'quoted' => 'optional',
-					'content' => '$1',
-					'validate' => function (&$tag, &$data, $disabled, $params = array()) use ($t, $before, $after)
-					{
-						$values = BBM::values($t, $data[1]);
-						$data = array(BBM::fill($before, $values) . $data[0] . BBM::fill($after, $values), '');
-					},
-				);
-
-			if (!$has_params || !$required)
-				$codes[] = $base + array(
-					'type' => 'unparsed_content',
-					'content' => '$1',
-					'validate' => function (&$tag, &$data, $disabled, $params = array()) use ($before, $after, $defaults)
-					{
-						$data = BBM::fill($before, $defaults) . $data . BBM::fill($after, $defaults);
-					},
-				);
-
-			return $codes;
-		}
-
-		if ($has_params)
-			$codes[] = $base + array(
-				'type' => 'parsed_equals',
-				'quoted' => 'optional',
-				'before' => '',
-				'after' => '',
-				'validate' => function (&$tag, &$data, $disabled, $params = array()) use ($t, $before, $after)
-				{
-					$values = BBM::values($t, $data);
-					$tag['before'] = BBM::fill($before, $values);
-					$tag['after'] = BBM::fill($after, $values);
-					$data = '';
-				},
-			);
-
-		if (!$has_params || !$required)
-			$codes[] = $base + array(
-				'before' => self::fill($before, $defaults),
-				'after' => self::fill($after, $defaults),
-			);
-
-		return $codes;
-	}
-
-	public static function splitTemplate(array $t)
-	{
-		if ($t['mode'] === 'closed')
-			return array($t['template'], '');
-
-		$parts = explode('{content}', $t['template'], 2);
-
-		return array($parts[0], isset($parts[1]) ? $parts[1] : '');
-	}
-
-	public static function fill($html, array $values)
-	{
-		$map = array();
-		foreach ($values as $name => $value)
-		{
-			// If an optional URL was omitted, omit any image whose entire
-			// src attribute consists of its placeholder (no empty src request).
-			if ($value === '')
-				$html = preg_replace('~<img\b(?=[^>]*\bsrc\s*=\s*["\\\']\{' . preg_quote($name, '~') . '\}["\\\'])[^>]*\/?>~i', '', $html);
-			$map['{' . $name . '}'] = $value;
-		}
-
-		return strtr($html, $map);
-	}
-
-	public static function defaults(array $t)
-	{
-		$values = array();
-		foreach ($t['params'] as $p)
-			$values[$p['name']] = self::cleanParam($p, isset($p['default']) ? (string) $p['default'] : '', true);
-
-		return $values;
-	}
-
-	/**
-	 * Get the parameter values from the raw (HTML-escaped) "=" part of a tag.
-	 * Multiple options are separated with "|". Invalid or missing values
-	 * fall back to the default.
-	 */
-	public static function values(array $t, $raw)
-	{
-		$raw = trim(self::unescape((string) $raw));
-		if (strlen($raw) > 1 && $raw[0] === '"' && substr($raw, -1) === '"')
-			$raw = substr($raw, 1, -1);
-
-		$count = count($t['params']);
-		$parts = $count > 1 ? explode('|', $raw, $count) : array($raw);
-
-		$values = array();
-		foreach ($t['params'] as $i => $p)
-		{
-			$in = isset($parts[$i]) ? trim($parts[$i]) : '';
-			$out = $in === '' ? null : self::cleanParam($p, $in);
-			$values[$p['name']] = $out !== null ? $out : self::cleanParam($p, isset($p['default']) ? (string) $p['default'] : '', true);
-		}
-
-		return $values;
-	}
-
-	/**
-	 * Unicode-aware limits without requiring the optional mbstring extension.
-	 * SMF's minimum PHP environment doesn't guarantee mb_* functions.
-	 */
-	public static function textLength($value)
-	{
-		$value = (string) $value;
-		if (function_exists('mb_strlen'))
-			return mb_strlen($value, 'UTF-8');
-		if (preg_match_all('~.~us', $value, $matches) !== false)
-			return count($matches[0]);
-		return strlen($value);
-	}
-
-	public static function textSubstr($value, $start, $length)
-	{
-		$value = (string) $value;
-		if (function_exists('mb_substr'))
-			return mb_substr($value, $start, $length, 'UTF-8');
-		if (preg_match_all('~.~us', $value, $matches) !== false)
-			return implode('', array_slice($matches[0], $start, $length));
-		return substr($value, $start, $length);
-	}
-
-	/**
-	 * Validate one typed option and return HTML-escaped text or null.
-	 */
-	public static function cleanParam(array $p, $value, $is_default = false)
-	{
-		$value = trim((string) preg_replace('~[\x00-\x1F\x7F]~u', '', (string) $value));
-		$out = null;
-
-		switch (isset($p['type']) ? $p['type'] : 'text')
-		{
-			case 'number':
-				if ($value !== '' && is_numeric($value))
-				{
-					$n = (float) $value;
-					if (isset($p['min']) && $p['min'] !== '' && is_numeric($p['min']) && $n < (float) $p['min'])
-						$n = (float) $p['min'];
-					if (isset($p['max']) && $p['max'] !== '' && is_numeric($p['max']) && $n > (float) $p['max'])
-						$n = (float) $p['max'];
-
-					$out = floor($n) == $n ? (string) (int) $n : rtrim(rtrim(number_format($n, 4, '.', ''), '0'), '.');
-				}
-				break;
-
-			case 'color':
-				$v = strtolower($value);
-				if (preg_match('~^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$~', $v) || in_array($v, self::colorNames(), true))
-					$out = $v;
-				break;
-
-			case 'url':
-				if (preg_match('~^https?://[^\s<>"\'`]+$~i', $value) && strlen($value) <= 2000)
-				{
-					$host = parse_url($value, PHP_URL_HOST);
-					if (!empty($host))
-						$out = $value;
-				}
-				break;
-
-			case 'choice':
-				foreach (isset($p['choices']) ? (array) $p['choices'] : array() as $choice)
-					if (strcasecmp((string) $choice, $value) === 0)
-					{
-						$out = (string) $choice;
-						break;
-					}
-				break;
-
-			default:
-				$v = trim((string) preg_replace('~\s+~u', ' ', strip_tags($value)));
-				$max = !empty($p['maxlen']) ? max(1, min(500, (int) $p['maxlen'])) : 100;
-				if (BBM::textLength($v) > $max)
-					$v = BBM::textSubstr($v, 0, $max);
-				if ($v !== '')
-					$out = $v;
-		}
-
-		if ($out === null)
-			return $is_default ? '' : null;
-
-		return self::esc($out);
-	}
-
-	/**
-	 * Escape for HTML (attributes or text). Also stops values from being
-	 * read as SMF replacement markers ($1) or placeholders.
-	 */
-	public static function esc($s)
-	{
-		return strtr(htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'), array(
-			'$' => '&#36;', '{' => '&#123;', '}' => '&#125;', '[' => '&#91;', ']' => '&#93;',
-		));
-	}
-
-	public static function unescape($s)
-	{
-		return function_exists('un_htmlspecialchars') ? un_htmlspecialchars($s) : htmlspecialchars_decode($s, ENT_QUOTES);
-	}
-
-	public static function colorNames()
-	{
-		return array(
-			'black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink', 'brown',
-			'gray', 'grey', 'silver', 'gold', 'navy', 'teal', 'maroon', 'olive', 'lime', 'aqua',
-			'cyan', 'magenta', 'fuchsia', 'indigo', 'violet', 'crimson', 'coral', 'salmon', 'tomato',
-			'orangered', 'darkorange', 'khaki', 'beige', 'ivory', 'lavender', 'plum', 'orchid', 'tan',
-			'chocolate', 'sienna', 'peru', 'turquoise', 'skyblue', 'steelblue', 'royalblue', 'dodgerblue',
-			'deepskyblue', 'lightblue', 'darkblue', 'slateblue', 'seagreen', 'forestgreen', 'darkgreen',
-			'limegreen', 'lightgreen', 'olivedrab', 'darkred', 'firebrick', 'indianred', 'hotpink',
-			'deeppink', 'darkviolet', 'rebeccapurple', 'slategray', 'darkgray', 'lightgray', 'dimgray',
-			'whitesmoke', 'gainsboro', 'transparent', 'currentcolor',
-		);
-	}
 
 	/**
 	 * The text inserted by a toolbar button.
@@ -803,11 +396,15 @@ class BBM
 		return $out;
 	}
 
+	/**
+	 * The button names for the admin's toolbar builder. Only admins use that, and the names are in
+	 * each member's own language, so saving everybody's would mean constantly changing them.
+	 */
 	protected static function rememberButtons(array $seen)
 	{
-		global $modSettings;
+		global $modSettings, $user_info;
 
-		if (empty($seen))
+		if (empty($seen) || (empty($user_info['is_admin']) && !empty($modSettings['bbm_known_buttons'])))
 			return;
 
 		$json = json_encode($seen);
@@ -819,8 +416,10 @@ class BBM
 	{
 		global $modSettings, $settings, $txt;
 
-		loadCSSFile('bbcodemanager.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_bbm');
-		loadJavaScriptFile('bbcodemanager-editor.js', array('minimize' => true, 'defer' => true, 'seed' => self::VERSION), 'smf_bbm_editor');
+		// On their own rather than in SMF's combined files. Those would otherwise be different on
+		// pages with an editor, and have to be downloaded all over again.
+		loadCSSFile('bbcodemanager-editor.css', array('minimize' => false, 'seed' => self::VERSION), 'smf_bbm_editor');
+		loadJavaScriptFile('bbcodemanager-editor.js', array('minimize' => false, 'defer' => true, 'seed' => self::VERSION), 'smf_bbm_editor');
 
 		$css = '';
 		foreach ($assets['icons'] as $code => $icon)
@@ -858,50 +457,6 @@ class BBM
 	/* ------------------------------------------------------------------
 	 * Other hooks
 	 * ---------------------------------------------------------------- */
-
-	/**
-	 * integrate_load_theme: styles for custom tags wherever posts appear.
-	 */
-
-	/** Safe theme-specific appearance rules. An absent scheme means no styling changes. */
-	public static function appearanceRules()
-	{
-		global $modSettings, $settings;
-		$data = !empty($modSettings['bbm_appearance']) ? json_decode($modSettings['bbm_appearance'], true) : array();
-		if (!is_array($data)) return '';
-		$id = isset($settings['theme_id']) ? (int) $settings['theme_id'] : 0;
-		$scheme = isset($data[(string) $id]) ? $data[(string) $id] : (isset($data['0']) ? $data['0'] : array());
-		if (!is_array($scheme) || empty($scheme['enabled'])) return '';
-		$valid = array();
-		foreach (array('text', 'background', 'border', 'title_text', 'title_background') as $key)
-			if (isset($scheme[$key]) && is_string($scheme[$key]) && preg_match('/^#[0-9a-fA-F]{6}$/D', $scheme[$key]))
-				$valid[$key] = $scheme[$key];
-		$rules = array();
-		foreach (array('text' => 'color', 'background' => 'background-color', 'border' => 'border-color') as $key => $css_property)
-			if (isset($valid[$key])) $rules[] = $css_property . ':' . $valid[$key] . ' !important';
-		$css = $rules ? '.bbm-alert,.bbm-box,.bbm-panel,.bbm-modnote,.bbm-announce,.bbm-card,.bbm-badge,.bbm-kbd{' . implode(';', $rules) . '}' : '';
-		$titles = array();
-		if (isset($valid['title_text'])) $titles[] = 'color:' . $valid['title_text'] . ' !important';
-		if (isset($valid['title_background'])) $titles[] = 'background:' . $valid['title_background'] . ' !important';
-		if ($titles) $css .= '.bbm-box-title,.bbm-announce-title{' . implode(';', $titles) . '}';
-		return $css;
-	}
-
-	public static function loadTheme()
-	{
-		global $modSettings;
-
-		if (empty($modSettings['bbm_enabled']))
-			return;
-
-		loadCSSFile('bbcodemanager.css', array('minimize' => true, 'seed' => self::VERSION), 'smf_bbm');
-
-		$appearance_css = self::appearanceRules();
-		if ($appearance_css !== '') addInlineCss($appearance_css);
-
-		if (!empty($modSettings['bbm_custom_css']))
-			addInlineCss(str_replace('<', '', $modSettings['bbm_custom_css']));
-	}
 
 	public static function adminAreas(&$admin_areas)
 	{

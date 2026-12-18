@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:MentionsExpanded</id>
 	<name>Mentions Expanded</name>
-	<version>1.1.1</version>
+	<version>1.2.0</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -11,45 +11,71 @@
 		<license type="file" parsebbc="false">license.txt</license>
 
 		<require-file name="Sources/MentionsExpanded.php" destination="$sourcedir" />
+		<require-file name="Sources/MentionsExpanded-Post.php" destination="$sourcedir" />
+		<require-file name="Sources/MentionsExpanded-Admin.php" destination="$sourcedir" />
 		<require-file name="Sources/tasks/MentionsExpanded-Notify.php" destination="$sourcedir/tasks" />
 		<require-file name="Themes/default/MentionsExpanded.template.php" destination="$themedir" />
 		<require-file name="Themes/default/languages/MentionsExpanded.english.php" destination="$languagedir" />
 
 		<database>install.php</database>
 
-		<hook hook="integrate_after_create_post" function="mex_after_create_post" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_modify_post" function="mex_modify_post" file="$sourcedir/MentionsExpanded.php" />
+		<hook hook="integrate_after_create_post" function="mex_after_create_post" file="$sourcedir/MentionsExpanded-Post.php" />
+		<hook hook="integrate_modify_post" function="mex_modify_post" file="$sourcedir/MentionsExpanded-Post.php" />
 		<hook hook="integrate_post_parsebbc" function="mex_post_parsebbc" file="$sourcedir/MentionsExpanded.php" />
 		<hook hook="integrate_load_theme" function="mex_load_theme" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_load_permissions" function="mex_load_permissions" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="mex_illegal_guest_permissions" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_admin_areas" function="mex_admin_areas" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_modify_modifications" function="mex_modify_modifications" file="$sourcedir/MentionsExpanded.php" />
-		<hook hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded.php" />
+		<hook hook="integrate_load_permissions" function="mex_load_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="mex_illegal_guest_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_admin_areas" function="mex_admin_areas" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_modify_modifications" function="mex_modify_modifications" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
+		<hook hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
 
 		<redirect url="?action=admin;area=modsettings;sa=mentionsexpanded" timeout="3000" />
 	</install>
 
 	<!-- Non-destructive upgrade preserves previous target logs, settings and queued tasks. -->
-	<upgrade from="1.0.*, 1.1.0" for="2.1.*">
+	<upgrade from="1.0.*, 1.1.0, 1.1.1" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<database>upgrade.php</database>
 		<require-file name="Sources/MentionsExpanded.php" destination="$sourcedir" />
+		<require-file name="Sources/MentionsExpanded-Post.php" destination="$sourcedir" />
+		<require-file name="Sources/MentionsExpanded-Admin.php" destination="$sourcedir" />
 		<require-file name="Sources/tasks/MentionsExpanded-Notify.php" destination="$sourcedir/tasks" />
 		<require-file name="Themes/default/MentionsExpanded.template.php" destination="$themedir" />
 		<require-file name="Themes/default/languages/MentionsExpanded.english.php" destination="$languagedir" />
-	</upgrade>
 
-	<uninstall for="2.1.*">
+		<!-- These moved to files of their own. -->
 		<hook reverse="true" hook="integrate_after_create_post" function="mex_after_create_post" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_modify_post" function="mex_modify_post" file="$sourcedir/MentionsExpanded.php" />
-		<hook reverse="true" hook="integrate_post_parsebbc" function="mex_post_parsebbc" file="$sourcedir/MentionsExpanded.php" />
-		<hook reverse="true" hook="integrate_load_theme" function="mex_load_theme" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_load_permissions" function="mex_load_permissions" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_load_illegal_guest_permissions" function="mex_illegal_guest_permissions" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_admin_areas" function="mex_admin_areas" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_modify_modifications" function="mex_modify_modifications" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded.php" />
+		<hook hook="integrate_after_create_post" function="mex_after_create_post" file="$sourcedir/MentionsExpanded-Post.php" />
+		<hook hook="integrate_modify_post" function="mex_modify_post" file="$sourcedir/MentionsExpanded-Post.php" />
+		<hook hook="integrate_load_permissions" function="mex_load_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="mex_illegal_guest_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_admin_areas" function="mex_admin_areas" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_modify_modifications" function="mex_modify_modifications" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
+		<hook hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook reverse="true" hook="integrate_after_create_post" function="mex_after_create_post" file="$sourcedir/MentionsExpanded-Post.php" />
+		<hook reverse="true" hook="integrate_modify_post" function="mex_modify_post" file="$sourcedir/MentionsExpanded-Post.php" />
+		<hook reverse="true" hook="integrate_post_parsebbc" function="mex_post_parsebbc" file="$sourcedir/MentionsExpanded.php" />
+		<hook reverse="true" hook="integrate_load_theme" function="mex_load_theme" file="$sourcedir/MentionsExpanded.php" />
+		<hook reverse="true" hook="integrate_load_permissions" function="mex_load_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_load_illegal_guest_permissions" function="mex_illegal_guest_permissions" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_admin_areas" function="mex_admin_areas" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_modify_modifications" function="mex_modify_modifications" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
+		<hook reverse="true" hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
 
 		<!-- Always remove pending tasks before deleting their task class. -->
 		<code type="file">uninstall-task.php</code>
@@ -57,6 +83,8 @@
 		<database>uninstall.php</database>
 
 		<remove-file name="$sourcedir/MentionsExpanded.php" />
+		<remove-file name="$sourcedir/MentionsExpanded-Post.php" />
+		<remove-file name="$sourcedir/MentionsExpanded-Admin.php" />
 		<remove-file name="$sourcedir/tasks/MentionsExpanded-Notify.php" />
 		<remove-file name="$themedir/MentionsExpanded.template.php" />
 		<remove-file name="$languagedir/MentionsExpanded.english.php" />

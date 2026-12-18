@@ -6,7 +6,7 @@
  * @author BoredSkull <https://boredskull.net>
  * @copyright 2026 BoredSkull
  * @license ISC (see license.txt)
- * @version 1.0.3
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
@@ -626,13 +626,14 @@ function BoardRules_AdminSettings($return_config = false)
 /* -------------------------------- Helpers ----------------------------- */
 
 /**
- * Bumps the data revision so every cached copy is discarded.
+ * Bumps the data revision so every cached copy is discarded, and updates the summary.
  */
 function BoardRules_Touch()
 {
 	global $modSettings;
 
 	updateSettings(array('boardrules_rev' => (int) (isset($modSettings['boardrules_rev']) ? $modSettings['boardrules_rev'] : 0) + 1));
+	BoardRules_Index(true);
 }
 
 function BoardRules_AdminLoadAll()
@@ -815,16 +816,19 @@ function BoardRules_Reorder($type, $id, $dir, $id_cat = 0)
 		$where = '';
 	}
 
-	$ids = array();
+	$ids = $old_order = array();
 	$request = $smcFunc['db_query']('', '
-		SELECT ' . $id_col . ' AS id
+		SELECT ' . $id_col . ' AS id, ' . $order_col . ' AS old_order
 		FROM ' . $table . '
 		' . $where . '
 		ORDER BY ' . $order_col . ', ' . $id_col,
 		array('cat' => (int) $id_cat)
 	);
 	while ($row = $smcFunc['db_fetch_assoc']($request))
+	{
 		$ids[] = (int) $row['id'];
+		$old_order[(int) $row['id']] = (int) $row['old_order'];
+	}
 	$smcFunc['db_free_result']($request);
 
 	$pos = array_search((int) $id, $ids, true);
@@ -838,12 +842,13 @@ function BoardRules_Reorder($type, $id, $dir, $id_cat = 0)
 	list ($ids[$pos], $ids[$swap]) = array($ids[$swap], $ids[$pos]);
 
 	foreach ($ids as $order => $item)
-		$smcFunc['db_query']('', '
-			UPDATE ' . $table . '
-			SET ' . $order_col . ' = {int:order}
-			WHERE ' . $id_col . ' = {int:id}',
-			array('order' => $order + 1, 'id' => $item)
-		);
+		if ($old_order[$item] !== $order + 1)
+			$smcFunc['db_query']('', '
+				UPDATE ' . $table . '
+				SET ' . $order_col . ' = {int:order}
+				WHERE ' . $id_col . ' = {int:id}',
+				array('order' => $order + 1, 'id' => $item)
+			);
 
 	BoardRules_Touch();
 }

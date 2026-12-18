@@ -1,4 +1,4 @@
-[size=4][b]Clubs[/b][/size] 1.1.5
+[size=4][b]Clubs[/b][/size] 1.2.0
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Member-created spaces inside your forum, inspired by Invision Community's Clubs. Unlike membergroups, clubs are run by members: they start clubs for their interests, choose leaders, approve applications, hold private discussions, and share media and events. Hooks only, with no core or theme edits.
@@ -87,4 +87,18 @@ Upgrading keeps every club, board, member and post.
 [li][b]Guests or members only[/b]: when creating a club, the owner can now choose whether it's visible to guests as well, or only to logged-in members. A members-only club is left out of the clubs list for guests, its boards are hidden from them, and a guest following a link to it is asked to log in. The owner can change this later under Manage.[/li]
 [li]The admin setting "Guests can read open and read-only clubs" still applies to every club. If it's off, guests can't read any club, whatever the club's own setting.[/li]
 [li]Upgrading keeps every existing club visible to guests, as before.[/li]
+[/list]
+
+[b]New in 1.2.0[/b] (efficiency release)
+[list]
+[li]Pages that have nothing to do with clubs only load a small part of the mod, and no club stylesheet.[/li]
+[li]Opening a normal board or topic no longer asks the database which boards belong to clubs.[/li]
+[li]Club pages find the club and your role in it together.[/li]
+[li]The Members tab shows 48 members at a time. It used to load everybody, up to 1,000, including their signatures and other details it didn't show. Clubs with more than 1,000 people can now see them all.[/li]
+[li]On a club's overview, the owner is always listed first and the newest members are shown newest first.[/li]
+[li]Event replies are added up by the database.[/li]
+[li]Deleting members only recounts the clubs they were in.[/li]
+[li]Saving the settings only sets up every club's boards again if who can see them changed.[/li]
+[li]Fixed: the error page for a club board you can't open showed the club's name, icon and number of members, even for private clubs.[/li]
+[li]Upgrading keeps every club, board, member and post.[/li]
 [/list]

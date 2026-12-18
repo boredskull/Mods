@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:Clubs</id>
 	<name>Clubs</name>
-	<version>1.1.5</version>
+	<version>1.2.0</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -11,6 +11,7 @@
 		<license type="file" parsebbc="false">license.txt</license>
 
 		<require-file name="Sources/Clubs.php" destination="$sourcedir" />
+		<require-file name="Sources/Clubs-Hooks.php" destination="$sourcedir" />
 		<require-file name="Sources/Clubs-Pages.php" destination="$sourcedir" />
 		<require-file name="Themes/default/Clubs.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/clubs.css" destination="$themedir/css" />
@@ -21,24 +22,24 @@
 		<!-- After the files, because it uses the Clubs class to set up the category and permission profile -->
 		<database>install.php</database>
 
-		<hook hook="integrate_pre_include" function="$sourcedir/Clubs.php" />
-		<hook hook="integrate_actions" function="Clubs::actions" />
-		<hook hook="integrate_menu_buttons" function="Clubs::menuButtons" />
-		<hook hook="integrate_load_theme" function="Clubs::loadTheme" />
-		<hook hook="integrate_mark_read_button" function="Clubs::boardIndex" />
-		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" />
-		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" />
-		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" />
-		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" />
-		<hook hook="integrate_credits" function="Clubs::credits" />
+		<hook hook="integrate_actions" function="Clubs_Hooks::actions" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="Clubs_Hooks::menuButtons" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_load_theme" function="Clubs_Hooks::loadTheme" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_mark_read_button" function="Clubs_Hooks::boardIndex" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" />
 
 		<redirect url="?action=admin;area=clubs" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.1.4" for="2.1.*">
+	<upgrade from="1.0.0-1.1.5" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/Clubs.php" destination="$sourcedir" />
+		<require-file name="Sources/Clubs-Hooks.php" destination="$sourcedir" />
 		<require-file name="Sources/Clubs-Pages.php" destination="$sourcedir" />
 		<require-file name="Themes/default/Clubs.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/clubs.css" destination="$themedir/css" />
@@ -49,10 +50,7 @@
 		<!-- New tables and settings. The data repairs finish on the admin page this redirects to. -->
 		<database>install.php</database>
 
-		<redirect url="?action=admin;area=clubs" timeout="3000" />
-	</upgrade>
-
-	<uninstall for="2.1.*">
+		<!-- Hooks now load the file they need, instead of all of Clubs being loaded on every page. -->
 		<hook hook="integrate_pre_include" function="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_actions" function="Clubs::actions" reverse="true" />
 		<hook hook="integrate_menu_buttons" function="Clubs::menuButtons" reverse="true" />
@@ -64,12 +62,38 @@
 		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" reverse="true" />
 		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" reverse="true" />
 		<hook hook="integrate_credits" function="Clubs::credits" reverse="true" />
+		<hook hook="integrate_actions" function="Clubs_Hooks::actions" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="Clubs_Hooks::menuButtons" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_load_theme" function="Clubs_Hooks::loadTheme" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_mark_read_button" function="Clubs_Hooks::boardIndex" file="$sourcedir/Clubs-Hooks.php" />
+		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" />
+
+		<redirect url="?action=admin;area=clubs" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_actions" function="Clubs_Hooks::actions" file="$sourcedir/Clubs-Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="Clubs_Hooks::menuButtons" file="$sourcedir/Clubs-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="Clubs_Hooks::loadTheme" file="$sourcedir/Clubs-Hooks.php" reverse="true" />
+		<hook hook="integrate_mark_read_button" function="Clubs_Hooks::boardIndex" file="$sourcedir/Clubs-Hooks.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" reverse="true" />
 
 		<!-- Runs only when "Remove all data associated with this modification" is ticked.
 		     Club boards, their topics and the club membergroups are kept as normal SMF boards and groups. -->
 		<database>uninstall.php</database>
 
 		<remove-file name="$sourcedir/Clubs.php" />
+		<remove-file name="$sourcedir/Clubs-Hooks.php" />
 		<remove-file name="$sourcedir/Clubs-Pages.php" />
 		<remove-file name="$themedir/Clubs.template.php" />
 		<remove-file name="$themedir/css/clubs.css" />
