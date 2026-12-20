@@ -1,6 +1,6 @@
 <?php
 /**
- * Community Insights v1.1.3 - data-preserving database installer.
+ * Community Insights v1.2.0 - data-preserving database installer.
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
@@ -35,7 +35,6 @@ foreach ($defaults as $key => $value)
 		$new[$key] = $value;
 if ($new)
 	updateSettings($new);
-
 
 // Community Insights 1.1.x: new tables are CREATE IF ABSENT, retaining all pre-existing layouts.
 $ciTables = array(
@@ -108,6 +107,23 @@ $ciTables = array(
             array('name'=>'idx_snapshot_board','type'=>'index','columns'=>array('id_board'))),
     ),
 );
+// 1.2.0: the first and last message ID of each day, and saved results.
+$ciTables['ci_days'] = array(
+	'cols' => array(
+		array('name' => 'day_utc', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
+		array('name' => 'first_msg', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
+		array('name' => 'last_msg', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
+	),
+	'indexes' => array(array('type' => 'primary', 'columns' => array('day_utc'))),
+);
+$ciTables['ci_cache'] = array(
+	'cols' => array(
+		array('name' => 'cache_key', 'type' => 'varchar', 'size' => 40, 'default' => ''),
+		array('name' => 'expires', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
+		array('name' => 'data', 'type' => 'mediumtext'),
+	),
+	'indexes' => array(array('type' => 'primary', 'columns' => array('cache_key'))),
+);
 foreach ($ciTables as $ciName => $ciSpec)
     $smcFunc['db_create_table']('{db_prefix}' . $ciName, $ciSpec['cols'], $ciSpec['indexes'], array(), 'ignore');
 
@@ -123,3 +139,7 @@ if (!$taskExists)
 else
     $smcFunc['db_query']('', 'UPDATE {db_prefix}scheduled_tasks SET callable = {string:callable} WHERE task = {string:name}',
         array('callable' => $taskCallable, 'name' => 'community_insights'));
+
+// Work out the days again from scratch, in case posts were imported while the mod was off.
+$smcFunc['db_query']('', 'DELETE FROM {db_prefix}ci_days', array());
+updateSettings(array('ci_days_msg' => 0));

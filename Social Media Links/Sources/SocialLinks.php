@@ -245,8 +245,8 @@ function sociallinks_networks()
 	$ours = $networks;
 	call_integration_hook('integrate_sociallinks_networks', array(&$networks));
 
-	// Our stylesheet only has icons for our own networks. Anything added or changed by
-	// another mod uses Font Awesome.
+	// Our stylesheet only has icons for our own networks. Anything added or
+	// changed by another mod uses Font Awesome.
 	foreach ($networks as $key => $net)
 		$networks[$key]['built_in'] = isset($ours[$key]) && $ours[$key]['icon'] === $net['icon'] && $ours[$key]['colour'] === $net['colour'];
 
@@ -432,12 +432,14 @@ function sociallinks_render(array $links)
 }
 
 /**
- * Loads our CSS, which has the icons in it. Must run before the <head> is output.
+ * Loads our CSS, which has the icons in it. Must run before the <head> is
+ * output.
  *
- * It is kept out of SMF's combined file because only some topics need it. Joining in
- * would give those topics their own copy of the whole forum stylesheet.
+ * It is kept out of SMF's combined file because only some topics need it.
+ * Joining in would give those topics their own copy of the whole forum
+ * stylesheet.
  *
- * @param bool $need_font Is there an icon from another mod that needs Font Awesome?
+ * @param bool $need_font Does an icon from another mod need Font Awesome?
  */
 function sociallinks_load_assets($need_font = false)
 {
@@ -612,8 +614,9 @@ function sociallinks_delete_members($members)
 }
 
 /**
- * integrate_display_message_list - find out who on this page has links, before the
- * page header is sent. If nobody does, nothing else needs to be loaded or checked.
+ * integrate_display_message_list - find out who on this page has links, before
+ * the page header is sent. If nobody does, nothing else needs to be loaded or
+ * checked.
  */
 function sociallinks_display_message_list(&$messages, &$posters)
 {
@@ -649,8 +652,8 @@ function sociallinks_prepare_display_context(&$output, &$message, $counter)
 	if (empty($context['sociallinks_posters'][$id]) || empty($user_profile[$id]))
 		return;
 
-	// The same for every post by this member, so only put it together once. Respect
-	// their current group / post group permissions.
+	// The same for every post by this member, so only put it together once.
+	// Respect their current group / post group permissions.
 	if (!isset($rows[$id]))
 		$rows[$id] = sociallinks_member_allowed($user_profile[$id]) ? sociallinks_render($context['sociallinks_posters'][$id]) : '';
 

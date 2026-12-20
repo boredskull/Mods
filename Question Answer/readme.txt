@@ -1,4 +1,4 @@
-[size=4][b]Questions & Answers[/b][/size] 1.3.0 by [url=https://boredskull.net]BoredSkull[/url]
+[size=4][b]Questions & Answers[/b][/size] 1.3.1 by [url=https://boredskull.net]BoredSkull[/url]
 
 Question topics for SMF 2.1, in the style of XenForo's question threads and Stack Overflow, with a built-in "topic solved" system.
 
@@ -79,3 +79,7 @@ Topic subjects, member names and board names containing characters such as & or 
 [li]Fixed: topics split off in question-only boards become questions straight away.[/li]
 [/list]
 Upgrades in place from 1.0.0 to 1.2.1, keeping all questions, votes, reputation and settings.
+
+
+[b]v1.3.1 preview fix[/b]
+Fixed: on boards with questions switched on, the Preview button on a new topic stayed on "Fetching preview..." and never showed the message. Upgrades in place from 1.0.0 to 1.3.0, keeping everything.

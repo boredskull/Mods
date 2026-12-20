@@ -24,7 +24,6 @@
 .kb-check { display:block; margin:.5rem 0 1rem; }
 .kb-check input { margin-inline-end:.4rem; }
 .kb-pagination { margin:1rem 0; display:flex; gap:.5rem; }
-.kb-promote { margin:1rem 0; border-inline-start:3px solid #4779a0; padding:.5rem .75rem; background:rgba(60,120,190,.07); }
 .kb-nav a:focus-visible,.kb-card button:focus-visible,.kb-card input:focus-visible,.kb-card textarea:focus-visible,.kb-card select:focus-visible,.kb-card a:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
 @media (max-width: 640px) { .kb-card { padding:.75rem; } .kb-row { display:block; } }
 @media (prefers-reduced-motion: reduce) { .kb-card *, .kb-nav * { transition:none!important; animation:none!important; } }

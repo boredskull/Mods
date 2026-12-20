@@ -1,8 +1,8 @@
-# Topic Timers 1.0.6
+# Topic Timers 1.1.0
 
 BoredSkull • SMF 2.1.x • ISC licence
 
-Schedules topic locking, unlocking, moving to another board, pinning, unpinning, or removal. Runs on the native SMF scheduled task system at one-minute intervals. No core or theme source edits. Requires MySQL/MariaDB; PostgreSQL is not supported by this build.
+Schedules topic locking, unlocking, moving to another board, pinning, unpinning, or removal. Runs on the native SMF scheduled task system, when the next timer is due. No core or theme source edits. Works on MySQL/MariaDB and PostgreSQL.
 
 ## Installation
 
@@ -26,6 +26,8 @@ Schedules topic locking, unlocking, moving to another board, pinning, unpinning,
 - `integrate_btt_created($id_topic, $action, $execute_at)` after a timer is queued.
 - `integrate_btt_before_execute(&$timer, &$permit)` to veto a pending action. Set `$permit=false` to reject.
 - `integrate_btt_executed($timer)` on successful execution.
+
+After adding rows to the queue directly, call `BTT_reschedule()` in `TopicTimers-Run.php` so the task runs on time.
 
 Scheduled Topics may register its own timers using the public queue semantics; Event Manager can schedule lock/unpin/remove actions for event discussion topics. Activity Stream, Insights and Community Digest can listen to execution hooks. No integration-specific UI or references appear without the relevant mod installed. Topic Timers works on its own.
 
@@ -69,7 +71,7 @@ PHP lint, ZIP integrity, XML parsing and package consistency checks have been pe
 
 ## Updating from 1.0.0
 
-To upgrade from any earlier version, uninstall the existing package using SMF Package Manager, then install 1.0.6. Uninstallation deliberately leaves the timer database table and administrative settings in place. The 1.0.1 installer adds the `retry_at` column if it is missing, reuses the existing queue and avoids registering a second scheduled task.
+From 1.1.0, upload the new package and choose Upgrade. Uninstallation deliberately leaves the timer database table and administrative settings in place. The 1.0.1 installer adds the `retry_at` column if it is missing, reuses the existing queue and avoids registering a second scheduled task.
 
 The administrators' **Modification Settings → Topic Timers** page shows the latest 100 failed timers and allows an explicit retry. Inspect a destructive timer's topic state before retrying. When multiple timers share a topic but have different timestamps, SMF executes them in due-time and timer-ID order; note that a long-running task may delay following actions.
 
@@ -88,3 +90,13 @@ No full independent live SMF integration test of 1.0.6 has been performed. SMF's
 - Revalidate cancellation against current board.
 - Serialize timer creation and retries with worker lock; reject same-minute conflicts.
 - Update pinning description. Uninstall 1.0.5 before installing 1.0.6.
+
+## 1.1.0 (efficiency release)
+- The scheduled task runs when the next timer is due, and once a day when nothing is waiting. Before, it ran every minute, up to 1,440 times a day, with or without timers.
+- Topics no longer run any queries to decide who sees the Topic timer button.
+- The timers page finds every board a topic can move to with one query, instead of two for each board.
+- Topics load 1 KB of this mod's code instead of 24 KB.
+- Added PostgreSQL support, and upgrading without uninstalling first.
+- Fixed: timed removal stopped with a database error when the recycle bin was on, and the timer ended up as failed.
+- Fixed: board names with an & or other special characters showed codes in the list of boards.
+- Fixed: the permission check before a timer runs counted boards' denied groups even when SMF's "deny boards access" setting was off.

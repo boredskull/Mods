@@ -1,0 +1,32 @@
+/* Accessibility Assistant 1.4.0 - the checker, the preferences page and the settings */
+.baa-page { padding: 1.1rem; }
+.baa-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 320px),1fr)); gap: 1.3rem; margin: 1rem 0; }
+.baa-section { border: 1px solid var(--border-color, #c6cbd1); padding: 1rem; border-radius: .35rem; min-width: 0; }
+.baa-section h3, .baa-section h4 { margin: 0 0 .75rem; }
+.baa-section label[for] { display: block; margin: .5rem 0; font-weight: 600; }
+.baa-check-form button, .baa-page form button { margin-top: .65rem; min-height: 2.4rem; }
+.baa-results { border-top: 1px solid #8798a6; margin-top: 1rem; padding-top: .6rem; }
+.baa-results li { padding-bottom: .8rem; }
+.baa-guidance li { margin: .45rem 0; }
+.baa-post-check { margin: 1rem 0; border: 1px solid #7c8da0; border-radius: .3rem; padding: .75rem; }
+.baa-post-check h3 { font-size: 1.05rem; margin: .35rem 0; }
+.baa-post-check .baa-issues { margin-top: .7rem; }
+.baa-post-check .baa-issues li { padding: .3rem 0; }
+.baa-post-check button { min-height: 2.4rem; }
+@media (prefers-reduced-motion: reduce) {
+ .baa-page *, .baa-post-check * { scroll-behavior: auto; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+.baa-contrast-row { display:grid; grid-template-columns: 1fr auto; gap:.45rem .65rem; align-items:center; }
+.baa-contrast-row input { font: inherit; padding:.35rem; max-width:9rem; }
+/* Do not rely on the active theme to preserve keyboard focus indication. */
+.baa-page a:focus-visible, .baa-page button:focus-visible, .baa-page input:focus-visible, .baa-page textarea:focus-visible,
+.baa-post-check button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 3px #000; }
+@media (forced-colors: active) {
+ .baa-page a:focus-visible, .baa-page button:focus-visible, .baa-page input:focus-visible, .baa-page textarea:focus-visible,
+ .baa-post-check button:focus-visible { outline: 3px solid Highlight !important; box-shadow: none !important; }
+}
+.baa-contrast-preview { padding: 1rem; border: 1px solid currentColor; margin-top: .5rem; }
+.baa-diagnostics { display: grid; grid-template-columns: minmax(8rem,1fr) 2fr; gap: .5rem; }
+.baa-diagnostics dt { font-weight: 600; }
+.baa-diagnostics dd { margin: 0; overflow-wrap: anywhere; }

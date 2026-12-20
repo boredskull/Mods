@@ -3,7 +3,9 @@
 if (!defined('SMF'))
     die('No direct access');
 
-function kb_e($s) { return BoredKnowledgeBase::e($s); }
+function kb_e($s) { return BoredKnowledgeBase_Core::e($s); }
+/** Article text goes through the word censor. */
+function kb_text($s) { return BoredKnowledgeBase_Core::text($s); }
 function kb_link($id, $extra = '')
 {
     global $scripturl;
@@ -25,11 +27,11 @@ function template_kb_navigation()
         '<a class="button" href="', kb_e($scripturl), '?action=knowledgebase">', kb_e($txt['kb_browse']), '</a> ';
     if (empty($user_info['is_guest']))
         echo '<a class="button" href="', kb_e($scripturl), '?action=knowledgebase;sa=my">', kb_e($txt['kb_my_articles']), '</a> ';
-    if (BoredKnowledgeBase::canSubmit())
+    if (BoredKnowledgeBase_Core::canSubmit())
         echo '<a class="button" href="', kb_e($scripturl), '?action=knowledgebase;sa=new">', kb_e($txt['kb_new']), '</a> ';
-    if (BoredKnowledgeBase::canReview())
+    if (BoredKnowledgeBase_Core::canReview())
         echo '<a class="button" href="', kb_e($scripturl), '?action=knowledgebase;sa=review">', kb_e($txt['kb_review_queue']), '</a> ';
-    if (BoredKnowledgeBase::canManage())
+    if (BoredKnowledgeBase_Core::canManage())
         echo '<a class="button" href="', kb_e($scripturl), '?action=knowledgebase;sa=manage">', kb_e($txt['kb_manage']), '</a> ';
     echo '</nav>';
 }
@@ -52,9 +54,9 @@ function template_kb_browse()
         echo '<div class="windowbg kb-card">', kb_e($txt['kb_no_articles']), '</div>';
     else
         foreach ($d['items'] as $a)
-            echo '<article class="windowbg kb-card kb-list-item"><h3><a href="', kb_e(kb_link($a['id_article'])), '">', kb_e($a['title']), '</a></h3>',
-                '<p>', kb_e($a['summary']), '</p>',
-                '<div class="smalltext">', kb_e($a['category_name']), ' · ', BoredKnowledgeBase::name($a['author_name']), ' · ', kb_e($txt['kb_updated']), ': ', kb_date($a['updated']), '</div></article>';
+            echo '<article class="windowbg kb-card kb-list-item"><h3><a href="', kb_e(kb_link($a['id_article'])), '">', kb_text($a['title']), '</a></h3>',
+                '<p>', kb_text($a['summary']), '</p>',
+                '<div class="smalltext">', kb_e($a['category_name']), ' · ', BoredKnowledgeBase_Core::name($a['author_name']), ' · ', kb_e($txt['kb_updated']), ': ', kb_date($a['updated']), '</div></article>';
     $base = $scripturl . '?action=knowledgebase;q=' . rawurlencode($d['search']) . ';cat=' . (int) $d['category'];
     echo '<nav class="kb-pagination" aria-label="', kb_e($txt['kb_pagination']), '">';
     if ($d['start'] > 0)
@@ -72,7 +74,7 @@ function template_kb_my()
     if (!$context['kb']['items'])
         echo '<p>', kb_e($txt['kb_my_empty']), '</p>';
     foreach ($context['kb']['items'] as $a)
-        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($a['id_article'])), '">', kb_e($a['title']), '</a>',
+        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($a['id_article'])), '">', kb_text($a['title']), '</a>',
             '<p class="smalltext">', kb_e($a['category_name']), ' · ', kb_e($txt['kb_status_' . $a['status']]), ' · ', kb_date($a['updated']), '</p></div>';
     echo '</section>';
 }
@@ -83,14 +85,14 @@ function template_kb_article()
     $d = $context['kb'];
     $a = $d['article']; $r = $d['revision'];
     template_kb_navigation();
-    echo '<article class="windowbg kb-card"><header><h2>', kb_e($r['title']), '</h2>',
-        '<div class="smalltext">', kb_e($a['category_name']), ' · ', kb_e($txt['kb_by']), ' ', BoredKnowledgeBase::name($a['author_name']), ' · ', kb_e($txt['kb_updated']), ': ', kb_date($a['updated']), '</div>';
+    echo '<article class="windowbg kb-card"><header><h2>', kb_text($r['title']), '</h2>',
+        '<div class="smalltext">', kb_e($a['category_name']), ' · ', kb_e($txt['kb_by']), ' ', BoredKnowledgeBase_Core::name($a['author_name']), ' · ', kb_e($txt['kb_updated']), ': ', kb_date($a['updated']), '</div>';
     if ($a['status'] !== 'published' || $d['show_pending'])
         echo '<p class="kb-notice" role="status">', kb_e($d['show_pending'] ? (!empty($a['pending_submitted']) ? $txt['kb_pending_preview'] : $txt['kb_draft_preview']) : $txt['kb_not_public']), '</p>';
     if ((int) $a['review_due'] > 0 && $a['status'] === 'published' && (int) $a['review_due'] < time())
         echo '<p class="kb-warning">', kb_e($txt['kb_review_overdue']), '</p>';
     if (!empty($r['summary']))
-        echo '<p class="kb-summary">', kb_e($r['summary']), '</p>';
+        echo '<p class="kb-summary">', kb_text($r['summary']), '</p>';
     echo '</header><div class="kb-body">', $d['body'], '</div>';
     if ($d['source_url'])
         echo '<p class="smalltext"><a href="', kb_e($d['source_url']), '">', kb_e($txt['kb_original_answer']), '</a></p>';
@@ -115,7 +117,7 @@ function template_kb_article()
             echo '<input type="hidden" name="expected_revision" value="', (int) $a['pending_revision'], '">',
                 (((int) $a['id_author'] !== (int) $context['user']['id']
                     && (!$d['pending_editor'] || (int) $d['pending_editor']['id_editor'] !== (int) $context['user']['id']))
-                    || BoredKnowledgeBase::canManage() ? '<button class="button" name="decision" value="approve">' . kb_e($txt['kb_approve']) . '</button> ' : ''),
+                    || BoredKnowledgeBase_Core::canManage() ? '<button class="button" name="decision" value="approve">' . kb_e($txt['kb_approve']) . '</button> ' : ''),
                 '<button class="button" name="decision" value="reject">', kb_e($txt['kb_reject']), '</button></form> ';
         }
         if ($d['reviewer'] && $a['status'] === 'published')
@@ -124,7 +126,7 @@ function template_kb_article()
             kb_session();
             echo '<button class="button" name="decision" value="markreviewed">', kb_e($txt['kb_mark_reviewed']), '</button></form> ';
         }
-        if (BoredKnowledgeBase::canManage())
+        if (BoredKnowledgeBase_Core::canManage())
         {
             echo '<form class="kb-inline" method="post" action="', kb_e($scripturl), '?action=knowledgebase;sa=decision;id=', (int) $a['id_article'], '">';
             kb_session();
@@ -136,7 +138,7 @@ function template_kb_article()
         }
         echo '</div>';
     }
-    if (BoredKnowledgeBase::setting('feedback_enabled', 1) && $a['status'] === 'published' && !$d['show_pending'] && !empty($a['category_enabled']))
+    if (BoredKnowledgeBase_Core::setting('feedback_enabled', 1) && $a['status'] === 'published' && !$d['show_pending'] && !empty($a['category_enabled']))
     {
         echo '<section class="windowbg kb-card" aria-label="', kb_e($txt['kb_feedback']), '"><h3>', kb_e($txt['kb_helpful_question']), '</h3>',
             '<p class="smalltext">', kb_e($txt['kb_yes']), ': ', $d['votes'][1], ' · ', kb_e($txt['kb_no']), ': ', $d['votes'][0], '</p>';
@@ -191,8 +193,8 @@ function template_kb_review()
     if (!$context['kb']['items'])
         echo '<p>', kb_e($txt['kb_empty_queue']), '</p>';
     foreach ($context['kb']['items'] as $row)
-        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($row['id_article'], ';pending=1')), '">', kb_e($row['title']), '</a>',
-            '<p class="smalltext">', BoredKnowledgeBase::name($row['author_name']), ' · ', kb_e($row['category_name']), ' · ', kb_date($row['updated']), '</p></div>';
+        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($row['id_article'], ';pending=1')), '">', kb_text($row['title']), '</a>',
+            '<p class="smalltext">', BoredKnowledgeBase_Core::name($row['author_name']), ' · ', kb_e($row['category_name']), ' · ', kb_date($row['updated']), '</p></div>';
     echo '</section>';
 }
 
@@ -204,8 +206,8 @@ function template_kb_history()
     echo '<section class="windowbg kb-card"><h2>', kb_e($txt['kb_history']), '</h2>',
         '<p><a href="', kb_e(kb_link($id)), '">', kb_e($txt['kb_back_article']), '</a></p>';
     foreach ($d['items'] as $r)
-        echo '<div class="kb-list-item"><a href="', kb_e($scripturl), '?action=knowledgebase;sa=revision;id=', $id, ';rev=', (int) $r['id_revision'], '">', kb_e($r['title']), ' (#', (int) $r['id_revision'], ')</a>',
-            '<p class="smalltext">', BoredKnowledgeBase::name($r['editor_name']), ' · ', kb_date($r['created']), ' · ', kb_e($r['edit_note']), '</p></div>';
+        echo '<div class="kb-list-item"><a href="', kb_e($scripturl), '?action=knowledgebase;sa=revision;id=', $id, ';rev=', (int) $r['id_revision'], '">', kb_text($r['title']), ' (#', (int) $r['id_revision'], ')</a>',
+            '<p class="smalltext">', BoredKnowledgeBase_Core::name($r['editor_name']), ' · ', kb_date($r['created']), ' · ', kb_e($r['edit_note']), '</p></div>';
     echo '</section>';
 }
 
@@ -214,7 +216,7 @@ function template_kb_revision()
     global $context, $txt;
     $d = $context['kb'];
     template_kb_navigation();
-    echo '<article class="windowbg kb-card"><h2>', kb_e($d['revision']['title']), '</h2>',
+    echo '<article class="windowbg kb-card"><h2>', kb_text($d['revision']['title']), '</h2>',
         '<p class="kb-notice">', kb_e($txt['kb_history_preview']), '</p>',
         '<p class="smalltext"><a href="', kb_e(kb_link($d['article']['id_article'])), '">', kb_e($txt['kb_back_article']), '</a></p>',
         '<div class="kb-body">', $d['body'], '</div></article>';
@@ -229,13 +231,13 @@ function template_kb_manage()
         '<form method="post" action="', kb_e($scripturl), '?action=knowledgebase;sa=settings">';
     kb_session();
     $settingFields = array('enabled' => 'kb_enabled', 'show_menu' => 'kb_show_menu', 'feedback' => 'kb_feedback_enabled');
-    if (BoredKnowledgeBase::qaAvailable())
+    if (BoredKnowledgeBase_Core::qaAvailable())
         $settingFields['qa_integration'] = 'kb_qa_integration';
     foreach ($settingFields as $input => $setting)
         echo '<label class="kb-check"><input type="checkbox" name="', kb_e($input), '" value="1"',
-            BoredKnowledgeBase::setting(substr($setting, 3), 1) ? ' checked' : '', '>', kb_e($txt[$setting]), '</label>';
+            BoredKnowledgeBase_Core::setting(substr($setting, 3), 1) ? ' checked' : '', '>', kb_e($txt[$setting]), '</label>';
     echo '<div class="kb-field"><label for="kb_default_days">', kb_e($txt['kb_default_review_interval']), '</label>',
-        '<input type="number" min="0" max="3650" id="kb_default_days" name="review_days" value="', (int) BoredKnowledgeBase::setting('review_days', 180), '"></div>',
+        '<input type="number" min="0" max="3650" id="kb_default_days" name="review_days" value="', (int) BoredKnowledgeBase_Core::setting('review_days', 180), '"></div>',
         '<button class="button" type="submit">', kb_e($txt['kb_save_settings']), '</button></form></section>';
     echo '<section class="windowbg kb-card"><h2>', kb_e($txt['kb_categories']), '</h2>';
     foreach ($d['categories'] as $cat)
@@ -245,8 +247,15 @@ function template_kb_manage()
     if (!$d['due'])
         echo '<p>', kb_e($txt['kb_none_due']), '</p>';
     foreach ($d['due'] as $a)
-        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($a['id_article'])), '">', kb_e($a['title']), '</a> · ', kb_date($a['review_due']), '</div>';
+        echo '<div class="kb-list-item"><a href="', kb_e(kb_link($a['id_article'])), '">', kb_text($a['title']), '</a> · ', kb_date($a['review_due']), '</div>';
     echo '</section>';
+    if ($d['archived'])
+    {
+        echo '<section class="windowbg kb-card"><h2>', kb_e($txt['kb_archived_articles']), '</h2>';
+        foreach ($d['archived'] as $a)
+            echo '<div class="kb-list-item"><a href="', kb_e(kb_link($a['id_article'])), '">', kb_text($a['title']), '</a> · ', kb_date($a['updated']), '</div>';
+        echo '</section>';
+    }
 }
 
 function template_kb_category_form($cat)
@@ -262,6 +271,6 @@ function template_kb_category_form($cat)
         '<input id="kb_cat_order_', $id, '" type="number" name="sort_order" min="0" max="99999" value="', $cat ? (int) $cat['sort_order'] : 0, '"></div></div>',
         '<div class="kb-field"><label for="kb_cat_desc_', $id, '">', kb_e($txt['kb_description']), '</label>',
         '<textarea id="kb_cat_desc_', $id, '" name="description" maxlength="1000" rows="2">', kb_e($cat ? $cat['description'] : ''), '</textarea></div>',
-        '<label class="kb-check"><input name="enabled" type="checkbox" value="1"', !$cat || !empty($cat['enabled']) ? ' checked' : '', '>', kb_e($txt['kb_enabled']), '</label>',
+        '<label class="kb-check"><input name="enabled" type="checkbox" value="1"', !$cat || !empty($cat['enabled']) ? ' checked' : '', '>', kb_e($txt['kb_category_enabled']), '</label>',
         '<button type="submit" class="button">', kb_e($txt['kb_save_category']), '</button></fieldset></form>';
 }

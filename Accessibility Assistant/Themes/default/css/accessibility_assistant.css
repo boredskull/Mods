@@ -1,20 +1,6 @@
-/* Accessibility Assistant 1.3.1 - scoped, additive styling only */
-.baa-page { padding: 1.1rem; }
-.baa-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 320px),1fr)); gap: 1.3rem; margin: 1rem 0; }
-.baa-section { border: 1px solid var(--border-color, #c6cbd1); padding: 1rem; border-radius: .35rem; min-width: 0; }
-.baa-section h3, .baa-section h4 { margin: 0 0 .75rem; }
-.baa-section label[for] { display: block; margin: .5rem 0; font-weight: 600; }
+/* Accessibility Assistant 1.4.0 - scoped, additive styling only */
 .baa-checkbox { display: flex; gap: .65rem; align-items: flex-start; min-height: 2rem; margin: .45rem 0; }
 .baa-checkbox input { margin-top: .25rem; width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
-.baa-check-form button, .baa-page form button { margin-top: .65rem; min-height: 2.4rem; }
-.baa-results { border-top: 1px solid #8798a6; margin-top: 1rem; padding-top: .6rem; }
-.baa-results li { padding-bottom: .8rem; }
-.baa-guidance li { margin: .45rem 0; }
-.baa-post-check { margin: 1rem 0; border: 1px solid #7c8da0; border-radius: .3rem; padding: .75rem; }
-.baa-post-check h3 { font-size: 1.05rem; margin: .35rem 0; }
-.baa-post-check .baa-issues { margin-top: .7rem; }
-.baa-post-check .baa-issues li { padding: .3rem 0; }
-.baa-post-check button { min-height: 2.4rem; }
 .baa-skip { position: absolute; top: -10rem; left: .5rem; z-index: 10000; padding: .8rem 1rem; background: #fff; color: #111; border: 2px solid #111; text-decoration: underline; }
 .baa-skip:focus { top: .5rem; }
 /* These user preferences are opt-in and never masquerade as compliance fixes. */
@@ -32,25 +18,15 @@ html.baa-pref-underlineLinks a:not(.button):not([role="button"]) { text-decorati
 /* Double-colour focus ring: one edge remains distinguishable on light and dark themes. */
 html.baa-pref-focusVisible :focus-visible { outline: 3px solid #fff !important; outline-offset: 2px !important; box-shadow: 0 0 0 3px #000 !important; }
 html.baa-pref-reduceMotion *, html.baa-pref-reduceMotion *::before, html.baa-pref-reduceMotion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-@media (prefers-reduced-motion: reduce) {
- .baa-page *, .baa-post-check * { scroll-behavior: auto; animation-duration: .01ms !important; transition-duration: .01ms !important; }
-}
-
-.baa-contrast-row { display:grid; grid-template-columns: 1fr auto; gap:.45rem .65rem; align-items:center; }
-.baa-contrast-row input { font: inherit; padding:.35rem; max-width:9rem; }
-/* Do not rely on the active theme to preserve keyboard focus indication. */
-.baa-page a:focus-visible, .baa-page button:focus-visible, .baa-page input:focus-visible, .baa-page textarea:focus-visible,
-.baa-post-check button:focus-visible, .baa-skip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 3px #000; }
+.baa-skip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 3px #000; }
 @media (forced-colors: active) {
- .baa-page a:focus-visible, .baa-page button:focus-visible, .baa-page input:focus-visible, .baa-page textarea:focus-visible,
- .baa-post-check button:focus-visible, .baa-skip:focus-visible, html.baa-pref-focusVisible :focus-visible { outline: 3px solid Highlight !important; box-shadow: none !important; }
+ .baa-skip:focus-visible, html.baa-pref-focusVisible :focus-visible { outline: 3px solid Highlight !important; box-shadow: none !important; }
 }
 /* Version 1.3.0: opt-in readability, no layout overrides by default. */
 html.baa-pref-lineHeight #content_section { line-height: 1.8; }
 html.baa-pref-wideSpacing #content_section p { margin-block-end: 1.7em; }
 html.baa-pref-narrowReading #content_section .post, html.baa-pref-narrowReading #content_section .inner { max-width: 75ch; }
 html.baa-pref-serifText #content_section .post, html.baa-pref-serifText #content_section .inner { font-family: Georgia, 'Times New Roman', serif; }
-.baa-contrast-preview { padding: 1rem; border: 1px solid currentColor; margin-top: .5rem; }
 /* Float the control on the left to avoid the common bottom-right scrollbar,
    corner widgets and SMF footer overlays. Reset theme button appearance. */
 .baa-quick-button {
@@ -88,8 +64,4 @@ html.baa-pref-serifText #content_section .post, html.baa-pref-serifText #content
 .baa-reading-toggle { margin: .5rem 0; }
 html.baa-reading #forumposts { max-width: 78ch; margin-inline: auto; }
 html.baa-reading #forumposts .signature, html.baa-reading #forumposts .poster, html.baa-reading #forumposts .avatar, html.baa-reading #forumposts .keyinfo .smalltext { display: none !important; }
-.baa-diagnostics { display: grid; grid-template-columns: minmax(8rem,1fr) 2fr; gap: .5rem; }
-.baa-diagnostics dt { font-weight: 600; }
-.baa-diagnostics dd { margin: 0; overflow-wrap: anywhere; }
-
 @media print { .baa-quick-button, .baa-quick-panel, .baa-reading-toggle { display:none !important; } }

@@ -27,6 +27,7 @@
         option.textContent = p.name;
         select.appendChild(option);
       });
+      if (cfg.selectedPrefix) select.value = String(cfg.selectedPrefix);
       prefixLabel.appendChild(select);
       box.appendChild(prefixLabel);
     }
@@ -37,6 +38,7 @@
       input.name = 'tp_tags'; input.type = 'text'; input.maxLength = 350;
       input.placeholder = 'e.g. support, tutorial, solved';
       input.className = 'tp-long-input';
+      if (cfg.tags) input.value = cfg.tags;
       tagsLabel.appendChild(input);
       box.appendChild(tagsLabel);
     }

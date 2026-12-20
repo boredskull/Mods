@@ -9,3 +9,4 @@ global $smcFunc;
 $smcFunc['db_query']('', 'DELETE FROM {db_prefix}settings WHERE variable IN ({array_string:names})', array(
     'names' => array('baa_enabled', 'baa_composer', 'baa_skip', 'baa_live', 'baa_quick', 'baa_reading', 'baa_diagnostics'),
 ));
+updateSettings(array('settings_updated' => time()));

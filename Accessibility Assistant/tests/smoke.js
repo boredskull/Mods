@@ -9,11 +9,14 @@ const context = {
   Event: function Event() {}
 };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(__dirname + '/../Themes/default/scripts/accessibility_assistant.js', 'utf8'), context);
+for (const name of ['assistant', 'tools'])
+  vm.runInContext(fs.readFileSync(__dirname + '/../Themes/default/scripts/accessibility_' + name + '.js', 'utf8'), context);
 const check = context.window.baaAccessibilityCheck;
 const ids = text => check(text).map(x => x.id);
 assert(ids('[img]x[/img]').includes('image_alt'));
 assert(!ids('[img alt="Dog on beach"]x[/img]').includes('image_alt'));
+assert(!ids('[img alt=Dog on beach width=5]x[/img]').some(id => id.startsWith('image')));
+assert(ids('[img alt="Dog on beach"]x[/img]').includes('image_quotes'));
 assert(ids('[url=x]click here[/url]').includes('link_generic'));
 assert(ids('x'.repeat(200001)).includes('input_truncated'));
 const api = context.window.BoredAccessibilityAPI;

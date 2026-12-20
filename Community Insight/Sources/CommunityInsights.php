@@ -7,14 +7,17 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.3
+ * @version 1.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 class CommunityInsights
 {
-	const VERSION = '1.1.3';
+	const VERSION = '1.2.0';
+
+	/** Built-in widgets that are also reports. */
+	public static $reports = array('overview', 'smf', 'activity', 'popular', 'discussion', 'boards', 'members', 'moderation');
 
 	public static function enabled()
 	{
@@ -46,6 +49,9 @@ class CommunityInsights
 	public static function allowedWidgets()
 	{
 		global $modSettings;
+		static $out = null;
+		if ($out !== null)
+			return $out;
 		$out = array();
 		foreach (self::widgets() as $id => $permission)
 		{
@@ -84,9 +90,7 @@ class CommunityInsights
 		return $smcFunc['htmlspecialchars']((string) $value, ENT_QUOTES);
 	}
 
-	/**
-	 * Prepare SMF-stored (already escaped) subjects for display: censor only.
-	 */
+	/** Censor subjects for the person looking. Done after the cache, which members share. */
 	public static function prepareTopics(array $rows)
 	{
 		foreach ($rows as &$row)
@@ -122,14 +126,15 @@ class CommunityInsights
 
 	/**
 	 * Single UTC reporting-window implementation for the dashboard, reports and
-	 * exports. Presets end at the last complete five-minute boundary, allowing
-	 * independently opened views to share the same cache window safely.
+	 * exports. Presets end at the last complete five-minute boundary, or longer if
+	 * results are cached for longer, so that views share the same cached results.
 	 * Boundaries are inclusive and never extend into the future.
 	 */
 	public static function dateParams($options, $now = null)
 	{
+		$step = $now === null ? max(300, self::cacheMinutes() * 60) : 300;
 		$now = $now === null ? time() : (int) $now;
-		$end = (int) (floor($now / 300) * 300);
+		$end = (int) (floor($now / $step) * $step);
 		$rawDays = isset($options['days']) && is_scalar($options['days']) ? (int) $options['days'] : 30;
 		$days = in_array($rawDays, array(7, 30, 90, 365), true) ? $rawDays : 30;
 		$start = $end - $days * 86400 + 1;
@@ -145,7 +150,7 @@ class CommunityInsights
 				&& $b->getTimestamp() - $a->getTimestamp() <= 365 * 86400)
 			{
 				$start = $a->getTimestamp();
-				$end = min($end, $b->getTimestamp() + 86399);
+				$end = max($start, min($end, $b->getTimestamp() + 86399));
 				$custom = true;
 			}
 		}
@@ -184,50 +189,220 @@ class CommunityInsights
 		return $dates;
 	}
 
-	public static function scope($dates)
+	/**
+	 * Which boards the member can see, less the recycle board, as a condition on a
+	 * column that holds a board ID. This way no query has to join the boards table.
+	 */
+	public static function boardCondition($column, $recycle = false)
 	{
 		global $modSettings;
-		$conditions = array('t.approved = {int:approved}', 'b.id_board = t.id_board', '{query_see_board}');
-		$params = array('approved' => 1, 'start' => (int) $dates['start'], 'end' => (int) $dates['end']);
-		if (!empty($modSettings['recycle_enable']) && !empty($modSettings['recycle_board']))
+		static $boards = null;
+
+		if ($boards === null)
 		{
-			$conditions[] = 't.id_board != {int:recycle_board}';
-			$params['recycle_board'] = (int) $modSettings['recycle_board'];
+			$boards = array('see' => array(), 'hidden' => array());
+			foreach (self::read('SELECT b.id_board, CASE WHEN {query_see_board} THEN 1 ELSE 0 END AS can_see
+				FROM {db_prefix}boards AS b
+				ORDER BY b.id_board') as $row)
+				$boards[!empty($row['can_see']) ? 'see' : 'hidden'][] = (int) $row['id_board'];
 		}
-		return array('where' => implode(' AND ', $conditions), 'params' => $params);
+		$see = $boards['see'];
+		$hidden = $boards['hidden'];
+		if (!$recycle && !empty($modSettings['recycle_enable']) && !empty($modSettings['recycle_board']))
+		{
+			$hidden = array_merge($hidden, array_intersect($see, array((int) $modSettings['recycle_board'])));
+			$see = array_diff($see, array((int) $modSettings['recycle_board']));
+		}
+
+		// IDs are integers from the database, and the shorter list wins.
+		if (!$see)
+			return '1 = 0';
+		if (!$hidden)
+			return '1 = 1';
+		return count($hidden) < count($see) ? $column . ' NOT IN (' . implode(', ', $hidden) . ')' : $column . ' IN (' . implode(', ', $see) . ')';
+	}
+
+	/** Conditions for topics, t being {db_prefix}topics. */
+	public static function scope($dates)
+	{
+		return array(
+			'where' => 't.approved = {int:approved} AND ' . self::boardCondition('t.id_board'),
+			'params' => array('approved' => 1, 'start' => (int) $dates['start'], 'end' => (int) $dates['end']),
+		);
+	}
+
+	/** Conditions for approved posts in approved topics, m being {db_prefix}messages. */
+	public static function postScope($start, $end)
+	{
+		return array(
+			'where' => 'm.approved = {int:approved} AND ' . self::boardCondition('m.id_board') . '
+				AND m.id_topic NOT IN (SELECT ut.id_topic FROM {db_prefix}topics AS ut WHERE ut.approved != {int:approved})
+				AND m.poster_time BETWEEN {int:start} AND {int:end}' . self::idRange('m.id_msg', $start, $end),
+			'params' => array('approved' => 1, 'start' => (int) $start, 'end' => (int) $end),
+		);
 	}
 
 	/**
-	 * Cache built-in report results in the current member's security context.
-	 * Third-party integrations are intentionally not cached: their providers may
-	 * enforce additional permissions or change availability between page loads.
+	 * SMF has no index on the time of a post, so finding a month's posts means reading
+	 * every post there is. {db_prefix}ci_days remembers the first and last message ID of each
+	 * day, so only that part of the table is read. The time is still checked as well, so
+	 * imported posts with odd dates are counted on the right day.
 	 */
-	public static function cached($widget, $dates, $callback)
+	public static function idRange($column, $start, $end)
 	{
-		global $modSettings, $user_info;
-		$minutes = isset($modSettings['ci_cache_minutes']) ? max(0, min(1440, (int) $modSettings['ci_cache_minutes'])) : 5;
-		if ($minutes === 0 || $widget === 'integrations')
-			return call_user_func($callback);
+		static $ranges = array();
 
-		// Both the identity and current report permissions matter. Board visibility
-		// alone does not describe member-specific/provider permission scopes.
-		$permissions = array();
-		foreach (array('admin_forum', 'ci_view', 'ci_core', 'ci_members', 'ci_moderation', 'ci_integrations') as $permission)
-			$permissions[] = allowedTo($permission) ? '1' : '0';
-
-		$key = 'ci_' . $widget . '_' . md5(implode('|', array(
-			self::VERSION, (int) $user_info['id'], $dates['start'], $dates['end'],
-			isset($user_info['query_see_board']) ? $user_info['query_see_board'] : '',
-			implode('', $permissions), isset($modSettings['ci_response_hours']) ? $modSettings['ci_response_hours'] : 48,
-		)));
-		$data = cache_get_data($key, $minutes * 60);
-		if ($data === null)
+		$first = (int) floor($start / 86400);
+		$last = (int) floor($end / 86400);
+		if (!isset($ranges[$first . '-' . $last]))
 		{
-			$data = call_user_func($callback);
-			cache_put_data($key, $data, $minutes * 60);
+			$done = self::updateDays(2000);
+			$row = self::first('SELECT MIN(first_msg) AS first_msg, MAX(last_msg) AS last_msg
+				FROM {db_prefix}ci_days
+				WHERE day_utc BETWEEN {int:first} AND {int:last}', array('first' => $first, 'last' => $last));
+			$low = isset($row['first_msg']) ? min((int) $row['first_msg'], $done + 1) : $done + 1;
+			// Posts made since the last update aren't in the table yet.
+			$high = $last * 86400 + 172800 > time() ? 0 : (isset($row['last_msg']) ? (int) $row['last_msg'] : 0);
+			$ranges[$first . '-' . $last] = array($low, $high);
 		}
-		return $data;
+		list ($low, $high) = $ranges[$first . '-' . $last];
+		return ' AND ' . $column . ($high ? ' BETWEEN ' . min($low, $high) . ' AND ' . $high : ' >= ' . $low);
 	}
+
+	/** Add new posts to ci_days. Returns the last message ID that's in it. */
+	public static function updateDays($unless_fewer_than = 1)
+	{
+		global $smcFunc, $modSettings;
+
+		$done = isset($modSettings['ci_days_msg']) ? (int) $modSettings['ci_days_msg'] : 0;
+		$max = isset($modSettings['maxMsgID']) ? (int) $modSettings['maxMsgID'] : 0;
+		if ($max - $done < ($done ? $unless_fewer_than : 1))
+			return $done;
+
+		$days = array();
+		foreach (self::read('SELECT FLOOR(poster_time / 86400) AS day_utc, MIN(id_msg) AS first_msg, MAX(id_msg) AS last_msg
+			FROM {db_prefix}messages
+			WHERE id_msg > {int:done} AND id_msg <= {int:max}
+			GROUP BY FLOOR(poster_time / 86400)', array('done' => $done, 'max' => $max)) as $row)
+			$days[max(0, (int) $row['day_utc'])] = array(max(0, (int) $row['day_utc']), (int) $row['first_msg'], (int) $row['last_msg']);
+		if ($days)
+		{
+			foreach (self::read('SELECT day_utc, first_msg, last_msg FROM {db_prefix}ci_days
+				WHERE day_utc IN ({array_int:days})', array('days' => array_keys($days))) as $row)
+			{
+				$day = (int) $row['day_utc'];
+				$days[$day][1] = min($days[$day][1], (int) $row['first_msg']);
+				$days[$day][2] = max($days[$day][2], (int) $row['last_msg']);
+			}
+			foreach (array_chunk($days, 500) as $rows)
+				$smcFunc['db_insert']('replace', '{db_prefix}ci_days',
+					array('day_utc' => 'int', 'first_msg' => 'int', 'last_msg' => 'int'), $rows, array('day_utc'));
+		}
+		updateSettings(array('ci_days_msg' => $max));
+		return $max;
+	}
+
+	public static function cacheMinutes()
+	{
+		global $modSettings;
+		return isset($modSettings['ci_cache_minutes']) ? max(0, min(1440, (int) $modSettings['ci_cache_minutes'])) : 5;
+	}
+
+	/**
+	 * Members who can see the same boards share results. Whether someone may see a
+	 * report at all is checked before this, and words are censored after it.
+	 */
+	private static function cacheKey($report, $dates)
+	{
+		global $modSettings;
+		$settings = array();
+		foreach (array('ci_response_hours', 'ci_score_replies', 'ci_score_contributors', 'ci_score_views') as $name)
+			$settings[] = isset($modSettings[$name]) ? $modSettings[$name] : '';
+		return 'ci_' . md5(implode('|', array(self::VERSION, $report, $dates['start'], $dates['end'],
+			self::boardCondition('b'), self::boardCondition('b', true), implode(',', $settings))));
+	}
+
+	private static $cache = array();
+
+	/**
+	 * Fetch cached results. SMF's cache is used if it's on. Otherwise they're in the
+	 * database, since SMF's own cache setting is off by default.
+	 */
+	private static function loadCache($reports, $dates)
+	{
+		global $cache_enable;
+
+		$keys = array();
+		foreach ($reports as $report)
+		{
+			$key = self::cacheKey($report, $dates);
+			if (!array_key_exists($key, self::$cache))
+			{
+				$keys[] = $key;
+				self::$cache[$key] = null;
+			}
+		}
+		if (!$keys)
+			return;
+		if (!empty($cache_enable))
+		{
+			foreach ($keys as $key)
+				self::$cache[$key] = cache_get_data($key, self::cacheMinutes() * 60);
+			return;
+		}
+		foreach (self::read('SELECT cache_key, data FROM {db_prefix}ci_cache
+			WHERE cache_key IN ({array_string:keys}) AND expires > {int:now}', array('keys' => $keys, 'now' => time())) as $row)
+			self::$cache[$row['cache_key']] = json_decode($row['data'], true);
+	}
+
+	/**
+	 * Results for one or more built-in reports. Third-party results are never cached: their
+	 * providers may have permissions of their own.
+	 * @param array $callbacks report => callback
+	 */
+	public static function cachedMany($callbacks, $dates)
+	{
+		global $cache_enable, $smcFunc;
+
+		$minutes = self::cacheMinutes();
+		if ($minutes)
+			self::loadCache(array_keys($callbacks), $dates);
+		$out = array();
+		$save = array();
+		foreach ($callbacks as $report => $callback)
+		{
+			$key = $minutes ? self::cacheKey($report, $dates) : '';
+			if ($minutes && isset(self::$cache[$key]))
+			{
+				$out[$report] = self::$cache[$key];
+				continue;
+			}
+			$out[$report] = call_user_func($callback);
+			if (!$minutes)
+				continue;
+			self::$cache[$key] = $out[$report];
+			if (!empty($cache_enable))
+				cache_put_data($key, $out[$report], $minutes * 60);
+			elseif (($json = json_encode($out[$report], JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE)) !== false)
+				$save[] = array($key, time() + $minutes * 60, $json);
+		}
+		if ($save)
+		{
+			$smcFunc['db_query']('', 'DELETE FROM {db_prefix}ci_cache WHERE expires <= {int:now}', array('now' => time()));
+			$smcFunc['db_insert']('replace', '{db_prefix}ci_cache',
+				array('cache_key' => 'string-40', 'expires' => 'int', 'data' => 'string'), $save, array('cache_key'));
+		}
+		return $out;
+	}
+
+	public static function cached($report, $dates, $callback)
+	{
+		$data = self::cachedMany(array($report => $callback), $dates);
+		return $data[$report];
+	}
+
+	/** Widget widths and the preset, read together with the layout. */
+	public static $layoutMeta = array();
 
 	public static function getLayout()
 	{
@@ -235,7 +410,12 @@ class CommunityInsights
 		$permitted = self::allowedWidgets();
 		$default = json_decode(isset($modSettings['ci_default_widgets']) ? $modSettings['ci_default_widgets'] : '', true);
 		$default = self::cleanWidgets(is_array($default) ? $default : array('overview', 'discussion', 'boards', 'members', 'recommendations'), $permitted);
-		$row = self::first('SELECT widgets FROM {db_prefix}ci_layouts WHERE id_member = {int:member}', array('member' => (int) $user_info['id']));
+		$row = self::first('SELECT l.widgets, lm.config
+			FROM {db_prefix}ci_layouts AS l
+				LEFT JOIN {db_prefix}ci_layout_meta AS lm ON (lm.id_member = l.id_member)
+			WHERE l.id_member = {int:member}', array('member' => (int) $user_info['id']));
+		$meta = !empty($row['config']) ? json_decode($row['config'], true) : array();
+		self::$layoutMeta = is_array($meta) ? $meta : array();
 		if (isset($row['widgets']))
 		{
 			$selection = json_decode($row['widgets'], true);
@@ -245,18 +425,34 @@ class CommunityInsights
 		return $default;
 	}
 
+	public static function presets()
+	{
+		return array(
+			'general' => array('overview', 'activity', 'discussion', 'boards'),
+			'growth' => array('overview', 'members', 'activity'),
+			'moderation' => array('moderation', 'discussion'),
+			'engagement' => array('activity', 'popular', 'boards', 'members'),
+		);
+	}
+
 	public static function saveLayout()
 	{
 		global $smcFunc, $user_info;
 		checkSession('post');
 		validateToken('ci_layout');
 		$selection = self::cleanWidgets(isset($_POST['widgets']) ? $_POST['widgets'] : array(), self::allowedWidgets());
-        // Optional dashboard presets and per-widget widths. The original layout table remains compatible.
-        $preset = isset($_POST['ci_preset']) ? (string) $_POST['ci_preset'] : 'custom';
-        if (isset(CommunityInsightsAdvanced::reportPresets()[$preset]))
-            $selection = self::cleanWidgets(CommunityInsightsAdvanced::reportPresets()[$preset], self::allowedWidgets());
-        $sizes = isset($_POST['ci_sizes']) && is_array($_POST['ci_sizes']) ? $_POST['ci_sizes'] : array();
-        CommunityInsightsAdvanced::saveLayoutMeta($selection, $sizes, $preset);
+		// A preset picks the widgets. Otherwise it's the member's own choice.
+		$presets = self::presets();
+		$preset = isset($_POST['ci_preset']) && is_string($_POST['ci_preset']) && isset($presets[$_POST['ci_preset']]) ? $_POST['ci_preset'] : 'custom';
+		if ($preset !== 'custom')
+			$selection = self::cleanWidgets($presets[$preset], self::allowedWidgets());
+		$sizes = isset($_POST['ci_sizes']) && is_array($_POST['ci_sizes']) ? $_POST['ci_sizes'] : array();
+		$widths = array();
+		foreach ($selection as $id)
+			$widths[$id] = isset($sizes[$id]) && (int) $sizes[$id] === 2 ? 2 : 1;
+		$smcFunc['db_insert']('replace', '{db_prefix}ci_layout_meta',
+			array('id_member' => 'int', 'config' => 'string', 'updated' => 'int'),
+			array(array((int) $user_info['id'], json_encode(array('widths' => $widths, 'preset' => $preset)), time())), array('id_member'));
 		$smcFunc['db_insert']('replace', '{db_prefix}ci_layouts',
 			array('id_member' => 'int', 'widgets' => 'string', 'updated' => 'int'),
 			array(array((int) $user_info['id'], json_encode($selection), time())), array('id_member'));
@@ -270,28 +466,28 @@ class CommunityInsights
 
 	public static function overview($dates)
 	{
+		// This period and the one before it, in one go.
+		$posts = self::postScope($dates['prev'], $dates['end']);
+		$row = self::first('SELECT SUM(CASE WHEN m.poster_time >= {int:now_start} THEN 1 ELSE 0 END) AS posts,
+				SUM(CASE WHEN m.poster_time < {int:now_start} THEN 1 ELSE 0 END) AS previous_posts,
+				COUNT(DISTINCT CASE WHEN m.poster_time >= {int:now_start} AND m.id_member > 0 THEN m.id_member ELSE NULL END) AS contributors,
+				COUNT(DISTINCT CASE WHEN m.poster_time < {int:now_start} AND m.id_member > 0 THEN m.id_member ELSE NULL END) AS previous_contributors
+			FROM {db_prefix}messages AS m
+			WHERE ' . $posts['where'], $posts['params'] + array('now_start' => (int) $dates['start']));
 		$scope = self::scope($dates);
-		$base = 'FROM {db_prefix}messages AS m INNER JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved}
-			AND m.poster_time BETWEEN {int:start} AND {int:end}';
-		$row = self::first('SELECT COUNT(*) AS posts, COUNT(DISTINCT CASE WHEN m.id_member > 0 THEN m.id_member ELSE NULL END) AS contributors ' . $base, $scope['params']);
-		$topics = self::first('SELECT COUNT(*) AS topics FROM {db_prefix}topics AS t
-			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-			INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved} AND m.poster_time BETWEEN {int:start} AND {int:end}', $scope['params']);
-		$previous = $scope['params'];
-		$previous['start'] = (int) $dates['prev'];
-		$previous['end'] = (int) $dates['start'] - 1;
-		$prev = self::first('SELECT COUNT(*) AS posts, COUNT(DISTINCT CASE WHEN m.id_member > 0 THEN m.id_member ELSE NULL END) AS contributors ' . $base, $previous);
-		return array('posts' => (int) $row['posts'], 'topics' => (int) $topics['topics'], 'contributors' => (int) $row['contributors'], 'previous_posts' => (int) $prev['posts'], 'previous_contributors' => (int) $prev['contributors']);
+		$topics = self::first('SELECT COUNT(*) AS topics
+			FROM {db_prefix}topics AS t
+				INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
+			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved} AND m.poster_time BETWEEN {int:start} AND {int:end}'
+				. self::idRange('t.id_first_msg', $dates['start'], $dates['end']), $scope['params']);
+		return array('posts' => (int) $row['posts'], 'topics' => (int) $topics['topics'], 'contributors' => (int) $row['contributors'], 'previous_posts' => (int) $row['previous_posts'], 'previous_contributors' => (int) $row['previous_contributors']);
 	}
 
 	public static function smf($dates)
 	{
 		$scope = self::scope($dates);
 		$counts = self::first('SELECT COUNT(*) AS topics, COALESCE(SUM(t.num_replies + 1), 0) AS messages, COALESCE(SUM(t.num_views), 0) AS views
-			FROM {db_prefix}topics AS t INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
+			FROM {db_prefix}topics AS t
 			WHERE ' . $scope['where'], $scope['params']);
 		return array('topics' => (int) $counts['topics'], 'messages' => (int) $counts['messages'], 'views' => (int) $counts['views']);
 	}
@@ -299,16 +495,14 @@ class CommunityInsights
 	/** Weekly/monthly activity bins without fetching individual posts into PHP. */
 	public static function activity($dates)
 	{
-		$scope = self::scope($dates);
+		$scope = self::postScope($dates['start'], $dates['end']);
 		$range = max(1, $dates['end'] - $dates['start']);
 		$bucket = max(86400, (int) ceil($range / 12 / 86400) * 86400);
 		$params = $scope['params'];
 		$params['bucket'] = $bucket;
 		$rows = self::read('SELECT FLOOR((m.poster_time - {int:start}) / {int:bucket}) AS bucket, COUNT(*) AS posts
-			FROM {db_prefix}messages AS m JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-			JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved}
-			AND m.poster_time BETWEEN {int:start} AND {int:end}
+			FROM {db_prefix}messages AS m
+			WHERE ' . $scope['where'] . '
 			GROUP BY FLOOR((m.poster_time - {int:start}) / {int:bucket}) ORDER BY bucket ASC', $params);
 		$max = min(13, (int) ceil(($range + 1) / $bucket));
 		$series = array();
@@ -326,12 +520,12 @@ class CommunityInsights
 		$scope = self::scope($dates);
 		$params = $scope['params'];
 		$params['limit'] = 10;
-		return self::prepareTopics(self::read('SELECT t.id_topic, m.subject, b.name AS board_name, t.num_views, t.num_replies
+		return self::read('SELECT t.id_topic, m.subject, b.name AS board_name, t.num_views, t.num_replies
 			FROM {db_prefix}topics AS t JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
 			JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
 			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved}
-			AND m.poster_time BETWEEN {int:start} AND {int:end}
-			ORDER BY t.num_views DESC LIMIT {int:limit}', $params));
+			AND m.poster_time BETWEEN {int:start} AND {int:end}' . self::idRange('t.id_first_msg', $dates['start'], $dates['end']) . '
+			ORDER BY t.num_views DESC, t.id_topic DESC LIMIT {int:limit}', $params);
 	}
 
 	public static function discussion($dates)
@@ -346,6 +540,7 @@ class CommunityInsights
 		// before it can be evaluated as of that historical cutoff.
 		$params['mature'] = max(0, (int) $dates['end'] - $hours * 3600);
 		$params['seconds'] = $hours * 3600;
+		$range = self::idRange('t.id_first_msg', $dates['start'], max((int) $dates['start'], $params['mature']));
 		// A reply only counts as a response if someone other than the starter wrote it.
 		// Guest starters (id 0) are matched by name instead, so guests can't "answer" themselves either.
 		$summary = self::first('SELECT COUNT(*) AS eligible,
@@ -356,9 +551,9 @@ class CommunityInsights
 				AND r.poster_time <= m.poster_time + {int:seconds}
 				AND (CASE WHEN t.id_member_started > 0 THEN r.id_member != t.id_member_started ELSE r.poster_name != m.poster_name END)
 			) THEN 1 ELSE 0 END) AS responded
-			FROM {db_prefix}topics AS t INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
+			FROM {db_prefix}topics AS t
 			INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-			WHERE ' . $scope['where'] . ' AND m.poster_time BETWEEN {int:start} AND {int:mature}', $params);
+			WHERE ' . $scope['where'] . ' AND m.poster_time BETWEEN {int:start} AND {int:mature}' . $range, $params);
 		$params['limit'] = 15;
 		// A starter's follow-up posts do not make a topic answered. For the
 		// actionable list, exclude external replies only up to the selected
@@ -367,7 +562,7 @@ class CommunityInsights
 		$list = self::read('SELECT t.id_topic, m.subject, b.name AS board_name, m.poster_time
 			FROM {db_prefix}topics AS t INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
 			INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-			WHERE ' . $scope['where'] . ' AND m.poster_time BETWEEN {int:start} AND {int:mature}
+			WHERE ' . $scope['where'] . ' AND m.poster_time BETWEEN {int:start} AND {int:mature}' . $range . '
 			AND NOT EXISTS (
 				SELECT 1 FROM {db_prefix}messages AS r
 				WHERE r.id_topic = t.id_topic AND r.id_msg != t.id_first_msg
@@ -375,20 +570,35 @@ class CommunityInsights
 				AND (CASE WHEN t.id_member_started > 0 THEN r.id_member != t.id_member_started ELSE r.poster_name != m.poster_name END)
 			)
 			ORDER BY m.poster_time ASC LIMIT {int:limit}', $params);
-		return array('eligible' => (int) $summary['eligible'], 'responded' => (int) $summary['responded'], 'unanswered' => self::prepareTopics($list), 'hours' => $hours);
+		return array('eligible' => (int) $summary['eligible'], 'responded' => (int) $summary['responded'], 'unanswered' => $list, 'hours' => $hours);
 	}
 
 	public static function boards($dates)
 	{
-		$scope = self::scope($dates);
-		$params = $scope['params'];
-		$params['limit'] = 15;
-		return self::read('SELECT b.id_board, b.name, COUNT(*) AS posts,
-			COUNT(DISTINCT CASE WHEN m.id_member > 0 THEN m.id_member ELSE NULL END) AS contributors
-			FROM {db_prefix}messages AS m INNER JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-			WHERE ' . $scope['where'] . ' AND m.approved = {int:approved} AND m.poster_time BETWEEN {int:start} AND {int:end}
-			GROUP BY b.id_board, b.name ORDER BY posts DESC LIMIT {int:limit}', $params);
+		$rows = self::boardTotals($dates);
+		return array_slice($rows, 0, 15);
+	}
+
+	/** Posts and contributors of every board with posts in the period, busiest first. */
+	public static function boardTotals($dates)
+	{
+		$scope = self::postScope($dates['start'], $dates['end']);
+		$totals = array();
+		foreach (self::read('SELECT m.id_board, COUNT(*) AS posts,
+				COUNT(DISTINCT CASE WHEN m.id_member > 0 THEN m.id_member ELSE NULL END) AS contributors
+			FROM {db_prefix}messages AS m
+			WHERE ' . $scope['where'] . '
+			GROUP BY m.id_board', $scope['params']) as $row)
+			$totals[(int) $row['id_board']] = $row;
+		if (!$totals)
+			return array();
+		$out = array();
+		foreach (self::read('SELECT id_board, name FROM {db_prefix}boards WHERE id_board IN ({array_int:boards})
+			ORDER BY id_board', array('boards' => array_keys($totals))) as $row)
+			$out[] = array('id_board' => (int) $row['id_board'], 'name' => $row['name'],
+				'posts' => (int) $totals[$row['id_board']]['posts'], 'contributors' => (int) $totals[$row['id_board']]['contributors']);
+		usort($out, function ($a, $b) { return $b['posts'] <=> $a['posts'] ?: $a['id_board'] <=> $b['id_board']; });
+		return $out;
 	}
 
 	public static function members($dates)
@@ -404,25 +614,15 @@ class CommunityInsights
 		$cohort = array('matured' => 0, 'first7' => 0, 'returned30' => 0);
 		if ($cohortEnd >= $dates['start'])
 		{
-			$scope = self::scope($dates);
-			$params = $scope['params'];
-			$params['cohort_end'] = $cohortEnd;
-			$params['active'] = 1;
+			$scope = self::postScope($dates['start'], $dates['end']);
+			$params = $scope['params'] + array('cohort_end' => $cohortEnd, 'active' => 1);
+			$first7 = 'm.poster_time BETWEEN mem.date_registered AND mem.date_registered + 604800';
+			$later = 'm.poster_time BETWEEN mem.date_registered + 604801 AND mem.date_registered + 2592000';
 			$cohort = self::first('SELECT COUNT(*) AS matured,
-				SUM(CASE WHEN EXISTS (
-					SELECT 1 FROM {db_prefix}messages AS m JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-					JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-					WHERE m.id_member = mem.id_member AND m.approved = 1 AND ' . $scope['where'] . '
-					AND m.poster_time BETWEEN mem.date_registered AND mem.date_registered + 604800
-					AND m.poster_time <= {int:end}
-				) THEN 1 ELSE 0 END) AS first7,
-				SUM(CASE WHEN EXISTS (
-					SELECT 1 FROM {db_prefix}messages AS m JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-					JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-					WHERE m.id_member = mem.id_member AND m.approved = 1 AND ' . $scope['where'] . '
-					AND m.poster_time BETWEEN mem.date_registered + 604801 AND mem.date_registered + 2592000
-					AND m.poster_time <= {int:end}
-				) THEN 1 ELSE 0 END) AS returned30
+					SUM(CASE WHEN EXISTS (SELECT 1 FROM {db_prefix}messages AS m
+						WHERE m.id_member = mem.id_member AND ' . $scope['where'] . ' AND ' . $first7 . ') THEN 1 ELSE 0 END) AS first7,
+					SUM(CASE WHEN EXISTS (SELECT 1 FROM {db_prefix}messages AS m
+						WHERE m.id_member = mem.id_member AND ' . $scope['where'] . ' AND ' . $later . ') THEN 1 ELSE 0 END) AS returned30
 				FROM {db_prefix}members AS mem
 				WHERE mem.date_registered BETWEEN {int:start} AND {int:cohort_end} AND mem.is_activated = {int:active}', $params);
 		}
@@ -436,20 +636,27 @@ class CommunityInsights
 		// the CURRENT status of those period items, never a fictitious past backlog.
 		$params = array('start' => (int) $dates['start'], 'end' => (int) $dates['end']);
 		$pending = self::first('SELECT COUNT(*) AS total FROM {db_prefix}messages AS m
-			JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
-			JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
-			WHERE m.approved = {int:pending} AND {query_see_board}
-			AND m.poster_time BETWEEN {int:start} AND {int:end}',
+			WHERE m.approved = {int:pending} AND ' . self::boardCondition('m.id_board', true) . '
+			AND m.poster_time BETWEEN {int:start} AND {int:end}' . self::idRange('m.id_msg', $dates['start'], $dates['end']),
 			array_merge($params, array('pending' => 0)));
 		$reports = self::first('SELECT COUNT(*) AS total,
 			SUM(CASE WHEN r.closed = {int:open} THEN 1 ELSE 0 END) AS still_open
 			FROM {db_prefix}log_reported AS r
-			JOIN {db_prefix}boards AS b ON (b.id_board = r.id_board)
-			WHERE {query_see_board} AND r.time_started BETWEEN {int:start} AND {int:end}',
+			WHERE ' . self::boardCondition('r.id_board', true) . ' AND r.time_started BETWEEN {int:start} AND {int:end}',
 			array_merge($params, array('open' => 0)));
 		return array('pending' => (int) $pending['total'], 'open_reports' => (int) $reports['still_open'],
 			'reports_created' => (int) $reports['total'],
 			'note' => 'Period-filtered items; pending/open states are current, not reconstructed historical states.');
+	}
+
+	/** Censor the subjects in a widget's results. */
+	public static function censored($widget, $data)
+	{
+		if ($widget === 'popular' && is_array($data))
+			return self::prepareTopics($data);
+		if ($widget === 'discussion' && !empty($data['unanswered']))
+			$data['unanswered'] = self::prepareTopics($data['unanswered']);
+		return $data;
 	}
 
 	public static function recommendations($data)
@@ -474,21 +681,18 @@ class CommunityInsights
 		$result = array();
 		$allowed = self::allowedWidgets();
 		$need = array_unique(array_merge($layout, in_array('recommendations', $layout, true) ? array('overview', 'discussion', 'members') : array()));
-		foreach ($need as $widget)
+		$reports = array();
+		foreach (array_intersect($need, self::$reports, $allowed) as $widget)
+			$reports[$widget] = function () use ($widget, $dates) {
+				return call_user_func(array('CommunityInsights', $widget), $dates);
+			};
+		foreach (self::cachedMany($reports, $dates) as $widget => $data)
+			$result[$widget] = self::censored($widget, $data);
+		if (in_array('integrations', $need, true) && in_array('integrations', $allowed, true))
 		{
-			if (!in_array($widget, $allowed, true))
-				continue;
-			if (in_array($widget, array('overview', 'smf', 'activity', 'popular', 'discussion', 'boards', 'members', 'moderation'), true))
-				$result[$widget] = self::cached($widget, $dates, function () use ($widget, $dates) {
-					return call_user_func(array('CommunityInsights', $widget), $dates);
-				});
-			elseif ($widget === 'integrations')
-			{
-				require_once(dirname(__FILE__) . '/CommunityInsights-Providers.php');
-				// Do not reuse extension/provider results between requests. The enabled
-				// mods and their permission checks can change independently of this cache.
-				$result[$widget] = CommunityInsightsProviders::collect($dates);
-			}
+			require_once(dirname(__FILE__) . '/CommunityInsights-Providers.php');
+			// Never cached. The enabled mods and their permission checks can change independently.
+			$result['integrations'] = CommunityInsightsProviders::collect($dates);
 		}
 		if (in_array('recommendations', $layout, true))
 			$result['recommendations'] = self::recommendations($result);
@@ -515,29 +719,23 @@ function CommunityInsightsMain()
 	if (!CommunityInsights::can('ci_view'))
 		isAllowedTo('ci_view');
 
-    require_once(dirname(__FILE__) . '/CommunityInsights-Advanced.php');
-	if (isset($_GET['sa']) && $_GET['sa'] === 'save')
+	$subaction = isset($_GET['sa']) && is_string($_GET['sa']) ? $_GET['sa'] : '';
+	if ($subaction === 'save')
 	{
 		if ($_SERVER['REQUEST_METHOD'] !== 'POST')
 			fatal_lang_error('ci_bad_request', false);
 		CommunityInsights::saveLayout();
 	}
-	if (isset($_GET['sa']) && $_GET['sa'] === 'export')
+	if (in_array($subaction, array('export', 'reports', 'report', 'saved', 'save_report', 'delete_report', 'history', 'automation', 'save_schedule', 'delete_schedule', 'alerts', 'save_alert', 'delete_alert', 'access'), true))
 	{
-		CommunityInsightsExport();
+		require_once(dirname(__FILE__) . '/CommunityInsights-Advanced.php');
+		$subaction === 'export' ? CommunityInsightsExport() : CommunityInsightsAdvancedPage($subaction);
 		return;
 	}
-    require_once(dirname(__FILE__) . '/CommunityInsights-Advanced.php');
-    $subaction = isset($_GET['sa']) ? (string) $_GET['sa'] : '';
-    if (in_array($subaction, array('reports','report','saved','save_report','delete_report','history','automation','save_schedule','delete_schedule','alerts','save_alert','delete_alert','access'), true))
-    {
-        CommunityInsightsAdvancedPage($subaction);
-        return;
-    }
 
 	loadTemplate('CommunityInsights');
-	loadCSSFile('communityinsights.css', array('minimize' => true), 'smf_communityinsights');
-    loadJavaScriptFile('communityinsights.js', array('minimize' => true), 'smf_communityinsights_layout');
+	loadCSSFile('communityinsights.css', array('minimize' => false), 'smf_communityinsights');
+	loadJavaScriptFile('communityinsights.js', array('minimize' => false, 'defer' => true), 'smf_communityinsights_layout');
 	$context['page_title'] = $txt['ci_title'];
 	$context['sub_template'] = 'ci_dashboard';
 	$context['robot_no_index'] = true;
@@ -551,162 +749,8 @@ function CommunityInsightsMain()
 		'data' => CommunityInsights::data($layout, $dates),
 		'export' => CommunityInsights::can('ci_export'),
 		'admin' => allowedTo('admin_forum'),
-        'layout_meta' => CommunityInsightsAdvanced::layoutMeta(),
+		'layout_meta' => CommunityInsights::$layoutMeta,
 	);
 	createToken('ci_layout');
 	createToken('ci_report');
-}
-
-function CommunityInsightsExport()
-{
-    global $user_info;
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CommunityInsights::can('ci_export') || empty($user_info['id']))
-        fatal_lang_error('ci_no_export', false);
-    checkSession('post');
-    validateToken('ci_report');
-    require_once(dirname(__FILE__) . '/CommunityInsights-Advanced.php');
-    $saved = array();
-    $reportId = isset($_POST['id_report']) ? (int) $_POST['id_report'] : 0;
-    if ($reportId)
-    {
-        $saved = CommunityInsightsAdvanced::reportRecord($reportId);
-        if (!$saved) fatal_lang_error('ci_bad_request', false);
-        $type = $saved['report_type'];
-        $options = json_decode($saved['options'], true);
-        $options = is_array($options) ? $options : array();
-    }
-    else
-    {
-        $type = isset($_POST['widget']) ? (string) $_POST['widget'] : '';
-        $options = $_GET;
-        if (isset($_POST['boards']) && is_array($_POST['boards']))
-            $options['boards'] = array_slice(array_map('intval', $_POST['boards']), 0, 5);
-    }
-    if (!CommunityInsightsAdvanced::allowed($type)) fatal_lang_error('ci_bad_request', false);
-    $format = isset($_POST['format']) ? (string) $_POST['format'] : 'csv';
-    if (!in_array($format, array('csv', 'json'), true)) fatal_lang_error('ci_bad_request', false);
-    $dates = $reportId ? CommunityInsightsAdvanced::dateParams($options) : CommunityInsights::dates();
-    $dates = CommunityInsights::exportDates($dates, $_POST);
-    if ($dates === null) fatal_lang_error('ci_bad_request', false);
-    $data = CommunityInsightsAdvanced::calculate($type, $dates, $options);
-    CommunityInsightsAdvanced::recordExport($type, $format, $dates, $reportId);
-    while (ob_get_level()) ob_end_clean();
-    header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: no-store, private');
-    $name = 'community-insights-' . $type . '-' . gmdate('Ymd') . '.' . $format;
-    header('Content-Disposition: attachment; filename="' . $name . '"');
-    if ($format === 'json')
-    {
-        header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(array('report' => $type, 'generated_utc' => gmdate('c'),
-            'range_start' => gmdate('c', $dates['start']), 'range_end' => gmdate('c', $dates['end']),
-            'data' => $data), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | (defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0));
-        exit;
-    }
-    header('Content-Type: text/csv; charset=UTF-8');
-    $out = fopen('php://output', 'w');
-    fwrite($out, "\xEF\xBB\xBF");
-    CommunityInsightsCsvRow($out, array('Community Insights', $type, gmdate('Y-m-d', $dates['start']), gmdate('Y-m-d', $dates['end'])));
-    CommunityInsightsFlattenCsv($out, $data);
-    fclose($out);
-    exit;
-}
-
-/** Scalar CSV flattening keeps nested advanced reports exportable without executable formulas. */
-function CommunityInsightsFlattenCsv($out, $data, $prefix = '', $depth = 0, &$count = 0)
-{
-    if ($depth > 6 || $count >= 2500) return;
-    if (!is_array($data))
-    {
-        CommunityInsightsCsvRow($out, array($prefix, is_scalar($data) ? $data : ''));
-        $count++;
-        return;
-    }
-    foreach ($data as $key => $value)
-    {
-        if ($count >= 2500) break;
-        $name = $prefix === '' ? (string) $key : $prefix . '.' . (string) $key;
-        CommunityInsightsFlattenCsv($out, $value, $name, $depth + 1, $count);
-    }
-}
-
-/**
- * Write one CSV row: decode SMF's stored HTML entities, guard against formula injection,
- * and pass the escape argument explicitly (PHP 8.4 deprecates relying on its default).
- */
-function CommunityInsightsCsvRow($handle, array $cells)
-{
-	fputcsv($handle, array_map('CommunityInsightsCsvCell', $cells), ',', '"', '');
-}
-
-function CommunityInsightsCsvCell($value)
-{
-	// SMF stores subjects and board names HTML-escaped; export the readable text.
-	$value = un_htmlspecialchars((string) $value);
-	// Spreadsheet formula injection protection, including leading whitespace.
-	if (preg_match('/^\s*[=+@\-]/u', $value))
-		return "'" . $value;
-	return $value;
-}
-
-function CommunityInsightsAdmin()
-{
-	global $context, $txt, $modSettings, $scripturl;
-    require_once(dirname(__FILE__) . '/CommunityInsights-Providers.php');
-	isAllowedTo('admin_forum');
-	loadLanguage('CommunityInsights');
-	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ci_save_settings']))
-	{
-		checkSession('post');
-		validateToken('ci_settings');
-		$allowed = array_keys(CommunityInsights::widgets());
-		$widgets = CommunityInsights::cleanWidgets(isset($_POST['widgets']) ? $_POST['widgets'] : array(), $allowed);
-        $settings = array();
-        // Disabled controls are not submitted by browsers. Only write settings
-        // for integrations that were actually available and editable.
-        $detectedProviders = CommunityInsightsProviders::detected();
-        foreach (array('qa','clubs','ranked','wall','rules') as $provider)
-            if (in_array($provider, $detectedProviders, true))
-                $settings['ci_int_' . $provider] = !empty($_POST['ci_int_' . $provider]) ? 1 : 0;
-		updateSettings(array_merge($settings, array(
-			'ci_enabled' => !empty($_POST['enabled']) ? 1 : 0,
-			'ci_integrations' => !empty($_POST['integrations']) ? 1 : 0,
-			'ci_recommendations' => !empty($_POST['recommendations']) ? 1 : 0,
-			'ci_response_hours' => max(1, min(336, (int) (isset($_POST['response_hours']) ? $_POST['response_hours'] : 48))),
-            'ci_score_replies' => max(0, min(100, (int) (isset($_POST['score_replies']) ? $_POST['score_replies'] : 2))),
-            'ci_score_contributors' => max(0, min(100, (int) (isset($_POST['score_contributors']) ? $_POST['score_contributors'] : 4))),
-            'ci_score_views' => max(0, min(100, (int) (isset($_POST['score_views']) ? $_POST['score_views'] : 3))),
-			'ci_cache_minutes' => max(0, min(1440, (int) (isset($_POST['cache_minutes']) ? $_POST['cache_minutes'] : 5))),
-			'ci_default_widgets' => json_encode($widgets),
-		)));
-		redirectexit('action=admin;area=communityinsights;sa=settings');
-	}
-	loadTemplate('CommunityInsights');
-	loadCSSFile('communityinsights.css', array('minimize' => true), 'smf_communityinsights');
-	$context['page_title'] = $txt['ci_settings'];
-	$context['sub_template'] = 'ci_settings';
-	$context[$context['admin_menu_name']]['tab_data'] = array(
-		'title' => $txt['ci_title'],
-		'description' => $txt['ci_intro'],
-	);
-	$context['ci_settings'] = array(
-		'enabled' => !empty($modSettings['ci_enabled']),
-		'integrations' => !empty($modSettings['ci_integrations']),
-		'recommendations' => !empty($modSettings['ci_recommendations']),
-		'hours' => max(1, (int) (isset($modSettings['ci_response_hours']) ? $modSettings['ci_response_hours'] : 48)),
-        'score_replies' => isset($modSettings['ci_score_replies']) ? (int) $modSettings['ci_score_replies'] : 2,
-        'score_contributors' => isset($modSettings['ci_score_contributors']) ? (int) $modSettings['ci_score_contributors'] : 4,
-        'score_views' => isset($modSettings['ci_score_views']) ? (int) $modSettings['ci_score_views'] : 3,
-		'cache_minutes' => isset($modSettings['ci_cache_minutes']) ? max(0, (int) $modSettings['ci_cache_minutes']) : 5,
-		'widgets' => json_decode(isset($modSettings['ci_default_widgets']) ? $modSettings['ci_default_widgets'] : '[]', true),
-        'providers' => CommunityInsightsProviders::detected(),
-        'provider_settings' => $modSettings,
-		'all' => array_values(array_filter(array_keys(CommunityInsights::widgets()), function ($widget) {
-			if ($widget !== 'integrations')
-				return true;
-			require_once(dirname(__FILE__) . '/CommunityInsights-Providers.php');
-			return CommunityInsightsProviders::hasAvailableForUser();
-		})),
-	);
-	createToken('ci_settings');
 }

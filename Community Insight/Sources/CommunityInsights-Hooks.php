@@ -1,12 +1,13 @@
 <?php
 /**
- * Community Insights for SMF 2.1.x - integration hooks.
+ * Community Insights for SMF 2.1.x - the small file that loads on every page.
+ * Everything else is loaded when it's needed.
  *
  * @package CommunityInsights
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.3
+ * @version 1.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -19,23 +20,27 @@ function ci_load_theme()
 {
 }
 
+/**
+ * The menu word and Who's Online text have a small language file of their own.
+ * A translation without one uses its full file.
+ */
+function ci_load_labels()
+{
+	global $txt, $user_info, $settings;
+
+	if (isset($txt['ci_title']))
+		return;
+	$language = isset($user_info['language']) ? $user_info['language'] : 'english';
+	if ($language !== 'english' && !is_file($settings['default_theme_dir'] . '/languages/CommunityInsightsMenu.' . $language . '.php')
+		&& is_file($settings['default_theme_dir'] . '/languages/CommunityInsights.' . $language . '.php'))
+		loadLanguage('CommunityInsights');
+	else
+		loadLanguage('CommunityInsightsMenu');
+}
+
 function ci_actions(&$actionArray)
 {
 	$actionArray['communityinsights'] = array('CommunityInsights.php', 'CommunityInsightsMain');
-}
-
-function ci_admin_areas(&$admin_areas)
-{
-	global $txt;
-	loadLanguage('CommunityInsights');
-	$admin_areas['config']['areas']['communityinsights'] = array(
-		'label' => $txt['ci_title'],
-		'file' => 'CommunityInsights.php',
-		'function' => 'CommunityInsightsAdmin',
-		'icon' => 'stats',
-		'permission' => array('admin_forum'),
-		'subsections' => array('settings' => array($txt['ci_settings'])),
-	);
 }
 
 function ci_menu_buttons(&$buttons)
@@ -43,7 +48,7 @@ function ci_menu_buttons(&$buttons)
 	global $txt, $scripturl, $modSettings, $context;
 	if (empty($modSettings['ci_enabled']) || !(allowedTo('admin_forum') || allowedTo('ci_view')))
 		return;
-	loadLanguage('CommunityInsights');
+	ci_load_labels();
 
 	$button = array(
 		'title' => $txt['ci_title'],
@@ -71,45 +76,13 @@ function ci_menu_buttons(&$buttons)
 	$buttons = $new;
 }
 
-function ci_permissions(&$permissionGroups, &$permissionList, &$leftPermissionGroups, &$hiddenPermissions, &$relabelPermissions)
-{
-	loadLanguage('CommunityInsights');
-	if (isset($permissionGroups['membergroup']) && is_array($permissionGroups['membergroup']))
-		$permissionGroups['membergroup'][] = 'community_insights';
-	$permissionList['membergroup'] += array(
-		'ci_view' => array(false, 'community_insights'),
-		'ci_core' => array(false, 'community_insights'),
-		'ci_members' => array(false, 'community_insights'),
-		'ci_moderation' => array(false, 'community_insights'),
-		'ci_integrations' => array(false, 'community_insights'),
-		'ci_export' => array(false, 'community_insights'),
-	);
-}
-
-function ci_illegal_guest_permissions()
-{
-	global $context;
-	if (!isset($context['non_guest_permissions']))
-		$context['non_guest_permissions'] = array();
-	$context['non_guest_permissions'] = array_merge($context['non_guest_permissions'], array(
-		'ci_view', 'ci_core', 'ci_members', 'ci_moderation', 'ci_integrations', 'ci_export',
-	));
-}
-
 function ci_whos_online($actions)
 {
 	global $txt;
 	if (isset($actions['action']) && $actions['action'] === 'communityinsights')
 	{
-		loadLanguage('CommunityInsights');
+		ci_load_labels();
 		return $txt['ci_whoall'];
 	}
 	return '';
-}
-
-function ci_credits()
-{
-	global $context, $txt;
-	loadLanguage('CommunityInsights');
-	$context['copyrights']['mods'][] = sprintf($txt['ci_credits'], $txt['ci_by']);
 }

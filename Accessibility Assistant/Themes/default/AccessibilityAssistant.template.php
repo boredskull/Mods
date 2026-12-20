@@ -6,7 +6,7 @@ if (!defined('SMF'))
 function template_baa_home()
 {
     global $context, $txt, $scripturl;
-    $e = array('BoredAccessibilityAssistant', 'escape');
+    $e = array('BoredAccessibilityAssistant_Core', 'escape');
     echo '
     <div class="cat_bar"><h3 class="catbg">', $txt['baa_title'], '</h3></div>
     <div class="windowbg baa-page">
@@ -101,14 +101,14 @@ function template_baa_home()
 function template_baa_admin()
 {
     global $context, $txt;
-    $e = array('BoredAccessibilityAssistant', 'escape');
+    $e = array('BoredAccessibilityAssistant_Core', 'escape');
     echo '<div class="cat_bar"><h3 class="catbg">', $txt['baa_admin'], '</h3></div><div class="windowbg baa-page">
       <p>', $txt['baa_admin_help'], '</p>
       <form action="', $e($context['baa_admin_action']), '" method="post"><fieldset><legend>', $txt['baa_admin'], '</legend>';
     foreach (array(
         'baa_enabled' => 'baa_enabled_label',
-        'baa_composer' => 'baa_composer_label',
-        'baa_skip' => 'baa_skip_label',
+        'baa_composer' => 'baa_composer_setting',
+        'baa_skip' => 'baa_skip_setting',
         'baa_live' => 'baa_live_setting',
         'baa_quick' => 'baa_quick_setting',
         'baa_reading' => 'baa_reading_setting',

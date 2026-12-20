@@ -1,4 +1,4 @@
-# BoredSkull Accessibility Assistant 1.3.1
+# BoredSkull Accessibility Assistant 1.4.0
 
 Standalone accessibility authoring and reading aids for **Simple Machines Forum 2.1.x**.
 Author: BoredSkull. Licence: ISC. No required companion mods; no core or theme edits.
@@ -18,7 +18,7 @@ It implements a useful subset of checks and reading preferences in line with gui
 
 1. **On-posting accessibility checker**: a button is added progressively to SMF's new-topic and reply editor where the standard message textarea exists. Shows advisory findings. Works with typical SCEditor instances (using editor `.val()`) and plain textarea. No posting blocks or automatic changes to the post.
 2. **Standalone checker**: `Profile > Modify Profile > Accessibility Assistant` (the legacy `index.php?action=accessibility` link remains available). Submit BBCode and receive server-rendered suggestions, useful when JavaScript is unavailable or themes differ. Text is not stored by the modification. Normal SMF server/application logs remain outside its control.
-3. **Content checks**: `[img]` without a genuine BBCode `alt` parameter (quote-aware parsing), generic image alt, vague link text including nested formatting, hex colour contrast against *assumed white* (not actual theme colour), very small BBC sizes, video/audio captions and transcripts, data tables, attachments, and animated/flashing content. Manual review required for any positive or negative result.
+3. **Content checks**: `[img]` without an `alt` description (read the way SMF reads it), quotes around a description, generic image alt, vague link text including nested formatting, hex colour contrast against *assumed white* (not actual theme colour), very small BBC sizes, video/audio captions and transcripts, data tables, attachments, and animated/flashing content. Manual review required for any positive or negative result.
 4. **Browser-local reading preferences**: larger main-area text, more spacing, underlined text links, lower motion, stronger keyboard focus indication. Applied opt-in via CSS classes; only the member's own browser remembers these preferences (local storage). These controls do not override native browser accessibility tools.
 5. **Colour contrast calculator**: compare any two supplied hex colours and see numerical thresholds for WCAG 2.2 AA normal and large text, and AAA normal text. User must supply actual rendered colours.
 6. **Skip to main content**: focusable skip link added when the active theme has a recognised main content target. Gracefully skipped otherwise.
@@ -108,12 +108,10 @@ No actual running SMF 2.1 plus MySQL staging test, browser assistive-tech audit 
 - Maintained the legacy direct checker URL for bookmarks; admin controls remain in Admin > Configuration.
 - Added upgrade cleanup for the old menu hook and an inert compatibility method.
 
-
 ## 1.0.2 profile navigation fix
 - Corrected SMF profile area permission structure (`own`/`any`) so the menu item is enabled for the profile owner.
 - Use `$context["id_member"]` and `$context["user"]["is_owner"]` rather than a non-global `$memID` in the profile action.
 - Register both modern `integrate_profile_areas` and legacy `integrate_pre_profile_areas` for SMF 2.1.x compatibility.
-
 
 ## Version 1.3.1 (cumulative upgrade from 1.0.2)
 
@@ -133,7 +131,7 @@ This package installs over the older Accessibility Assistant using the SMF Packa
 ### Installation and upgrades
 
 1. Back up both forum files and the database; prefer a staging copy for the first installation.
-2. Admin > Package Manager > Upload Package, then install `AccessibilityAssistant_1.3.1.zip`.
+2. Admin > Package Manager > Upload Package, then install `AccessibilityAssistant_1.4.0.zip`.
 3. Admin > Configuration > Accessibility Assistant settings to configure features.
 4. Clear SMF/browser caches if changes are not reflected immediately.
 5. Test a regular member's edit/new-post workflow, an admin account, and your active theme on both desktop and mobile.
@@ -170,10 +168,20 @@ PHP integration hooks: `integrate_baa_audit` accepts the mutable findings array 
 - 1.0.x: Original accessibility checking and personal preferences; 1.0.2 corrected profile navigation.
 - 1.3.1: Live suggestions, reading options, quick controls, diagnostics and documented optional extension interface.
 
-
 ## Version 1.3.1 (maintenance update)
 
 - Larger text also applies to the top navigation menu labels, including typical Curve and custom-theme menu selectors.
 - Repositioned the floating accessibility button and its panel to the lower-left, with safe-area spacing and improved mobile sizing.
 - Added explicit button typography and box sizing to prevent custom theme CSS from clipping its text.
 - Existing locally saved reading preferences are preserved.
+
+## 1.4.0 (efficiency release)
+- Every page now gets only what it uses. The checker, the preferences page and the settings have their own files, which load on those pages only.
+- The options panel is made the first time it's opened, not on every page.
+- Fixed: "Check as you write" never ran in SMF's editor. It now works in both editor modes.
+- Fixed: descriptions written the way SMF expects, [img alt=A dog on a beach], were reported as missing. The help text also suggested quotes, which SMF shows as part of the description. The checker now reads descriptions as SMF does and points out quotes.
+- Fixed: on the preferences page, changes made in the options panel were undone by the next change on the page.
+- Fixed: choosing a preset or resetting also turned "Check as you write" back on.
+- Fixed: two boxes on the settings page had the wrong labels.
+- Fixed: saved preferences were applied after the page had been drawn, so text visibly changed size on every page.
+- Fixed: the settings page had no styles while the assistant was turned off.

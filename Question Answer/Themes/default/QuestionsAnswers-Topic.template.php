@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.3.1
  */
 
 /**

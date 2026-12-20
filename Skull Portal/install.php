@@ -1,51 +1,47 @@
 <?php
-/** Skull Portal 1.1.0 installer. Executed by the SMF package manager. */
+/** Skull Portal 1.2.0 installer. Executed by the SMF package manager. Existing blocks and settings are kept. */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
-$smcFunc['db_query']('', 'CREATE TABLE IF NOT EXISTS {db_prefix}skullportal_blocks (
- id_block INT UNSIGNED NOT NULL AUTO_INCREMENT,
- title VARCHAR(150) NOT NULL,
- block_type VARCHAR(60) NOT NULL DEFAULT {string:bbc},
- content MEDIUMTEXT NOT NULL,
- position VARCHAR(12) NOT NULL DEFAULT {string:centre},
- display_on VARCHAR(12) NOT NULL DEFAULT {string:both},
- sort_order INT NOT NULL DEFAULT 0,
- visibility VARCHAR(12) NOT NULL DEFAULT {string:everyone},
- enabled TINYINT NOT NULL DEFAULT 1,
- show_title TINYINT NOT NULL DEFAULT 1,
- style_settings TEXT NULL,
- PRIMARY KEY (id_block), KEY position_order (position, sort_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4', array('bbc' => 'bbc', 'centre' => 'centre', 'both' => 'both', 'everyone' => 'everyone'));
-// Never overwrite homepage or enabled settings during an upgrade.
-if (function_exists('updateSettings'))
-{
-    $defaults = array();
-    if (!isset($modSettings['skullportal_enabled'])) $defaults['skullportal_enabled'] = '1';
-    if (!isset($modSettings['skullportal_homepage'])) $defaults['skullportal_homepage'] = '0';
-    if ($defaults) updateSettings($defaults);
-}
+db_extend('packages');
 
-// Upgrade from Skull Portal 1.0.x: preserve all existing blocks.
-$columns = $smcFunc['db_query']('', 'SHOW COLUMNS FROM {db_prefix}skullportal_blocks LIKE {string:column}', array('column' => 'display_on'));
-$exists = $smcFunc['db_num_rows']($columns) > 0;
-$smcFunc['db_free_result']($columns);
-if (!$exists)
-    $smcFunc['db_query']('', 'ALTER TABLE {db_prefix}skullportal_blocks ADD display_on VARCHAR(12) NOT NULL DEFAULT {string:both} AFTER position', array('both' => 'both'));
+$smcFunc['db_create_table']('{db_prefix}skullportal_blocks', array(
+    array('name' => 'id_block', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'auto' => true),
+    array('name' => 'title', 'type' => 'varchar', 'size' => 150, 'default' => '', 'not_null' => true),
+    array('name' => 'block_type', 'type' => 'varchar', 'size' => 60, 'default' => 'bbc', 'not_null' => true),
+    array('name' => 'content', 'type' => 'mediumtext', 'not_null' => true),
+    array('name' => 'position', 'type' => 'varchar', 'size' => 12, 'default' => 'centre', 'not_null' => true),
+    array('name' => 'display_on', 'type' => 'varchar', 'size' => 12, 'default' => 'both', 'not_null' => true),
+    array('name' => 'sort_order', 'type' => 'int', 'default' => 0, 'not_null' => true),
+    array('name' => 'visibility', 'type' => 'varchar', 'size' => 12, 'default' => 'everyone', 'not_null' => true),
+    array('name' => 'enabled', 'type' => 'tinyint', 'size' => 4, 'default' => 1, 'not_null' => true),
+    array('name' => 'show_title', 'type' => 'tinyint', 'size' => 4, 'default' => 1, 'not_null' => true),
+    array('name' => 'style_settings', 'type' => 'text', 'not_null' => false),
+    array('name' => 'forum_position', 'type' => 'varchar', 'size' => 12, 'not_null' => false),
+    array('name' => 'forum_sort_order', 'type' => 'int', 'not_null' => false),
+), array(
+    array('type' => 'primary', 'columns' => array('id_block')),
+    array('name' => 'position_order', 'type' => 'index', 'columns' => array('position', 'sort_order')),
+), array(), 'ignore');
 
-// Existing installs retain their blocks; add the styling field only if missing.
-$styleColumns = $smcFunc['db_query']('', 'SHOW COLUMNS FROM {db_prefix}skullportal_blocks LIKE {string:column}', array('column' => 'style_settings'));
-$styleExists = $smcFunc['db_num_rows']($styleColumns) > 0;
-$smcFunc['db_free_result']($styleColumns);
-if (!$styleExists)
-    $smcFunc['db_query']('', 'ALTER TABLE {db_prefix}skullportal_blocks ADD style_settings TEXT NULL', array());
-
-// Add independent forum placement. Existing blocks initially retain their original placement.
-foreach (array('forum_position' => "VARCHAR(12) NULL DEFAULT NULL", 'forum_sort_order' => 'INT NULL DEFAULT NULL') as $column => $definition)
-{
-    $r = $smcFunc['db_query']('', 'SHOW COLUMNS FROM {db_prefix}skullportal_blocks LIKE {string:column}', array('column' => $column));
-    $found = $smcFunc['db_num_rows']($r) > 0;
-    $smcFunc['db_free_result']($r);
-    if (!$found) $smcFunc['db_query']('', 'ALTER TABLE {db_prefix}skullportal_blocks ADD {raw:column} {raw:definition}', array('column' => $column, 'definition' => $definition));
-}
+// Columns added after 1.0.0. They're left alone where they exist.
+foreach (array(
+    array('name' => 'display_on', 'type' => 'varchar', 'size' => 12, 'default' => 'both', 'not_null' => true),
+    array('name' => 'style_settings', 'type' => 'text', 'not_null' => false),
+    array('name' => 'forum_position', 'type' => 'varchar', 'size' => 12, 'not_null' => false),
+    array('name' => 'forum_sort_order', 'type' => 'int', 'not_null' => false),
+) as $column)
+    $smcFunc['db_add_column']('{db_prefix}skullportal_blocks', $column, array(), 'ignore');
 $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET forum_position = position WHERE forum_position IS NULL', array());
 $smcFunc['db_query']('', 'UPDATE {db_prefix}skullportal_blocks SET forum_sort_order = sort_order WHERE forum_sort_order IS NULL', array());
+
+// Never overwrite homepage or enabled settings during an upgrade.
+$new = array();
+if (!isset($modSettings['skullportal_enabled'])) $new['skullportal_enabled'] = '1';
+if (!isset($modSettings['skullportal_homepage'])) $new['skullportal_homepage'] = '0';
+// The forum's pages only look for blocks when there are some.
+$request = $smcFunc['db_query']('', 'SELECT COUNT(*) AS total FROM {db_prefix}skullportal_blocks WHERE enabled = {int:yes} AND display_on != {string:portal} AND forum_position != {string:disabled}',
+    array('yes' => 1, 'portal' => 'portal', 'disabled' => 'disabled'));
+$row = $smcFunc['db_fetch_assoc']($request);
+$smcFunc['db_free_result']($request);
+$new['skullportal_forum_blocks'] = $row['total'] > 0 ? (int) $row['total'] : 'no';
+updateSettings($new);

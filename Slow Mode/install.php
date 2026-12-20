@@ -23,3 +23,14 @@ if (!isset($modSettings['bsm_enabled'])) $initial['bsm_enabled'] = 1;
 if (!isset($modSettings['bsm_exempt_mod'])) $initial['bsm_exempt_mod'] = 1;
 if (empty($modSettings['bsm_guest_secret'])) $initial['bsm_guest_secret'] = bin2hex(random_bytes(32));
 if ($initial) updateSettings($initial);
+
+// 1.1.0: board cooldowns, and whether any topic has one, are kept with SMF's settings. Pages don't need a query for them.
+$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsm_rules WHERE minutes = {int:zero}', array('zero' => 0));
+$bsm_boards = array();
+$r = $smcFunc['db_query']('', 'SELECT scope, scope_id, minutes FROM {db_prefix}bsm_rules WHERE scope = {string:board} ORDER BY scope_id', array('board' => 'board'));
+while ($row = $smcFunc['db_fetch_assoc']($r)) $bsm_boards[(int) $row['scope_id']] = (int) $row['minutes'];
+$smcFunc['db_free_result']($r);
+$r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS total FROM {db_prefix}bsm_rules WHERE scope = {string:topic}', array('topic' => 'topic'));
+$row = $smcFunc['db_fetch_assoc']($r);
+$smcFunc['db_free_result']($r);
+updateSettings(array('bsm_boards' => $bsm_boards ? json_encode($bsm_boards) : '{}', 'bsm_topics' => $row['total'] > 0 ? (string) $row['total'] : 'no'));

@@ -37,6 +37,12 @@ $tables = array(
         array('name'=>'id_tag','type'=>'int','size'=>10,'unsigned'=>true,'default'=>0),
         array('name'=>'id_member','type'=>'mediumint','size'=>8,'unsigned'=>true,'default'=>0),
         array('name'=>'seen_at','type'=>'int','size'=>10,'unsigned'=>true,'default'=>0),
+        array('name'=>'seen_msg','type'=>'int','size'=>10,'unsigned'=>true,'default'=>0),
+    ),
+    'tp_cache' => array(
+        array('name'=>'cache_key','type'=>'varchar','size'=>32,'default'=>''),
+        array('name'=>'expires','type'=>'int','size'=>10,'unsigned'=>true,'default'=>0),
+        array('name'=>'data','type'=>'mediumtext'),
     ),
 );
 $indexes = array(
@@ -58,9 +64,13 @@ $indexes = array(
         array('type'=>'primary','columns'=>array('id_tag','id_member')),
         array('name'=>'idx_member','type'=>'index','columns'=>array('id_member','id_tag')),
     ),
+    'tp_cache' => array(array('type'=>'primary','columns'=>array('cache_key'))),
 );
 foreach ($tables as $name=>$cols)
     $smcFunc['db_create_table']('{db_prefix}' . $name, $cols, $indexes[$name], array(), 'ignore');
+
+// 1.1.0: the newest message when a member last looked. Follows from before get theirs on the next visit.
+$smcFunc['db_add_column']('{db_prefix}tp_follows', array('name'=>'seen_msg','type'=>'int','size'=>10,'unsigned'=>true,'default'=>0), array(), 'ignore');
 
 $defaults = array('tp_enabled'=>1, 'tp_tags_enabled'=>1, 'tp_prefixes_enabled'=>1, 'tp_follow_enabled'=>1, 'tp_member_tags'=>1, 'tp_max_tags'=>5);
 $add = array();

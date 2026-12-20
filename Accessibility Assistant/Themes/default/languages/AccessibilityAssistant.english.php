@@ -9,7 +9,6 @@ $txt['baa_checker_help'] = 'Paste BBCode from a post to get suggestions. The con
 $txt['baa_content_label'] = 'BBCode to check';
 $txt['baa_check_button'] = 'Check accessibility';
 $txt['baa_results'] = 'Review suggestions';
-$txt['baa_close'] = 'Close';
 $txt['baa_no_findings'] = 'No issues were detected by these limited checks. This does not mean the content is accessible or WCAG compliant.';
 $txt['baa_prefs_title'] = 'Reading preferences';
 $txt['baa_prefs_explain'] = 'These optional adjustments affect your browser only.';
@@ -24,10 +23,9 @@ $txt['baa_reset'] = 'Reset preferences';
 $txt['baa_saved_local'] = 'Preferences applied in this browser.';
 $txt['baa_guide_title'] = 'Accessible content checklist';
 $txt['baa_admin'] = 'Accessibility Assistant settings';
-$txt['baa_admin_help'] = 'Enable or disable the assistant, posting checker and optional skip link. These settings do not change SMF posting permissions.';
 $txt['baa_enabled_label'] = 'Enable Accessibility Assistant';
-$txt['baa_composer_label'] = 'Show a checker button on the posting page';
-$txt['baa_skip_label'] = 'Add a skip-to-content link where a reliable target exists';
+$txt['baa_composer_setting'] = 'Show a checker button on the posting page';
+$txt['baa_skip_setting'] = 'Add a skip-to-content link where a reliable target exists';
 $txt['baa_save'] = 'Save settings';
 
 $txt['baa_contrast_title'] = 'Colour contrast calculator';
@@ -38,7 +36,6 @@ $txt['baa_contrast_check'] = 'Calculate contrast';
 
 // Localized instructions for the browser-based assistant.
 $txt['baa_storage_blocked'] = 'Preferences were applied, but this browser blocked local storage.';
-$txt['baa_reset_local'] = 'Preferences reset for this page; this browser blocked local storage.';
 $txt['baa_skip_label'] = 'Skip to main content';
 $txt['baa_composer_label'] = 'Accessibility posting assistant';
 $txt['baa_composer_help'] = 'Suggestions only. Posting is never blocked.';
@@ -65,6 +62,7 @@ $txt['baa_reference_standards'] = 'Reference standards:';
 $baaRuleStrings = array(
     'image_alt' => array('Image description to review', 'Provide meaningful alternative text for informative images. If truly decorative, use an empty alternative where the editor supports it.', 'WCAG 2.2 1.1.1'),
     'image_generic' => array('Image description may be vague', 'Avoid using image, picture or filename alone as an alternative description.', 'WCAG 2.2 1.1.1'),
+    'image_quotes' => array('Remove the quotes around the image description', 'SMF reads the quotes out as part of the description. Write [img alt=A description]URL[/img], without quotes.', 'WCAG 2.2 1.1.1'),
     'link_generic' => array('Link purpose may be unclear', 'Use descriptive link text that makes sense with its surrounding context.', 'WCAG 2.2 2.4.4'),
     'color_contrast' => array('Text colour contrast should be checked', 'This estimate assumes a white background; compare the actual foreground and background. Normal text generally needs 4.5:1 for AA.', 'WCAG 2.2 1.4.3'),
     'text_size' => array('Very small text needs review', 'Avoid reducing the legibility of text; test resizing and zoom.', 'WCAG 2.2 1.4.4'),
@@ -89,8 +87,7 @@ $txt['baa_quick_title'] = 'Accessibility options';
 $txt['baa_reading_title'] = 'Focus reading mode';
 $txt['baa_live_label'] = 'Check as you write (optional)';
 $txt['baa_preset_label'] = 'Reading preset';
-$txt['baa_jump_label'] = 'Find in editor';
-$txt['baa_alt_help'] = 'Image alternatives: use [img alt="A description"]URL[/img] where supported. Describe what matters in context, not simply "image".';
+$txt['baa_alt_help'] = 'Image alternatives: use [img alt=A description]URL[/img], without quotes. Describe what matters in context, not simply "image".';
 $txt['baa_live_setting'] = 'Enable optional live composer suggestions';
 $txt['baa_quick_setting'] = 'Enable floating accessibility options button';
 $txt['baa_reading_setting'] = 'Enable focus reading mode';
@@ -102,7 +99,6 @@ $txt['baa_line_height'] = 'Increased line height';
 $txt['baa_wide_spacing'] = 'Extra paragraph spacing';
 $txt['baa_narrow'] = 'Narrower reading width';
 $txt['baa_serif'] = 'Serif text for main content';
-$txt['baa_focus_reading'] = 'Focus reading mode';
 $txt['baa_preset_default'] = 'Custom / default';
 $txt['baa_preset_reading'] = 'Comfortable reading';
 $txt['baa_preset_focus'] = 'High visibility';

@@ -1,5 +1,5 @@
 <?php
-/** Package Manager Enhancements 1.0.0: read-only dashboard. */
+/** Package Manager Enhancements 1.1.0: read-only dashboard. */
 if (!defined('SMF')) die('No direct access');
 function template_bspm_dashboard()
 {
@@ -35,7 +35,7 @@ function template_bspm_dashboard()
         $review = $canReview ? $scripturl . '?action=admin;area=packages;sa=install;package=' . rawurlencode($filename) : $scripturl . '?action=admin;area=packages;sa=browse';
         $label = $status === 'available' ? ($filterStatus === 'available' ? $txt['bspm_awaiting_install'] : $txt['bspm_other']) : ($status === 'update' ? $txt['bspm_local_update_available'] : $txt['bspm_installed']);
         $version = $item['installed'] ?: ($item['available'] ?: '—');
-        echo '<tr class="windowbg" data-bspm-name="', $h(strtolower($name . ' ' . $item['id'] . ' ' . $item['author'] . ' ' . $version)), '" data-bspm-status="', $h($filterStatus), '" data-bspm-installed="', $item['installed'] === '' ? '0' : '1', '">';
+        echo '<tr class="windowbg" data-bspm-name="', $h(mb_strtolower($name . ' ' . $item['id'] . ' ' . $item['author'] . ' ' . $version, 'UTF-8')), '" data-bspm-status="', $h($filterStatus), '" data-bspm-installed="', $item['installed'] === '' ? '0' : '1', '">';
         echo '<td data-label="', $h($txt['bspm_package']), '"><div class="bspm-package-identity"><span class="bspm-package-icon" aria-hidden="true">▣</span><div><strong>', $h($name), '</strong><small>', $h($item['id']), '</small></div></div></td>';
         echo '<td data-label="', $h($txt['bspm_version']), '">', $h($version), '</td><td data-label="', $h($txt['bspm_status']), '"><span class="bspm-pill bspm-', $h($status), '">', $h($label), '</span></td>';
         echo '<td data-label="', $h($txt['bspm_actions']), '"><div class="bspm-row-actions"><details class="bspm-details"><summary>', $h($txt['bspm_details']), '</summary><div class="bspm-details-body">';

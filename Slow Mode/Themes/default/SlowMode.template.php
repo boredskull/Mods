@@ -22,7 +22,7 @@ function template_bsm_admin()
        '<p><label><input type="checkbox" name="exempt_mod" value="1"', $context['bsm_exempt_mod'] ? ' checked' : '', '>' , $txt['bsm_exempt'], '</label></p>',
        '<table class="table_grid"><thead><tr class="title_bar"><th>' , $txt['bsm_board'], '</th><th>' , $txt['bsm_cooldown'], '</th></tr></thead><tbody>';
     foreach ($context['bsm_boards'] as $id => $name)
-       echo '<tr class="windowbg"><td>', htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), '</td><td><input type="number" min="0" max="1440" name="minutes[', (int)$id, ']" value="', (int)($context['bsm_rules'][$id] ?? 0), '"></td></tr>';
+       echo '<tr class="windowbg"><td>', $name, '</td><td><input type="number" min="0" max="1440" name="minutes[', (int)$id, ']" value="', (int)($context['bsm_rules'][$id] ?? 0), '"></td></tr>';
     echo '</tbody></table><h3>' , $txt['bsm_history'], '</h3><table class="table_grid"><thead><tr><th>' , $txt['bsm_date'], '</th><th>' , $txt['bsm_scope'], '</th><th>' , $txt['bsm_old'], '</th><th>' , $txt['bsm_new'], '</th><th>' , $txt['bsm_member'], '</th></tr></thead><tbody>';
     foreach ($context['bsm_history'] as $h)
         echo '<tr class="windowbg"><td>', gmdate('Y-m-d H:i', (int) $h['changed_at']), '</td><td>', htmlspecialchars($h['scope'], ENT_QUOTES, 'UTF-8'), ' #', (int)$h['scope_id'], '</td><td>', (int)$h['old_minutes'], $txt['bsm_min'], '</td><td>', (int)$h['new_minutes'], $txt['bsm_min'], '</td><td>', (int)$h['id_member'], '</td></tr>';

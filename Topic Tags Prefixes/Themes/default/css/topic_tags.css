@@ -24,3 +24,4 @@
 .tp-composer-box{margin:.6em 0; padding:.75em; background:var(--windowbg,#f6f9fc); border:1px solid #bfd1e0; border-radius:.4em;}
 .tp-composer-box label{display:block;margin:.4em 0}
 @media(max-width:650px){.tp-topic-row{align-items:flex-start;flex-direction:column;gap:.3rem}.tp-admin-table{display:block;overflow-x:auto}.tp-composer-box{width:100%;box-sizing:border-box}}
+.tp-topic-labels{margin:6px 0 10px}

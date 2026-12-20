@@ -1,10 +1,10 @@
-# Skull Portal 1.1.0
+# Skull Portal 1.2.0
 
 A lightweight, standalone SMF 2.1.x portal by BoredSkull.
 
 ## Installation
 
-Back up your database and forum. Upload the ZIP in **Admin > Package Manager > Download Packages > Upload a Package**, then install. Requires SMF 2.1.x, MySQL/MariaDB, and a PHP version supported by your forum. **Do not install this alongside an existing portal which overrides the default action without checking its settings first.**
+Back up your database and forum. Upload the ZIP in **Admin > Package Manager > Download Packages > Upload a Package**, then install. Requires SMF 2.1.x on MySQL/MariaDB or PostgreSQL, and a PHP version supported by your forum. **Do not install this alongside an existing portal which overrides the default action without checking its settings first.**
 
 Visit `index.php?action=admin;area=skullportal` to configure, and `index.php?action=portal` to view. Leave *Use portal as homepage* off until you have verified the portal loads correctly. Use `index.php?action=forum` to access the normal forum board index after enabling the homepage.
 
@@ -108,7 +108,6 @@ This 1.1.0 package has been syntax checked and exercised using isolated PHP fixt
 permission-aware per-block cache, separate draft/publish workflow or custom
 third-party provider settings editor. PHP testing in isolation does not
 substitute for a live SMF 2.1.x installation and theme compatibility check.
-MySQL/MariaDB are required by the installer.
 
 ## License
 
@@ -140,7 +139,6 @@ Forum blocks are displayed on board index, boards, and topic views, not on admin
 
 This package consolidates the development builds 1.0.0 through 1.0.3 into the unreleased **1.0.0** baseline. Earlier development ZIPs should not be publicly distributed as separate releases. Existing test installations may need to uninstall the earlier development package first (database retained), then install this package. Back up before testing.
 
-
 ## RC3 fixes (unreleased 1.0.0)
 - Correct new-block DB insertion order: `display_on` and `sort_order` now map to their respective typed columns.
 - Use an explicit `skullportal_forum_main` route for `?action=forum` that loads the SMF board index rather than the portal callback.
@@ -151,7 +149,6 @@ This package consolidates the development builds 1.0.0 through 1.0.3 into the un
 - After SMF reports successful installation, Package Manager redirects to **Admin > Skull Portal** (three-second delay).
 - Administrators also have **Skull Portal** in the main navigation's **Admin** dropdown. No extra top-level navigation item is introduced.
 - This is still pre-release **1.0.0**.
-
 
 ## RC5: Bottom blocks and custom appearance
 Bottom blocks span the full page width, following the normal columns (and following the forum content when used on forum pages). Per-block optional hexadecimal heading/body colours, border colour and corner radius. Existing blocks retain theme styling. Installer adds nullable style_settings to existing tables without deleting data.
@@ -169,7 +166,6 @@ These changes use SMF integration hooks and template layers; they do not edit SM
 - The portal's browser page title now uses SMF's configured forum name (`$context['forum_name']`, falling back to `$mbname`) rather than the modification name.
 - The Admin Centre still identifies its settings as Skull Portal.
 - No database changes.
-
 
 ## RC8: Forum breadcrumb behaviour
 
@@ -205,3 +201,19 @@ When Skull Portal is configured as the homepage, the first breadcrumb on the for
 - Block editing now rejects forged updates targeting a saved block from an unavailable provider.
 - Existing `integrate_skullportal_blocks` API and database schema are retained.
 - All files and hooks are packaged for SMF 2.1.x, including ISC licence.
+
+## Changes in 1.2.0 (efficiency release)
+- Ordinary pages load a 9 KB file instead of 25 KB. The blocks, the admin page and their styles and scripts are separate and load when they're used.
+- With no blocks on forum pages, boards and topics don't run any portal queries.
+- Other mods are only asked for their blocks when one of the blocks on the page is theirs.
+- The Welcome block no longer loads the member's whole profile again.
+- The script only loads when a block can be collapsed. Unused styles are gone.
+- With SMF's caching on, the block list comes from the cache.
+- Added PostgreSQL support. The old installer stopped with a database error there.
+- Fixed: the Welcome block's Log out link never showed on the portal, or on forum pages with SMF's default settings.
+- Fixed: rank icons never showed in the Welcome block.
+- Fixed: the rank was missing for members without a membergroup, which is most members.
+- Fixed: names with an & or an apostrophe showed codes in the Welcome block, and emoji showed codes in block titles and text blocks.
+- Fixed: with the portal as homepage, the board index was hidden from search engines and gave the homepage's address as its own. The homepage gave ?action=portal.
+- Fixed: block titles in languages such as Russian or Greek were cut at about half the length the form allows.
+- Fixed: after an uninstall and reinstall, the portal stayed turned off.

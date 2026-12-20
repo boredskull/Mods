@@ -1,5 +1,5 @@
 <?php
-/** Board Downloads 1.3.2: non-destructive schema installation. */
+/** Board Downloads 1.4.0: non-destructive schema installation. */
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
     require_once(dirname(__FILE__) . '/SSI.php');
 elseif (!defined('SMF'))
@@ -53,3 +53,6 @@ $tables=array(
 foreach ($tables as $name=>$table) $smcFunc['db_create_table']('{db_prefix}'.$name,$table[0],$table[1],array(),'ignore');
 $new=array(); foreach (array('bd_mode'=>'board','bd_storage'=>'','bd_max_mb'=>100) as $key=>$value) if (!isset($modSettings[$key])) $new[$key]=$value;
 if ($new) updateSettings($new);
+
+// 1.4.0: lists of download topics, kept for up to five minutes.
+$smcFunc['db_create_table']('{db_prefix}bd_cache', array($str('cache_key',32), $int('expires'), array('name'=>'data','type'=>'mediumtext')), array($pk('cache_key')), array(), 'ignore');

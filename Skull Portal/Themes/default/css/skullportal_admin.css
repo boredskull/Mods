@@ -1,0 +1,35 @@
+/* Skull Portal 1.2.0: the admin page. */
+.skullportal-admin-table{width:100%;border-collapse:collapse}
+.skullportal-admin-table td,.skullportal-admin-table th{padding:.7rem;border-bottom:1px solid #ddd;text-align:left}
+.skullportal-form label{display:block;font-weight:bold;margin:.65rem 0 .25rem}
+.skullportal-form input[type=text],.skullportal-form input[type=number],.skullportal-form select,.skullportal-form textarea{width:100%;max-width:100%;box-sizing:border-box}
+.skullportal-form textarea{min-height:12rem}
+.skullportal-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#skullportal-content-fields[hidden],#skullportal-welcome-fields[hidden]{display:none}
+#skullportal-welcome-fields{margin:.8rem 0;padding:.75rem;border:1px solid currentColor;border-radius:.3rem}
+.skullportal-form .skullportal-option{display:inline-flex;align-items:center;gap:.35rem;margin:.4rem 1rem .4rem 0;font-weight:normal}
+.skullportal-style-settings{margin:1rem 0;padding:1rem;border:1px solid #999;border-radius:4px}
+.skullportal-form .skullportal-colour-input{max-width:16rem}
+.skullportal-style-settings{margin:1rem 0;border:1px solid var(--border-color,#ccc);border-radius:5px;padding:.5rem 1rem}
+.skullportal-style-settings>summary{cursor:pointer;font-weight:bold;padding:.3rem 0}
+.skullportal-style-fields{padding:.8rem 0}
+.skullportal-sort-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+.skullportal-sort-column{border:1px solid var(--border-color,#aaa);padding:.7rem;min-width:0;border-radius:.4rem}
+.skullportal-sort-list{list-style:none;margin:0;padding:0;min-height:4rem}
+.skullportal-sort-item{padding:.65rem;margin:.35rem 0;background:var(--windowbg,#eee);border:1px solid var(--border-color,#bbb);border-radius:.3rem;cursor:grab}
+.skullportal-sort-item:focus-within{outline:2px solid currentColor}
+.skullportal-sort-controls{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.35rem}
+.skullportal-sort-controls select{max-width:100%}
+.skullportal-inline-form{display:inline-block}
+.skullportal-preset{padding:1rem;margin:1rem 0}
+.skullportal-sort-controls button{min-width:2rem;min-height:2rem}
+@media(max-width:850px){.skullportal-sort-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.skullportal-sort-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.skullportal-sort-item{scroll-behavior:auto}}
+.sp-width-grid,.skullportal-sort-grid.sp-nine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.sp-width-grid>div{min-width:0;padding:.65rem;border:1px solid var(--border-color,#aaa);border-radius:.35rem}
+.sp-disabled-zone{grid-column:1/-1;border-style:dashed}
+.sp-presets,.sp-surface-tabs{display:flex;flex-wrap:wrap;gap:.4rem}
+.skullportal-admin-table{overflow-wrap:anywhere}
+@media(max-width:760px){.sp-width-grid,.skullportal-sort-grid.sp-nine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.sp-width-grid,.skullportal-sort-grid.sp-nine-grid{grid-template-columns:minmax(0,1fr)}.skullportal-admin-table{display:block;overflow-x:auto}}

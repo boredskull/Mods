@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:QuestionsAnswers</id>
 	<name>Questions &amp; Answers</name>
-	<version>1.3.0</version>
+	<version>1.3.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -41,6 +41,19 @@
 
 		<redirect url="?action=admin;area=questionsanswers;sa=boards" timeout="3000" />
 	</install>
+
+	<upgrade from="1.3.0" for="2.1.*">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<require-file name="Sources/QuestionsAnswers.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Display.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Manage.php" destination="$sourcedir" />
+		<require-file name="Sources/QuestionsAnswers-Pages.php" destination="$sourcedir" />
+		<require-file name="Themes/default/QuestionsAnswers.template.php" destination="$themedir" />
+		<require-file name="Themes/default/QuestionsAnswers-Topic.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/questionsanswers.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/questionsanswers.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/QuestionsAnswers.english.php" destination="$languagedir" />
+	</upgrade>
 
 	<upgrade from="1.0.0,1.0.1,1.1.0,1.1.1,1.1.2,1.2.0,1.2.1" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>

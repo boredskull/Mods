@@ -59,3 +59,6 @@ $txt['skullportal_arrange'] = 'Arrange blocks';
 
 $txt['skullportal_choose_audience'] = 'Choose a replacement audience';
 $txt['skullportal_invalid_audience'] = 'Select an available audience before saving this block.';
+
+$txt['skullportal_unread'] = 'Unread posts';
+$txt['skullportal_replies'] = 'New replies';

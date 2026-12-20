@@ -17,7 +17,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.3.1
  */
 
 if (!defined('SMF'))
@@ -25,7 +25,7 @@ if (!defined('SMF'))
 
 class QA
 {
-	const VERSION = '1.3.0';
+	const VERSION = '1.3.1';
 
 	const MODE_OFF = 0;
 	const MODE_OPTIONAL = 1;
@@ -156,7 +156,8 @@ class QA
 	{
 		global $board, $topic;
 
-		if (!empty($topic) || empty($board) || !self::enabled())
+		// SMF fetches a message preview as XML. Adding anything to that stops the preview from showing.
+		if (isset($_REQUEST['xml']) || !empty($topic) || empty($board) || !self::enabled())
 			return;
 
 		$mode = self::boardMode($board);

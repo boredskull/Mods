@@ -1,6 +1,6 @@
 <?php
 if (!defined('SMF')) die('No direct access');
-function bdt_e($s) { return BoredBoardDownloads::e($s); }
+function bdt_e($s) { return BoredBoardDownloads_Pages::e($s); }
 function bdt_url($sa='', $id=0) { return bdt_e(BoredBDTraditional::url($sa,$id)); }
 function bdt_token() { global $context; echo '<input type="hidden" name="',bdt_e($context['session_var']),'" value="',bdt_e($context['session_id']),'">'; }
 function bdt_menu() {
@@ -33,7 +33,7 @@ function template_bdt_browse() {
     foreach (array('recent','popular','title','rating') as $sort) echo '<option value="',$sort,'"',$context['bdt_sort']===$sort?' selected':'','>',bdt_e($txt['bdt_sort_'.$sort]),'</option>';
     echo '</select></label> <button type="submit" class="button">',bdt_e($txt['bd_search_button']),'</button></form><div class="bd-grid">';
     foreach ($context['bdt_items'] as $r) {
-        $id=(int)$r['id_entry']; echo '<article class="windowbg bd-card"><div class="bd-meta">',bdt_e($r['category_name']),$r['featured']?' · '.bdt_e($txt['bdt_featured']):'','</div><h3><a href="',bdt_url('entry',$id),'">',bdt_e($r['title']),'</a></h3><p>',bdt_e(BoredBoardDownloads::excerpt($r['description'],225)),'</p><div class="bd-meta">',bdt_e($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$r['rating'],1),' / 5</div><a class="button" href="',bdt_url('entry',$id),'">',bdt_e($txt['bd_details']),'</a></article>';
+        $id=(int)$r['id_entry']; echo '<article class="windowbg bd-card"><div class="bd-meta">',bdt_e($r['category_name']),$r['featured']?' · '.bdt_e($txt['bdt_featured']):'','</div><h3><a href="',bdt_url('entry',$id),'">',bdt_e($r['title']),'</a></h3><p>',bdt_e(BoredBoardDownloads_Pages::excerpt($r['description'],225)),'</p><div class="bd-meta">',bd_html($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$r['rating'],1),' / 5</div><a class="button" href="',bdt_url('entry',$id),'">',bdt_e($txt['bd_details']),'</a></article>';
     }
     echo '</div>'; if (!$context['bdt_items']) echo '<p class="windowbg bd-notice">',bdt_e($txt['bdt_empty']),'</p>';
     if ($context['bdt_pages']>1) {
@@ -46,7 +46,7 @@ function template_bdt_browse() {
 function template_bdt_detail() {
     global $context,$txt,$scripturl;
     $r=$context['bdt_entry'];$id=(int)$r['id_entry'];bdt_menu();bdt_heading($r['title']);
-    echo '<article class="windowbg bd-detail"><div class="bd-meta">',bdt_e($r['category_name']),' · ',bdt_e($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$context['bdt_rating']['average'],1),' / 5 (',(int)$context['bdt_rating']['total'],')</div>';
+    echo '<article class="windowbg bd-detail"><div class="bd-meta">',bdt_e($r['category_name']),' · ',bd_html($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$context['bdt_rating']['average'],1),' / 5 (',(int)$context['bdt_rating']['total'],')</div>';
     // 1.3.2: latest approved release is downloadable from the top of the page.
     if (!empty($context['bdt_releases'])) { $latest=reset($context['bdt_releases']); echo '<div class="bd-topbar-actions"><a class="button bd-primary" href="',bdt_url('file',$id),';file=',(int)$latest['id_release'],'">',bdt_e($txt['bd_download']),' ',bdt_e($latest['version']),' · ',bdt_e(bd_size($latest['bytes'])),'</a><a class="button" href="#bdt-history">',bdt_e($txt['bdt_history']),'</a></div>'; }
     echo '<div class="bdt-prose">',nl2br(bdt_e($r['description'])),'</div><p>',bdt_e($r['tags']),'</p>';

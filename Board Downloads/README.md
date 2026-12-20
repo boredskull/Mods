@@ -1,10 +1,10 @@
-# Board Downloads 1.3.2
+# Board Downloads 1.4.0
 
 Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Use forum topics and attachments in Board mode or manage a separate catalogue in Traditional mode.
 
 ## Setup / upgrade
 
-- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. Use Upgrade Package from 1.1.0 – 1.3.1.
+- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. Use Upgrade Package from 1.1.0 – 1.3.2.
 - Open **Admin > Configuration > Modification Settings > Board Downloads** (`?action=admin;area=modsettings;sa=boarddownloads`). The old `?action=boarddownloads;sa=settings` URL redirects to the authenticated admin area.
 - Select **Board mode** (default, including existing installations) or **Traditional mode**. Switching preserves both modes' records; their URLs and catalogue content are mode-specific. No migration between modes is performed.
 - In Traditional mode, create a dedicated writable storage directory **outside the web and forum document roots**, preferably permission 0700 and owned by the PHP user. Do not expose it through server aliases or symlinks. The extension rejects paths within the webroot, including symlinks resolving to the webroot. This application cannot detect every web server alias. Set its absolute path in settings. Back up the storage directory along with the database. Do not change storage paths without copying the files first.
@@ -13,6 +13,20 @@ Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Us
 - In the catalogue, administrators can create categories with explicit group IDs. Blank means administrators only; `*` means everyone with catalogue permission. `-1` is guests and `0` regular members. Category parent links organise the catalogue; ACLs are independent and not inherited.
 - Create a listing, upload one or more releases, and set status to Published (or choose a future UTC time) from the author/moderation dashboard. Admin approval is required for non-admin submissions and edits. Non-admin uploads or edits of a published listing move it to Pending; drafts stay drafts until explicitly submitted. Administrators can restore recycled entries via the dashboard. Recycle bin preserves files; it does not free disk space.
 - Download counters count initiated public transfers, not completed transfers. Owner/admin inspection downloads and HEAD requests do not count. SHA-256 is generated on upload; the current download path checks the stored byte size, not a repeated full hash. No automatic malware scanning is included.
+
+## Changed in 1.4.0 (efficiency release)
+
+- Ordinary pages load a 3 KB file instead of 49 KB. The download pages, the links with other mods and the settings load when they're needed.
+- The list of download topics is kept for up to five minutes in a small new table, `bd_cache`, instead of looking through every attachment on each visit. It's cleared when a post with files is made or approved, and when an attachment is added, approved or removed. Board access is still checked live on every visit, and so is everything about the topics shown.
+- A download page takes fewer queries, and loads several events together with Event Manager 1.3.0 or later.
+- Previews use the thumbnail SMF made if it's wide enough: 280 pixels for the catalogue cards, 140 for the screenshots on a download page. Set SMF's thumbnail width to 300 or more to use them on the cards.
+- Community Digest: each topic is only checked once for all recipients together.
+- Community Insights 1.2.0 and later: new download topics are counted without reading the whole board.
+- Traditional mode: listings are picked first, then only those on the page get their text, author and rating.
+- The stylesheet only loads on download pages and no longer makes SMF rebuild its combined file.
+- Fixed: Activity Stream showed everyone's downloads on a member's Activity page, under Following, and in streams limited to certain boards or days.
+- Fixed: titles and file names with an ampersand or quotes showed codes such as &amp;amp;.
+- Fixed: emoji in Traditional mode titles and Topic Tags labels showed as codes.
 
 ## Changed in 1.3.2
 

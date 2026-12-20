@@ -94,6 +94,10 @@ if (empty($modSettings['kb_editorial_migration_done']))
     updateSettings(array('kb_editorial_migration_done' => 1));
 }
 
+// 1.1.0: the newest articles, and articles made from a topic, are found without reading the rest.
+$smcFunc['db_add_index']('{db_prefix}kb_articles', array('name' => 'idx_updated', 'type' => 'index', 'columns' => array('status', 'updated', 'id_article')), array(), 'ignore');
+$smcFunc['db_add_index']('{db_prefix}kb_articles', array('name' => 'idx_source', 'type' => 'index', 'columns' => array('source_topic', 'status')), array(), 'ignore');
+
 $defaults = array('kb_enabled' => 1, 'kb_show_menu' => 1, 'kb_feedback_enabled' => 1,
     'kb_qa_integration' => 1, 'kb_review_days' => 180);
 $new = array();

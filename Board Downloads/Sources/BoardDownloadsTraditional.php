@@ -1,22 +1,24 @@
 <?php
-/** Board Downloads 1.3.2 traditional catalogue. ISC licence. */
+/** Board Downloads 1.4.0 traditional catalogue. ISC licence. */
 if (!defined('SMF')) die('No direct access');
+require_once(__DIR__ . '/BoardDownloads-Pages.php');
+
 class BoredBDTraditional
 {
-    public static function q($sql, $p = array()) { return BoredBoardDownloads::query($sql, $p); }
-    public static function rows($sql, $p = array()) { return BoredBoardDownloads::rows(self::q($sql, $p)); }
+    public static function q($sql, $p = array()) { return BoredBoardDownloads_Pages::query($sql, $p); }
+    public static function rows($sql, $p = array()) { return BoredBoardDownloads_Pages::rows(self::q($sql, $p)); }
     public static function one($sql, $p = array()) { $r = self::rows($sql, $p); return $r ? $r[0] : null; }
     public static function admin() { return allowedTo('admin_forum'); }
     public static function member() { global $user_info; return (int) $user_info['id']; }
     public static function text($key, $max, $default = '') {
         $v = isset($_POST[$key]) && is_string($_POST[$key]) ? trim($_POST[$key]) : $default;
-        return BoredBoardDownloads::cut($v, $max);
+        return BoredBoardDownloads_Pages::cut($v, $max);
     }
     public static function id($key) { return isset($_GET[$key]) && is_scalar($_GET[$key]) ? max(0,(int) $_GET[$key]) : 0; }
-    public static function url($sa = '', $id = 0) { return BoredBoardDownloads::baseUrl() . ($sa === '' ? '' : ';sa=' . $sa) . ($id ? ';id=' . (int) $id : ''); }
+    public static function url($sa = '', $id = 0) { return BoredBoardDownloads_Pages::baseUrl() . ($sa === '' ? '' : ';sa=' . $sa) . ($id ? ';id=' . (int) $id : ''); }
     public static function post() { if ($_SERVER['REQUEST_METHOD'] !== 'POST') fatal_lang_error('no_access', false); checkSession('post'); }
     public static function fail($key = 'no_access') { fatal_lang_error($key, false); }
-    public static function page($template, $title) { global $txt; loadLanguage('BoardDownloads'); BoredBoardDownloads::startPage($template, $txt[$title]); loadTemplate('BoardDownloadsTraditional'); }
+    public static function page($template, $title) { global $txt; loadLanguage('BoardDownloads'); BoredBoardDownloads_Pages::startPage($template, $txt[$title]); loadTemplate('BoardDownloadsTraditional'); }
     public static function categories($all = false) {
         $rows = self::rows('SELECT * FROM {db_prefix}bd_categories ORDER BY position, name, id_category');
         $out = array(); foreach ($rows as $r) if (($all && self::admin()) || self::categoryAccess($r)) $out[(int)$r['id_category']] = $r;
@@ -74,7 +76,7 @@ class BoredBDTraditional
         self::page('bdt_browse','bd_title');
         $cats=self::categories(); $cat=self::id('category');
         $context['bdt_categories']=$cats; $context['bdt_items']=array(); $context['bdt_category']=$cat;
-        $q=isset($_GET['q']) && is_string($_GET['q']) ? BoredBoardDownloads::cut(trim($_GET['q']),120):'';
+        $q=isset($_GET['q']) && is_string($_GET['q']) ? BoredBoardDownloads_Pages::cut(trim($_GET['q']),120):'';
         $sort=isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort']:'recent';
         $orders=array('recent'=>'d.updated DESC','popular'=>'d.downloads DESC','title'=>'d.title ASC','rating'=>'rating DESC');
         if (!isset($orders[$sort])) $sort='recent';
@@ -82,19 +84,28 @@ class BoredBDTraditional
         $context['bdt_search']=$q; $context['bdt_sort']=$sort; $context['bdt_favorites']=$fav;
         $context['bdt_page']=0; $context['bdt_pages']=0;
         if (!$cats || ($cat && !isset($cats[$cat]))) return;
-        $p=array('cats'=>$cat?array($cat):array_keys($cats),'now'=>time(),'published'=>'published','q'=>BoredBoardDownloads::searchPattern($q),'like_escape'=>'!','member'=>self::member(),'unknown'=>$txt['bdt_former_member']);
-        $base=' FROM {db_prefix}bd_entries AS d INNER JOIN {db_prefix}bd_categories AS c ON(c.id_category=d.id_category)
-          LEFT JOIN {db_prefix}members AS m ON(m.id_member=d.id_member)
+        $p=array('cats'=>$cat?array($cat):array_keys($cats),'now'=>time(),'published'=>'published','q'=>BoredBoardDownloads_Pages::searchPattern($q),'like_escape'=>'!','member'=>self::member());
+        $base=' FROM {db_prefix}bd_entries AS d
           WHERE d.id_category IN ({array_int:cats}) AND d.state={string:published} AND d.publish_at<={int:now}
           AND EXISTS (SELECT 1 FROM {db_prefix}bd_releases AS r WHERE r.id_entry=d.id_entry AND r.approved=1)';
         if ($q!=='') $base.=' AND (d.title LIKE {string:q} ESCAPE {string:like_escape} OR d.description LIKE {string:q} ESCAPE {string:like_escape} OR d.tags LIKE {string:q} ESCAPE {string:like_escape})';
         if ($fav) $base.=' AND EXISTS (SELECT 1 FROM {db_prefix}bd_favorites AS f WHERE f.id_entry=d.id_entry AND f.id_member={int:member})';
-        $n=self::one('SELECT COUNT(*) AS total'.$base,$p); $size=max(5,min(50,(int)BoredBoardDownloads::setting('page_size',15)));
+        $n=self::one('SELECT COUNT(*) AS total'.$base,$p); $size=max(5,min(50,(int)BoredBoardDownloads_Pages::setting('page_size',15)));
         $pages=(int)ceil((int)$n['total']/$size); $page=min(self::id('page'),max(0,$pages-1));
         $context['bdt_page']=$page; $context['bdt_pages']=$pages; $p['offset']=$page*$size; $p['size']=$size;
-        $context['bdt_items']=self::rows('SELECT d.*, c.name AS category_name, COALESCE(m.real_name,{string:unknown}) AS author,
-          COALESCE((SELECT AVG(v.rating) FROM {db_prefix}bd_ratings AS v WHERE v.id_entry=d.id_entry),0) AS rating'.$base.
-          ' ORDER BY d.featured DESC, '.$orders[$sort].', d.id_entry DESC LIMIT {int:size} OFFSET {int:offset}',$p);
+        if (!(int)$n['total']) return;
+        // Pick the listings for this page first. Then only those need their text, author and rating.
+        $rating='COALESCE((SELECT AVG(v.rating) FROM {db_prefix}bd_ratings AS v WHERE v.id_entry=d.id_entry),0)';
+        $ids=array_map('intval',array_column(self::rows('SELECT d.id_entry'.($sort==='rating'?', '.$rating.' AS rating':'').$base.
+          ' ORDER BY d.featured DESC, '.$orders[$sort].', d.id_entry DESC LIMIT {int:size} OFFSET {int:offset}',$p),'id_entry'));
+        if (!$ids) return;
+        $items=array_fill_keys($ids,null);
+        foreach (self::rows('SELECT d.id_entry, d.id_category, d.id_member, d.title, d.description, d.tags, d.featured, d.downloads,
+          COALESCE(m.real_name,{string:unknown}) AS author, '.$rating.' AS rating
+          FROM {db_prefix}bd_entries AS d LEFT JOIN {db_prefix}members AS m ON(m.id_member=d.id_member)
+          WHERE d.id_entry IN ({array_int:ids})',array('ids'=>$ids,'unknown'=>$txt['bdt_former_member'])) as $row)
+            $items[(int)$row['id_entry']]=$row+array('category_name'=>$cats[(int)$row['id_category']]['name']);
+        $context['bdt_items']=array_values(array_filter($items));
         foreach ($context['bdt_items'] as &$item) foreach (array('title','description','tags') as $field) censorText($item[$field]);
         unset($item);
     }
@@ -105,10 +116,15 @@ class BoredBDTraditional
         foreach (array('title','description','tags','github_notes') as $field) censorText($r[$field]);
         foreach ($releases as &$release) censorText($release['changelog']); unset($release);
         $context['bdt_entry']=$r; $context['bdt_releases']=$releases;
-        $context['bdt_rating']=self::one('SELECT COUNT(*) AS total, AVG(rating) AS average FROM {db_prefix}bd_ratings WHERE id_entry={int:id}',array('id'=>(int)$r['id_entry']));
-        $context['bdt_my_rating']=self::member() ? self::one('SELECT rating FROM {db_prefix}bd_ratings WHERE id_entry={int:id} AND id_member={int:member}',array('id'=>(int)$r['id_entry'],'member'=>self::member())) : null;
-        $context['bdt_favorite']=self::member() && self::one('SELECT id_entry FROM {db_prefix}bd_favorites WHERE id_entry={int:id} AND id_member={int:member}',array('id'=>(int)$r['id_entry'],'member'=>self::member()));
-        $context['bdt_github']=in_array($r['github_repo'],self::github(),true) && preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~D',$r['github_repo']);
+        // Everyone's rating, and this member's rating and favourite.
+        $p=array('id'=>(int)$r['id_entry'],'member'=>self::member());
+        $mine=self::one('SELECT COUNT(*) AS total, AVG(rating) AS average, MAX(CASE WHEN id_member={int:member} THEN rating ELSE 0 END) AS mine,
+            (SELECT COUNT(*) FROM {db_prefix}bd_favorites WHERE id_entry={int:id} AND id_member={int:member}) AS favorite
+            FROM {db_prefix}bd_ratings WHERE id_entry={int:id}',$p);
+        $context['bdt_rating']=$mine;
+        $context['bdt_my_rating']=self::member() && !empty($mine['mine']) ? array('rating'=>$mine['mine']) : null;
+        $context['bdt_favorite']=self::member() && !empty($mine['favorite']);
+        $context['bdt_github']=$r['github_repo']!=='' && in_array($r['github_repo'],self::github(),true) && preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~D',$r['github_repo']);
     }
     public static function dashboard() {
         global $context; if (!self::canSubmit()) self::fail();
@@ -143,7 +159,7 @@ class BoredBDTraditional
     }
     public static function storage($required = true, $candidate = null) {
         global $boarddir;
-        $raw=$candidate === null ? BoredBoardDownloads::setting('storage','') : $candidate; $root=!empty($_SERVER['DOCUMENT_ROOT'])?realpath($_SERVER['DOCUMENT_ROOT']):false;
+        $raw=$candidate === null ? BoredBoardDownloads_Pages::setting('storage','') : $candidate; $root=!empty($_SERVER['DOCUMENT_ROOT'])?realpath($_SERVER['DOCUMENT_ROOT']):false;
         $forum=realpath($boarddir); $dir=is_string($raw) && $raw!=='' && strpos($raw, "\0")===false && (substr($raw,0,1)==='/' || preg_match('~^[A-Za-z]:[\\\\/]~',$raw))?realpath($raw):false;
         $inside=function($child,$parent){ $child=rtrim(str_replace('\\','/',$child),'/'); $parent=rtrim(str_replace('\\','/',$parent),'/'); if (DIRECTORY_SEPARATOR==='\\') { $child=strtolower($child);$parent=strtolower($parent); } return $child===$parent || strpos($child.'/', $parent.'/')===0; };
         if (!$root || !$forum || !$dir || !is_dir($dir) || !is_readable($dir) || !is_writable($dir) || $inside($dir,$root) || $inside($dir,$forum) || $inside($root,$dir) || $inside($forum,$dir)) {
@@ -160,8 +176,8 @@ class BoredBDTraditional
             $name=basename(str_replace('\\','/',$f['name'])); $name=preg_replace('/[\x00-\x1F\x7F]/','',$name);
             $ext=strtolower(pathinfo($name,PATHINFO_EXTENSION)); $size=filesize($f['tmp_name']);
             $deny=array('php','php3','php4','php5','php7','php8','phtml','phar','cgi','pl','asp','aspx','jsp','exe','com','bat','cmd','sh','html','htm','svg','js','htaccess','user.ini');
-            $max=max(1,min(2048,(int)BoredBoardDownloads::setting('max_mb',100)))*1048576;
-            if ($name==='' || strlen($name)>240 || !$size || $size>$max || !in_array($ext,BoredBoardDownloads::extensions(),true) || in_array($ext,$deny,true)) self::fail('bdt_upload_failed');
+            $max=max(1,min(2048,(int)BoredBoardDownloads_Pages::setting('max_mb',100)))*1048576;
+            if ($name==='' || strlen($name)>240 || !$size || $size>$max || !in_array($ext,BoredBoardDownloads_Pages::extensions(),true) || in_array($ext,$deny,true)) self::fail('bdt_upload_failed');
             $version=self::text('version',80); $channel=self::text('channel',12); if ($version==='' || !in_array($channel,array('alpha','beta','rc','stable'),true)) self::fail('bdt_invalid');
             $hash=hash_file('sha256',$f['tmp_name']); if (!$hash) self::fail('bdt_upload_failed');
             if (self::one('SELECT id_release FROM {db_prefix}bd_releases WHERE id_entry={int:id} AND sha256={string:hash}',array('id'=>$id,'hash'=>$hash))) self::fail('bdt_duplicate');
@@ -249,12 +265,12 @@ class BoredBDTraditional
     public static function githubSync() {
         self::post(); isAllowedTo('admin_forum'); $r=self::requireEntry(self::id('id'),true); if (!in_array($r['github_repo'],self::github(),true)) self::fail();
         $release=bsgi_fetch($r['github_repo'],'release',true); if (!is_array($release) || empty($release['tag_name']) || !is_string($release['tag_name'])) self::fail('bdt_github_failed');
-        $tag=BoredBoardDownloads::cut($release['tag_name'],80); $notes=isset($release['body']) && is_string($release['body'])?BoredBoardDownloads::cut($release['body'],15000):'';
+        $tag=BoredBoardDownloads_Pages::cut($release['tag_name'],80); $notes=isset($release['body']) && is_string($release['body'])?BoredBoardDownloads_Pages::cut($release['body'],15000):'';
         self::q('UPDATE {db_prefix}bd_entries SET github_tag={string:tag},github_notes={string:notes} WHERE id_entry={int:id}',array('tag'=>$tag,'notes'=>$notes,'id'=>(int)$r['id_entry']));
         redirectexit('action=boarddownloads;sa=release;id='.(int)$r['id_entry']);
     }
     public static function catalogueInfo($id) {
-        if (BoredBoardDownloads::setting('mode','board')!=='traditional' || !BoredBoardDownloads::setting('enabled',1) || !BoredBoardDownloads::canView()) return null;
+        if (BoredBoardDownloads_Pages::setting('mode','board')!=='traditional' || !BoredBoardDownloads_Pages::setting('enabled',1) || !BoredBoardDownloads_Pages::canView()) return null;
         $r=self::entry((int)$id); if (!$r || !self::releases($id)) return null;
         censorText($r['title']);
         return array('id'=>(int)$id,'title'=>$r['title'],'url'=>self::url('entry',$id),'downloads'=>(int)$r['downloads']);

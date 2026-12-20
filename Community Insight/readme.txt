@@ -1,4 +1,4 @@
-Community Insights 1.1.3 by BoredSkull
+Community Insights 1.2.0 by BoredSkull
 SMF 2.1.x | ISC licence | https://boredskull.net
 
 FEATURES
@@ -160,6 +160,32 @@ on a large forum. This package is not claimed to have been live-tested.
 
 CHANGELOG
 =========
+1.2.0 (efficiency release):
+- Finding a period's posts no longer means reading every post on the forum.
+  A small table keeps the first and last message ID of each day, so only that
+  part is read. The daily snapshot uses it too.
+- The cache setting now works when SMF's own cache is off, which is SMF's
+  default. Detailed reports are cached as well, and members who can see the
+  same boards share results.
+- Pages outside Community Insights only load a small file for the menu button.
+  Settings, reports and the scheduled task load when they're needed.
+- The dashboard, board comparison, retention and trending reports use fewer
+  and simpler queries. Alert numbers are only worked out if there's a rule
+  that uses them.
+- The stylesheet and script load only on Community Insights pages, and no
+  longer make SMF rebuild its combined files.
+- Fixed: scheduled reports and alerts were emailed without the forum's name or
+  character set, and each run filled the error log.
+- Fixed: "Cache report results for" never kept results longer than five
+  minutes, whatever it was set to.
+- Fixed: a saved report's name was refused at about 60 letters in languages
+  such as Russian or Greek. It's now 120 in any language.
+- Fixed: the posting heatmap gave a database error on PostgreSQL.
+- Fixed: negative numbers in CSV downloads were saved as text.
+- Fixed: the board comparison included the recycle board unless you had
+  picked the boards yourself.
+- Fixed: saving the settings while no companion mod was enabled removed
+  Optional integrations from the default dashboard.
 1.1.3:
 - Fixed "Undefined array key cannot_ci_view" errors in the error log when
   guests or search engine crawlers opened the Community Insights page.

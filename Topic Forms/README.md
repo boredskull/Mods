@@ -1,6 +1,6 @@
-# BoredSkull Topic Forms 1.1.0 (test build)
+# BoredSkull Topic Forms 1.2.0
 
-Topic Forms adds board-specific forms to ordinary new topics on SMF 2.1.x. Install or upgrade the ZIP through Package Manager. The package supports direct upgrades from 1.0.1 and 1.0.2. Existing board forms initially use the standard editor mode. The package uses hooks and its own template, JavaScript and stylesheet. Licence: ISC.
+Topic Forms adds board-specific forms to ordinary new topics on SMF 2.1.x. Install or upgrade the ZIP through Package Manager. The package supports direct upgrades from 1.0.1, 1.0.2 and 1.1.0. Existing board forms initially use the standard editor mode. The package uses hooks and its own template, JavaScript and stylesheet. Licence: ISC.
 
 ## Configure a board
 
@@ -30,6 +30,19 @@ Replies, topic edits, polls and calendar events use SMF’s own interfaces. SMF 
 The standalone hook `integrate_bstf_before_post` provides validated field values, the form definition and board ID. Values are raw user input. Escape them for the output context in each listener. The standard editor mode uses SMF’s native posting fields. The form-only template uses the theme’s posting header for the subject and applicable guest fields.
 
 A normal uninstall removes the hooks and package files. Keep the optional Package Manager data-removal checkbox clear to retain board forms and saved layouts.
+
+## Changes in 1.2.0
+
+Efficiency release. Forms, layouts and published topics are unchanged.
+
+- Boards without a live form no longer cost a database query when someone starts or submits a topic, and replies and edits load only a small file.
+- The form-as-page mode no longer sends the message editor, upload, drafts, quoting and mentions scripts and styles, because nothing on that page uses them. They stay if another mod needs them.
+- Submitting a form reads it once instead of twice.
+- Posting, admin and shared code, templates and styles are separate files, loaded only where used.
+
+Fixed:
+- Emoji in titles, instructions, labels, options and layout names showed as codes such as `&#128293;`.
+- Saving a Select field with no options deleted the field without saying so. You now get a message.
 
 ## Changes in 1.1.0
 

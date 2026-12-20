@@ -95,3 +95,5 @@ $txt['permissionhelp_kb_edit_any'] = 'Prepare updates to other contributors\' ar
 $txt['permissionname_kb_review'] = 'Review and publish Knowledge Base submissions';
 $txt['permissionhelp_kb_review'] = 'Approve or reject submissions, and mark published articles as reviewed.';
 $txt['kb_credits'] = 'Knowledge Base %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+$txt['kb_category_enabled'] = 'Show this category';
+$txt['kb_archived_articles'] = 'Archived articles';

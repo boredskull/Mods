@@ -1,4 +1,4 @@
-# Package Manager Enhancements
+# Package Manager Enhancements 1.1.0
 
 BoredSkull | SMF 2.1.x | ISC licence
 
@@ -24,7 +24,7 @@ This is the first public release. If you installed any private tester or release
 
 ## Performance and limitations
 
-The dashboard reads the current SMF installed-package records and scans up to 250 eligible local archives or unpacked package directories, selected alphabetically by filename. A notice appears when the limit is exceeded. SMF's native list remains available for the full collection. Metadata is cached for three minutes when SMF caching is enabled, keyed by archive path and file statistics; installed state and history are always read live. Local version comparisons do not check remote update services or guarantee compatibility. The native installation test remains authoritative. History shows up to 100 latest package log records, using the removal date and removing member for removed records. A missing removal date is shown as unknown.
+The dashboard reads the current SMF installed-package records and scans up to 250 eligible local archives or unpacked package directories, selected alphabetically by filename. A notice appears when the limit is exceeded. SMF's native list remains available for the full collection. What was found in each archive is remembered in SMF's cache folder, and an archive is only opened again when the file changes; installed state and history are always read live. Local version comparisons do not check remote update services or guarantee compatibility. The native installation test remains authoritative. History shows up to 100 latest package log records, using the removal date and removing member for removed records. A missing removal date is shown as unknown.
 
 English strings are located in Themes/default/languages/BsPackageManager.english.php and supplied to JavaScript by SMF. Translators can create the appropriate SMF language file. Custom themes may use different markup; verify presentation on your theme. Upload confirmation is based on SMF's response and pauses on uncertain outcomes; check native Package Manager before retrying a failed upload.
 
@@ -39,10 +39,16 @@ Neither hook authorises automatic installation or removal. Existing integration 
 
 ## Changelog
 
-### 1.0.7 - Follow-up build
+### 1.1.0 - Efficiency release
 
-- The follow-up notes describe a dashboard and browse redesign, a pending-package count, and updates to redirects, options and permissions.
-- The newer package is pending reconciliation with the source in this repository.
+- The dashboard remembers what's in each package archive and only opens new or changed ones. Before, it opened every archive on every visit unless SMF's caching was on.
+- Other admin pages load 7 KB of this mod's files instead of 20 KB.
+- Each package page gets only the script, styles and words it uses.
+- Fixed: installed packages with an & in their name showed codes on the dashboard.
+- Fixed: when SMF refused an upload, only "HTTP 403" was shown. The reason SMF gave is now shown.
+- Fixed: searching the dashboard for names with accented or non-Latin capital letters found nothing.
+- Fixed: the word "Version" on small screens couldn't be translated.
+- Fixed: the Other local packages card was missing its colour.
 
 ### 1.0.0 - First public release
 

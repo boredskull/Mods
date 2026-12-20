@@ -7,7 +7,7 @@
  * @author BoredSkull (https://boredskull.net)
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.3
+ * @version 1.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -28,41 +28,20 @@ class CommunityInsightsProviders
 		'rules' => array('setting' => 'boardrules_enabled', 'file' => 'BoardRules.php', 'table' => 'boardrules_accept'),
 	);
 
-	private static $tableCache = null;
-
-	/** Identify installed tables using SMF's database abstraction. */
-	private static function tables()
+	/** Each built-in adapter needs its mod to be installed and enabled. */
+	public static function detected()
 	{
-		global $smcFunc, $db_prefix;
-		if (self::$tableCache === null)
+		global $modSettings, $sourcedir;
+		static $detected = null;
+		if ($detected === null)
 		{
-			db_extend('packages');
-			self::$tableCache = array();
-			$prefix = trim(preg_replace('~^.*\.~', '', $db_prefix), '`');
-			foreach ((array) $smcFunc['db_list_tables'](false, $prefix . '%') as $table)
-			{
-				$name = trim(preg_replace('~^.*\.~', '', $table), '`');
-				if (strpos($name, $prefix) === 0)
-					self::$tableCache[strtolower(substr($name, strlen($prefix)))] = true;
-			}
+			$detected = array();
+			foreach (self::$map as $key => $check)
+				if (!empty($modSettings[$check['setting']]) && is_file($sourcedir . '/' . $check['file']))
+					$detected[] = $key;
 		}
-		return self::$tableCache;
+		return $detected;
 	}
-
-	/** Each built-in adapter requires an enabled mod, its source and its tables. */
-    public static function detected()
-    {
-        global $modSettings, $sourcedir;
-        $detected = array();
-        $tables = self::tables();
-        foreach (self::$map as $key => $check)
-        {
-            if (empty($modSettings[$check['setting']]) || !is_file($sourcedir . '/' . $check['file'])) continue;
-            $required = $key === 'ranked' ? array($check['polls'], $check['ballots']) : array($check['table']);
-            if (!array_diff($required, array_keys($tables))) $detected[] = $key;
-        }
-        return $detected;
-    }
 
     public static function available()
     {
@@ -97,12 +76,9 @@ class CommunityInsightsProviders
 		$out[] = array('id' => $id, 'title' => 'ci_provider_' . $id, 'items' => $values);
 	}
 
-	public static function collect($dates)
+	/** Numbers from the mods in $map. */
+	private static function builtIn($dates, array $available, $admin)
 	{
-		global $modSettings, $smcFunc;
-		if (empty($modSettings['ci_integrations']) || !CommunityInsights::can('ci_integrations'))
-			return array();
-		$available = self::available();
 		$out = array();
 		$scope = CommunityInsights::scope($dates);
 		$m = self::$map;
@@ -115,14 +91,14 @@ class CommunityInsightsProviders
 				COALESCE(SUM(CASE WHEN q.solved = 1 THEN 1 ELSE 0 END), 0) AS solved
 				FROM {db_prefix}' . $m['qa']['table'] . ' AS q
 				JOIN {db_prefix}topics AS t ON (t.id_topic = q.id_topic)
-				JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
 				JOIN {db_prefix}messages AS fm ON (fm.id_msg = t.id_first_msg)
-				WHERE ' . $scope['where'] . ' AND fm.poster_time BETWEEN {int:start} AND {int:end}', $scope['params'], true);
+				WHERE ' . $scope['where'] . ' AND fm.poster_time BETWEEN {int:start} AND {int:end}'
+				. CommunityInsights::idRange('t.id_first_msg', $dates['start'], $dates['end']), $scope['params'], true);
 			self::add($out, 'qa', $row, array('ci_metric_questions' => 'questions', 'ci_metric_solved' => 'solved'));
 		}
 		// These providers may count activity in private clubs, polls or profile walls.
 		// They are deliberately administrator-only, irrespective of analyst permissions.
-		if (allowedTo('admin_forum'))
+		if ($admin)
 		{
 			if (in_array('clubs', $available, true))
 			{
@@ -131,7 +107,7 @@ class CommunityInsightsProviders
 			}
 			if (in_array('ranked', $available, true))
 			{
-				$row = CommunityInsights::first('SELECT COUNT(DISTINCT id_poll) AS polls FROM {db_prefix}' . $m['ranked']['polls'], array(), true);
+				$row = CommunityInsights::first('SELECT COUNT(*) AS polls FROM {db_prefix}' . $m['ranked']['polls'], array(), true);
 				$ballots = CommunityInsights::first('SELECT COUNT(*) AS ballots FROM {db_prefix}' . $m['ranked']['ballots'], array(), true);
 				if (!empty($row) && !empty($ballots))
 					self::add($out, 'ranked', array_merge($row, $ballots), array('ci_metric_polls' => 'polls', 'ci_metric_ballots' => 'ballots'));
@@ -147,6 +123,20 @@ class CommunityInsightsProviders
 				self::add($out, 'rules', $row, array('ci_metric_accepted' => 'accepted'));
 			}
 		}
+		return $out;
+	}
+
+	public static function collect($dates)
+	{
+		global $modSettings, $smcFunc;
+		if (empty($modSettings['ci_integrations']) || !CommunityInsights::can('ci_integrations'))
+			return array();
+		// The numbers from our own mods are cached. Those for administrators are kept apart.
+		$available = self::available();
+		$admin = allowedTo('admin_forum');
+		$out = CommunityInsights::cached('mods' . ($admin ? '-admin:' : ':') . implode(',', $available), $dates, function () use ($dates, $available, $admin) {
+			return self::builtIn($dates, $available, $admin);
+		});
 
 		// Documented extension point: third-party mods can provide aggregate metrics.
 		// Entries: id, title (plain text), items (label => integer), permission (optional).

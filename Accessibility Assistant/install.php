@@ -5,6 +5,7 @@ if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
 elseif (!defined('SMF'))
     die('Installation must run through the SMF Package Manager.');
 
+global $modSettings;
 $defaults = array('baa_enabled' => 1, 'baa_composer' => 1, 'baa_skip' => 1, 'baa_live' => 1, 'baa_quick' => 1, 'baa_reading' => 1, 'baa_diagnostics' => 1);
 $install = array();
 foreach ($defaults as $name => $value)
