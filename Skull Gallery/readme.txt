@@ -1,7 +1,16 @@
-[size=5][b]Skull Gallery 1.1.0[/b][/size]
+[size=5][b]Skull Gallery 1.2.0[/b][/size]
 for SMF 2.1.x, by [url=https://boredskull.net]BoredSkull[/url]
 
 Skull Gallery adds photo, video and audio albums to your forum. Members can share a weekend’s photos in a personal album, follow other photographers and embed gallery media in a topic. Staff can organise site albums and bring pictures across from existing topics or an older gallery.
+
+[b]New in 1.2.0[/b]
+[list]
+[li]Fixed: upgrading from 1.0.0 didn't create the table that Import needs, so Import failed on upgraded forums. The upgrade now runs the installer.[/li]
+[li]Faster: thumbnails and display images in albums anyone can see are now kept by the browser. Before, every thumbnail was fetched through the forum again on every page view. Private, members-only, buddies, group, password and club albums are still checked on every request.[/li]
+[li]Faster: all [media] embeds in a post load in one query, and so do all gallery alerts in a list. Before, each one ran its own query.[/li]
+[li]Faster: album pages find child albums from a list built once, instead of rescanning every album for each one.[/li]
+[li]Credits now appear with the other modifications.[/li]
+[/list]
 
 [b]New in 1.1.0[/b]
 Under Admin > Configuration > Skull Gallery > Import, select a board, optionally narrow it to one topic, and choose a destination album. Preview the number of eligible image attachments before copying them. The originals stay in their posts. Gallery copies keep the post subject, author and posting date and follow the destination album’s privacy settings. Running the import again skips attachments already copied.
@@ -88,7 +97,7 @@ Uninstalling removes the hooks and files. Tick "Remove all data associated with 
 [/list]
 
 [b]Upgrading[/b]
-Package Manager can upgrade Skull Gallery 1.0.0 directly. The Skull Gallery 1.1.0 beta already identifies itself as version 1.1.0 and contains the same gallery code as this release. Existing 1.1.0 beta installations need no action. To replace the earlier Media Gallery test package, uninstall it with the remove-data option unchecked before installing Skull Gallery. Both packages use the same gallery data and public media links.
+Package Manager can upgrade Skull Gallery 1.0.0 and 1.1.0 directly. The Skull Gallery 1.1.0 beta already identifies itself as version 1.1.0 and contains the same gallery code as this release. Existing 1.1.0 beta installations need no action. To replace the earlier Media Gallery test package, uninstall it with the remove-data option unchecked before installing Skull Gallery. Both packages use the same gallery data and public media links.
 
 [b]Licence[/b]
 ISC. See license.txt.

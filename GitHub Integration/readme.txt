@@ -1,4 +1,4 @@
-[b]GitHub Integration 1.1.1[/b]
+[b]GitHub Integration 1.2.0[/b]
 
 Public GitHub repository dashboard for SMF 2.1.x. Public page visits never call GitHub directly; snapshots are refreshed by a scheduled task with a fixed request budget.
 

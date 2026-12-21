@@ -1,5 +1,5 @@
-Federation
-==========
+Federation 1.1.0
+============================
 SMF 2.1.x | ISC licence | https://boredskull.net
 
 A from-scratch, hook-based ActivityPub implementation for SMF. No SMF core or
@@ -44,14 +44,35 @@ NOT INCLUDED IN THIS VERSION
 
 UPGRADING
 ---------
-Install over 1.0.1 or any 1.0.2 test build through the Package Manager.
+Install over 1.0.1 or 1.0.2 through the Package Manager.
 Existing actors, keys, followers and settings are kept.
 
 CHANGELOG
 ---------
-1.1.2 - Follow-up build
-- Follow-up work covers ActivityPub integration for forum boards.
-- The newer package is pending reconciliation with the source in this repository.
+1.1.0 - Efficiency release
+- The worker checks published topics in a few queries instead of about a dozen
+  per topic on every run. Text is compared for recent edits each run, and for
+  everything once a day or when the censored words change.
+- Nothing loads on ordinary pages except the small file that registers the
+  action. The stylesheet was being added to every page.
+- Posting, editing, moving and deleting make one quick check, and load the rest
+  only if the board or member is federated or the post was published.
+- The outbox and object documents need far fewer queries, and the admin page
+  fetches only the open tab.
+- New database indexes; delivered activities no longer keep a copy of their
+  text for 30 days.
+- Requests from other servers are no longer counted as guests or page views.
+- With SMF's cache on, a sender's public key is remembered for an hour instead
+  of being fetched with every activity.
+- Fixed on PostgreSQL: blocked domains and incoming activities were never saved,
+  although the admin page said the domain was blocked.
+- Fixed: edits to topics containing emoji were never delivered.
+- Fixed: quotes with an author, member mentions, attachments and some other
+  BBCode went out as raw tags.
+- Fixed: the member feed showed codes such as &amp; and &#39;, ran paragraphs
+  together, and showed emoji as codes.
+- Fixed: board names with & showed codes on the Public boards tab.
+- Fixed: a deleted member's federated identity stayed discoverable.
 
 1.0.2 - Protocol, privacy and maintenance release
 - Fixed feed dispatch fall-through and escaped outbound text, retaining literal

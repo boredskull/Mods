@@ -8,7 +8,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 // Very top of <body>, before the forum header.

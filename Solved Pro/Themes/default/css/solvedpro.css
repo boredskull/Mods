@@ -1,0 +1,238 @@
+/* Solved Pro - BoredSkull - ISC */
+
+:root {
+	--solvedpro-color: #2e8b57;
+}
+
+/* Check mark */
+.solvedpro_check,
+.solvedpro_icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.35em;
+	height: 1.35em;
+	border-radius: 50%;
+	background: var(--solvedpro-color);
+	color: #fff;
+	font-size: 0.85em;
+	font-weight: bold;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.solvedpro_prefix {
+	display: inline-block;
+	padding: 0 0.45em;
+	border-radius: 3px;
+	background: var(--solvedpro-color);
+	color: #fff;
+	font-size: 0.8em;
+	font-weight: bold;
+	line-height: 1.6;
+	vertical-align: middle;
+}
+
+/* Board listing */
+.solvedpro_topic {
+	box-shadow: inset 4px 0 0 var(--solvedpro-color);
+}
+
+/* Banner above the topic */
+.solvedpro_banner {
+	margin: 0 0 0.75em;
+	border: 1px solid var(--solvedpro-color);
+	border-left-width: 5px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--solvedpro-color) 7%, transparent);
+	overflow: hidden;
+}
+
+.solvedpro_banner_head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	padding: 0.6em 0.9em;
+}
+
+.solvedpro_banner_head strong {
+	color: var(--solvedpro-color);
+}
+
+.solvedpro_banner_by {
+	margin-left: auto;
+	font-size: 0.85em;
+	opacity: 0.8;
+}
+
+.solvedpro_banner_body {
+	padding: 0.6em 0.9em 0.8em;
+	border-top: 1px dashed color-mix(in srgb, var(--solvedpro-color) 45%, transparent);
+}
+
+.solvedpro_banner_meta {
+	margin-bottom: 0.35em;
+	font-size: 0.85em;
+	opacity: 0.85;
+}
+
+.solvedpro_excerpt {
+	margin-bottom: 0.6em;
+	line-height: 1.5;
+}
+
+.solvedpro_excerpt_full {
+	max-height: 24em;
+	overflow: auto;
+}
+
+/* The solution post */
+.solvedpro_post {
+	box-shadow: inset 4px 0 0 var(--solvedpro-color);
+}
+
+.solvedpro_badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	margin-bottom: 0.6em;
+	padding: 0.2em 0.7em 0.2em 0.3em;
+	border-radius: 1em;
+	background: color-mix(in srgb, var(--solvedpro-color) 12%, transparent);
+	color: var(--solvedpro-color);
+	font-size: 0.85em;
+	font-weight: bold;
+}
+
+/* Unsolved list */
+.solvedpro_filters form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+}
+
+.solvedpro_filters form .button:last-child {
+	margin-left: auto;
+}
+
+.solvedpro_row {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+}
+
+.solvedpro_row_main {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.solvedpro_row_subject {
+	font-weight: bold;
+}
+
+.solvedpro_row_stats {
+	flex: 0 0 7em;
+	text-align: center;
+}
+
+.solvedpro_row_last {
+	flex: 0 0 14em;
+}
+
+@media (max-width: 720px) {
+	.solvedpro_row {
+		flex-wrap: wrap;
+	}
+	.solvedpro_row_stats,
+	.solvedpro_row_last {
+		flex: 1 1 auto;
+		text-align: left;
+	}
+}
+
+/* Top solvers */
+.solvedpro_periods .button.active {
+	background: var(--solvedpro-color);
+	color: #fff;
+}
+
+.solvedpro_top {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.solvedpro_top li {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+	padding: 0.4em 0;
+	border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.solvedpro_top li:last-child {
+	border-bottom: none;
+}
+
+.solvedpro_rank {
+	flex: 0 0 2em;
+	font-weight: bold;
+	text-align: center;
+	opacity: 0.7;
+}
+
+.solvedpro_top_name {
+	flex: 0 0 14em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.solvedpro_bar {
+	flex: 1 1 auto;
+	height: 0.6em;
+	border-radius: 0.3em;
+	background: rgba(128, 128, 128, 0.15);
+	overflow: hidden;
+}
+
+.solvedpro_bar span {
+	display: block;
+	height: 100%;
+	background: var(--solvedpro-color);
+}
+
+.solvedpro_top_count {
+	flex: 0 0 3em;
+	font-weight: bold;
+	text-align: right;
+}
+
+/* Admin */
+.solvedpro_admin_wrap {
+	overflow-x: auto;
+}
+
+.solvedpro_admin_boards th {
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
+.solvedpro_admin_boards td {
+	vertical-align: middle;
+}
+
+.solvedpro_admin_boards select {
+	max-width: 14em;
+}
+
+.solvedpro_cat_row td {
+	padding-top: 0.8em;
+	background: rgba(128, 128, 128, 0.08);
+}
+
+.solvedpro_maint_task h4 {
+	margin: 0 0 0.25em;
+}

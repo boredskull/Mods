@@ -1,4 +1,4 @@
-# Anonymous Posting 1.0.9
+# Anonymous Posting 1.1.0
 
 BoredSkull · SMF 2.1.x · ISC licence
 
@@ -53,14 +53,23 @@ Tell members this. Don't promise them complete anonymity, and remind them not to
 
 ## Upgrading
 
-- **From 1.0.8:** use Package Manager's upgrade.
-- **From 1.0.9 test builds or earlier previews:** uninstall *without* "Remove data", then install this package. Existing author records and reveal records are kept.
+- **From 1.0.8 or 1.0.9:** use Package Manager's upgrade.
+- **From earlier previews:** uninstall *without* "Remove data", then install this package. Existing author records and reveal records are kept.
 
 ## Uninstalling
 
 A normal uninstall keeps the private author and audit tables, so authorship isn't lost if you reinstall. Choosing **Remove data** deletes both tables, the mod's settings and its permission entries.
 
 ## Changelog
+
+### 1.1.0
+Efficiency release. Anonymous posts, author records, reveal records and settings are unchanged.
+- Topic pages load about a quarter of the code they did. The posting, admin, reveal and clean-up code loads when it's used.
+- Staff who can reveal authors no longer cost an extra database query on every topic, only on pages with a guest or anonymous post.
+- Removing topics looks up those topics' anonymous posts instead of checking every record.
+- Fixed: anonymous posts failed with "An error has occurred" on boards where another mod used a database transaction while the post was being saved, such as Slow Mode, Questions & Answers or Federation.
+- Fixed: people without the reveal permission saw the code "cannot_bsap_reveal" instead of a message.
+- Fixed: replying anonymously unsubscribed the member from the topic if they were following it.
 
 ### 1.0.9
 - Release build of the 1.0.9 test series.

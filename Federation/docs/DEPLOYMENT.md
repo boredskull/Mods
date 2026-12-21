@@ -1,4 +1,4 @@
-# Federation 1.0.2 deployment
+# Federation 1.1.0 deployment
 
 Federation is installed switched off. Before enabling it on a live forum, verify discovery, signature verification, external delivery, moderation and permissions, ideally on a staging copy first.
 
@@ -83,9 +83,9 @@ The event only includes verified metadata (`id`, `type`, `actor`, `received`), n
 - After upgrading, verify keys, followers and settings remain.
 - Test the private feed and owner-only controls, handle lookup, signed GET on an authorized-fetch instance, different signed header orders, incoming Undo, and Accept/Reject by Follow ID.
 - Create a topic containing quotes, ampersands, links and line breaks; edit, approve, unapprove, move to a private board, recycle and delete it. Confirm the object and queue never expose stale or nonpublic text.
-- Run the CLI worker regularly: it reconciles moves and legacy objects, prunes pending items older than 7 days and completed inbox/delivery/log entries older than 30 days. Old approved feed entries therefore expire.
+- Run the CLI worker regularly: it checks on each run that every published topic is still public, compares the text of recent edits each run and of everything once a day, prunes pending items older than 7 days and completed inbox/delivery/log entries older than 30 days. Old approved feed entries therefore expire.
 - The daily domain review quota is 200 pending activities per remote actor host per UTC day. This is not a global hard cap; use webserver rate limiting and domain blocks as well.
 - Manual delivery processing is limited to 3 deliveries with a 15-second target budget and shorter per-request timeout. DNS can exceed that budget.
 - Outbound shared inbox routing deduplicates public Create/Update/Delete by advertised same-origin endpoint. New or renewed approved follows store the endpoint; existing followers use their individual inbox until the next approved Follow. Missing or invalid metadata uses individual delivery. No inbound shared inbox endpoint is advertised. Test that removing the final active follower prevents further queued Create/Update delivery to that shared endpoint. Delete delivery and remote removal are best-effort; local follower removal cannot revoke previously received public content.
 - Previously withdrawn first posts can be republished on approval or CLI reconciliation, only when the topic and message are approved, still public, not recycled, and the original actor is enabled and eligible for outbound federation. The old object URL is not reused. Check that queued Deletes still refer to the old ID and stale Creates cannot send it. Run the worker regularly; some moves are only detected there.
-- 1.0.1 and 1.0.2 test builds upgrade in place through the Package Manager. Back up the database first; the installer adds new columns non-destructively.
+- 1.0.1 and 1.0.2 upgrade in place through the Package Manager. Back up the database first; the installer adds new columns non-destructively.

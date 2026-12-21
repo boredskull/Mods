@@ -59,7 +59,10 @@ function skc_stripe_request($method, $path, $params = array(), $idem = '')
 	$body = curl_exec($ch);
 	$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 	$err = curl_error($ch);
-	curl_close($ch);
+	// curl_close() does nothing since PHP 8.0 and is deprecated in 8.5; only call it where it still matters.
+	if (PHP_VERSION_ID < 80000)
+		curl_close($ch);
+	unset($ch);
 
 	$data = is_string($body) ? json_decode($body, true) : null;
 	if ($code < 200 || $code >= 300 || !is_array($data))

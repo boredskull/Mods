@@ -9,14 +9,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('HFPRO_VERSION'))
-	define('HFPRO_VERSION', '1.1.0');
+	define('HFPRO_VERSION', '1.2.0');
 
 /**
  * Lists the positions a block can be placed in, in page order.
@@ -371,13 +371,42 @@ function hfpro_get_blocks()
 		)
 	);
 	while ($row = $smcFunc['db_fetch_assoc']($request))
-		$blocks[] = $row;
+		$blocks[] = hfpro_prepare_block($row);
 	$smcFunc['db_free_result']($request);
 
 	if ($ttl > 0)
 		cache_put_data('hfpro_blocks', $blocks, $ttl);
 
 	return $blocks;
+}
+
+/**
+ * Parses a block's targeting lists and style once, so the cached copy is ready to use
+ * and page views do not re-parse them for every block.
+ */
+function hfpro_prepare_block($row)
+{
+	$row['_rules'] = array(
+		'pages_include' => hfpro_csv_tokens($row['pages_include']),
+		'pages_exclude' => hfpro_csv_tokens($row['pages_exclude']),
+		'groups_allow' => hfpro_csv_ints($row['groups_allow']),
+		'groups_deny' => hfpro_csv_ints($row['groups_deny']),
+		'boards_include' => hfpro_csv_ints($row['boards_include']),
+		'boards_exclude' => hfpro_csv_ints($row['boards_exclude']),
+		'themes' => hfpro_csv_ints($row['themes']),
+		'languages' => hfpro_csv_tokens($row['languages']),
+	);
+	$row['_style'] = hfpro_normalize_style(isset($row['style']) ? $row['style'] : '');
+
+	return $row;
+}
+
+/**
+ * A block's parsed targeting lists (blocks cached by 1.1.0 have none yet).
+ */
+function hfpro_block_rules($block)
+{
+	return isset($block['_rules']) ? $block['_rules'] : hfpro_prepare_block($block)['_rules'];
 }
 
 function hfpro_flush_cache()
@@ -429,39 +458,41 @@ function hfpro_block_visible($block, $pages, $now)
 	if (in_array('admin', $pages, true) && empty($block['show_admin']))
 		return false;
 
-	$include = hfpro_csv_tokens($block['pages_include']);
+	$r = hfpro_block_rules($block);
+
+	$include = $r['pages_include'];
 	if (!empty($include) && !array_intersect($include, $pages))
 		return false;
 
-	$exclude = hfpro_csv_tokens($block['pages_exclude']);
+	$exclude = $r['pages_exclude'];
 	if (!empty($exclude) && array_intersect($exclude, $pages))
 		return false;
 
 	$groups = array_map('intval', !empty($user_info['groups']) ? $user_info['groups'] : array(-1));
 
-	$allow = hfpro_csv_ints($block['groups_allow']);
+	$allow = $r['groups_allow'];
 	if (!empty($allow) && !array_intersect($allow, $groups))
 		return false;
 
-	$deny = hfpro_csv_ints($block['groups_deny']);
+	$deny = $r['groups_deny'];
 	if (!empty($deny) && array_intersect($deny, $groups))
 		return false;
 
 	$current_board = !empty($board) ? (int) $board : 0;
 
-	$boards_in = hfpro_csv_ints($block['boards_include']);
+	$boards_in = $r['boards_include'];
 	if (!empty($boards_in) && !in_array($current_board, $boards_in, true))
 		return false;
 
-	$boards_out = hfpro_csv_ints($block['boards_exclude']);
+	$boards_out = $r['boards_exclude'];
 	if (!empty($boards_out) && in_array($current_board, $boards_out, true))
 		return false;
 
-	$themes = hfpro_csv_ints($block['themes']);
+	$themes = $r['themes'];
 	if (!empty($themes) && !in_array((int) $settings['theme_id'], $themes, true))
 		return false;
 
-	$langs = hfpro_csv_tokens($block['languages']);
+	$langs = $r['languages'];
 	if (!empty($langs) && !in_array($user_info['language'], $langs, true))
 		return false;
 
@@ -513,7 +544,7 @@ function hfpro_render_block($block)
 	global $context;
 
 	$styles = hfpro_box_styles();
-	$style = hfpro_normalize_style(isset($block['style']) ? $block['style'] : '');
+	$style = isset($block['_style']) ? $block['_style'] : hfpro_normalize_style(isset($block['style']) ? $block['style'] : '');
 	$classes = array('hfpro_block', 'hfpro_type_' . $type);
 
 	if (!empty($styles[$block['box_style']]))
@@ -689,5 +720,5 @@ function hfpro_credits()
 	global $context, $txt;
 
 	loadLanguage('HeaderFooterPro');
-	$context['copyrights']['mods'][] = sprintf($txt['hfpro_credits'], HFPRO_VERSION);
+	$context['credits_modifications'][] = sprintf($txt['hfpro_credits'], HFPRO_VERSION);
 }

@@ -1,7 +1,6 @@
 <?php
-/** Strict remote HTTP access and HTTP Signatures. */
+/** Federation 1.1.0: remote HTTPS access and request signing. Copyright (c) 2026 BoredSkull. ISC licence. */
 if (!defined('SMF')) die('No direct access');
-
 /** Resolve all A/AAAA records and reject any non-global destination. */
 function federation_public_address($ip)
 {
@@ -39,15 +38,15 @@ function federation_safe_target($url)
         || $host === 'localhost' || substr($host, -6) === '.local' || filter_var($host, FILTER_VALIDATE_IP)) return false;
     return $host;
 }
+/** Is this host, or any domain above it, blocked? */
 function federation_domain_denied($host)
 {
     global $smcFunc;
-    $q = $smcFunc['db_query']('', 'SELECT domain FROM {db_prefix}federation_blocks', array());
-    $blocked = false;
-    while ($row = $smcFunc['db_fetch_assoc']($q)) {
-        $d = strtolower($row['domain']);
-        if ($host === $d || substr($host, -strlen($d) - 1) === '.' . $d) { $blocked = true; break; }
-    }
+    $parts = explode('.', strtolower($host));
+    $domains = array();
+    while ($parts) { $domains[] = implode('.', $parts); array_shift($parts); }
+    $q = $smcFunc['db_query']('', 'SELECT id_block FROM {db_prefix}federation_blocks WHERE domain IN ({array_string:domains}) LIMIT 1', array('domains' => $domains));
+    $blocked = $smcFunc['db_num_rows']($q) > 0;
     $smcFunc['db_free_result']($q);
     return $blocked;
 }
@@ -121,6 +120,15 @@ function federation_remote_actor($url, $local = null)
     if (parse_url($a['inbox'], PHP_URL_HOST) !== parse_url($url, PHP_URL_HOST)) return false;
     return $a;
 }
+function federation_private_key($stored)
+{
+    global $auth_secret;
+    if (empty($auth_secret) || !function_exists('openssl_decrypt')) return false;
+    $raw = base64_decode($stored, true);
+    if ($raw === false || strlen($raw) < 29) return false;
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', hash('sha256', $auth_secret, true), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain !== false ? $plain : false;
+}
 function federation_signature_headers($actor, $inbox, $payload, $method = 'POST')
 {
     $private = federation_private_key($actor['private_key']);
@@ -140,52 +148,6 @@ function federation_signature_headers($actor, $inbox, $payload, $method = 'POST'
         'Signature: keyId="' . $keyid . '",algorithm="rsa-sha256",headers="' . $names . '",signature="' . base64_encode($signature) . '"');
     if ($method === 'POST') { $headers[] = 'Digest: ' . $digest; $headers[] = 'Content-Type: application/activity+json'; }
     return $headers;
-}
-function federation_verify_inbox($raw, $activity, $local = null)
-{
-    if (strlen($raw) > 262144 || !is_array($activity) || empty($activity['actor']) || !is_string($activity['actor'])) return false;
-    $date = isset($_SERVER['HTTP_DATE']) ? $_SERVER['HTTP_DATE'] : '';
-    $stamp = strtotime($date);
-    if (!$stamp || abs(time() - $stamp) > 300) return false;
-    $digest = isset($_SERVER['HTTP_DIGEST']) ? $_SERVER['HTTP_DIGEST'] : '';
-    if (!hash_equals('SHA-256=' . base64_encode(hash('sha256', $raw, true)), $digest)) return false;
-    $signature = isset($_SERVER['HTTP_SIGNATURE']) ? $_SERVER['HTTP_SIGNATURE'] : '';
-    if (strlen($signature) > 8192) return false;
-    $pieces = array();
-    foreach (explode(',', $signature) as $part) if (preg_match('/^\s*([a-zA-Z]+)="([^"]*)"\s*$/D', $part, $m)) $pieces[$m[1]] = $m[2];
-    if (!isset($pieces['keyId'], $pieces['headers'], $pieces['signature'])) return false;
-    if (!empty($pieces['algorithm']) && !in_array(strtolower($pieces['algorithm']), array('rsa-sha256','hs2019'), true)) return false;
-    $actor = federation_remote_actor($activity['actor'], $local);
-    if (!$actor || !isset($actor['publicKey']['id']) || $actor['publicKey']['id'] !== $pieces['keyId']) return false;
-    $path = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
-    if ($path === '' || strlen($path) > 4096) return false;
-    $host = strtolower(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : '');
-    if ($host !== strtolower(parse_url(federation_site(), PHP_URL_HOST))) return false;
-    $message = federation_signed_request_string($pieces['headers'], $_SERVER);
-    if ($message === false) return false;
-    $binary = base64_decode($pieces['signature'], true);
-    if ($binary === false) return false;
-    return openssl_verify($message, $binary, $actor['publicKey']['publicKeyPem'], OPENSSL_ALGO_SHA256) === 1 ? $actor : false;
-}
-
-function federation_signed_request_string($names, $server)
-{
-    $names = preg_split('/\s+/', strtolower(trim($names)));
-    if (count($names) > 20 || count(array_unique($names)) !== count($names) || array_diff(array('(request-target)','host','date','digest'), $names)) return false;
-    $lines = array();
-    foreach ($names as $name) {
-        if ($name === '(request-target)') $value = strtolower($server['REQUEST_METHOD'] ?? 'post') . ' ' . ($server['REQUEST_URI'] ?? '');
-        else {
-            if (!preg_match('/^[a-z0-9-]+$/D', $name)) return false;
-            $key = strtoupper(str_replace('-', '_', $name));
-            if (!in_array($key, array('CONTENT_TYPE','CONTENT_LENGTH'), true)) $key = 'HTTP_' . $key;
-            if (!isset($server[$key]) || !is_string($server[$key])) return false;
-            $value = trim($server[$key]);
-        }
-        if ($value === '' || preg_match('/[\r\n]/', $value)) return false;
-        $lines[] = $name . ': ' . $value;
-    }
-    return implode("\n", $lines);
 }
 function federation_resolve_handle($target)
 {

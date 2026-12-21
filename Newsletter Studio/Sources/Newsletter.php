@@ -29,7 +29,7 @@ spl_autoload_register(function ($class)
 
 class Newsletter
 {
-	const VERSION = '1.0.0';
+	const VERSION = '1.1.0';
 
 	// Queue rows claimed by a send that is in progress.
 	const Q_CLAIMED = 7;
@@ -88,6 +88,23 @@ class Newsletter
 	public static function enabled()
 	{
 		return (bool) self::setting('nl_enabled', 0);
+	}
+
+	/**
+	 * Store a bookkeeping value (task times and the like) without updateSettings(),
+	 * which clears the forum-wide settings cache on every call. Readers may see
+	 * the old value until that cache next refreshes on its own.
+	 */
+	public static function storeQuiet($variable, $value)
+	{
+		global $smcFunc, $modSettings;
+
+		$smcFunc['db_insert']('replace', '{db_prefix}settings',
+			array('variable' => 'string-255', 'value' => 'string-65534'),
+			array($variable, (string) $value),
+			array('variable')
+		);
+		$modSettings[$variable] = (string) $value;
 	}
 
 	public static function esc($s)
@@ -848,7 +865,7 @@ class Newsletter
 		global $context, $txt;
 
 		loadLanguage('Newsletter');
-		$context['copyrights']['mods'][] = sprintf($txt['nl_credits'], self::VERSION);
+		$context['credits_modifications'][] = sprintf($txt['nl_credits'], self::VERSION);
 	}
 
 	/**

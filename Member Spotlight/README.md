@@ -1,4 +1,4 @@
-# Member Spotlight 1.1.1
+# Member Spotlight 1.2.0
 
 SMF 2.1.x modification. ISC licensed (see LICENSE.txt).
 
@@ -11,6 +11,21 @@ SMF 2.1.x modification. ISC licensed (see LICENSE.txt).
 - Member opt-out, eligibility and audit history retained.
 - Post-install redirect to administration.
 
+## Changes in 1.2.0
+Efficiency release. Awards, history, opt-outs and settings are unchanged.
+- The board index shows both awards with one query, or none when nobody has been chosen. Bans are checked when a ban changes and once a day, instead of on every page.
+- Only the code, words and styles a page needs are loaded.
+- Automatic selection reads the last 30 days of messages instead of all of them.
+- Works on PostgreSQL as well as MySQL and MariaDB.
+- Can be upgraded in place from 1.1.1.
+- Uninstalling with "Remove all data" ticked now removes the tables and settings.
+- Added to the forum's credits page.
+- Fixed: display names with & or quotes showed codes, and couldn't be found when choosing a member.
+- Fixed: a recognition message was cut off at a < character, such as in <3.
+- Fixed: emoji in a recognition message showed as codes.
+- Fixed: automatic selection could feature the same member again after two weeks when the monthly award was also in use.
+- Fixed: automatic selection counted posts in the recycle board.
+
 ## Changes in 1.1.1
 - All user-facing, admin and error-log text moved into `BoredSkullMemberSpotlight.english.php` for translation.
 - Language file is now loaded wherever the mod outputs text (fixes the board index block title).
@@ -20,7 +35,7 @@ SMF 2.1.x modification. ISC licensed (see LICENSE.txt).
 - Update stylesheet cache seed.
 
 ## Installation
-Use SMF 2.1 Package Manager on a backed-up test forum first. The installer keeps existing spotlight records when upgrading. Remove or update the previous package through Package Manager as required for your forum; don't manually delete the tables.
+Use SMF 2.1 Package Manager on a backed-up test forum first. Upgrade 1.1.1 in place through Package Manager. Uninstall anything older first. Existing awards, history and opt-outs are kept.
 
 ## Limitations
 The Trust Levels promotion is a lasting staff-locked promotion, not temporary bonus points. Unlock it later from Trust Levels if you want automatic recalculation again. No Trust Levels UI appears without the compatible installed mod.

@@ -1,14 +1,8 @@
 <?php
 if (!defined('SMF')) exit;
 $txt['bst_title']='Scheduled Topics';
-$txt['bst_description']='Compose now and publish automatically later.';
-$txt['bst_admin']='Scheduled Topics';
 $txt['bst_enabled']='Enable scheduled topics';
 $txt['bst_members']='Allow ordinary members to schedule their own topics';
-
-$txt['bst']='Scheduled Topics';
-$txt['scheduled_task_bst_publish']='Publish scheduled topics';
-$txt['scheduled_task_desc_bst_publish']='Publishes due scheduled topics.';
 
 $txt['bst_error_unavailable']='Scheduled Topics is not available to your account.';
 $txt['bst_error_required']='A subject and message are required.';
@@ -30,10 +24,7 @@ $txt['bst_error_ip']='Invalid poster IP supplied by integration.';
 $txt['bst_error_create']='SMF did not create a topic.';
 $txt['bst_error_publish']='Publication failed. Contact an administrator if the problem persists.';
 $txt['bst_error_length']='The subject or message is too long, empty, or exceeds the safe storage limit after formatting. Shorten your draft and try again.';
-$txt['bst_credits']='Scheduled Topics %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
-$txt['bst_schedule_instead']='Schedule instead';
-$txt['bst_schedule_help']='Opens the separate scheduling editor.';
-$txt['bst_diagnostics_help']='SMF task execution may depend on forum traffic or cron. Refresh this page to update diagnostics. Interrupted publications are marked failed after one hour and must be checked before rescheduling to avoid duplicate topics.';
+$txt['bst_diagnostics_help']='SMF task execution may depend on forum traffic or cron. The task sleeps until the next topic is due, and checks at least once an hour. Refresh this page to update diagnostics. Interrupted publications are marked failed after one hour and must be checked before rescheduling to avoid duplicate topics.';
 $txt['bst_members_help']='Allow ordinary members to schedule their own topics on boards where they can publish directly. Moderated, muted or banned members cannot schedule publication.';
 $txt['bst_composer_help']='This is a separate composer for scheduled topics. Attachments, polls and calendar-linked events are not supported in this release.';
 $txt['bst_queue_help']='Counts are for this page. Failed and interrupted items appear first, followed by upcoming topics and recent history. Publication depends on SMF scheduled task execution.';

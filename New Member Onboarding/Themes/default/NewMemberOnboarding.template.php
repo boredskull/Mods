@@ -19,7 +19,7 @@ function template_bsno_dashboard()
             }
             if ($key==='post') echo ' <a href="', $scripturl, '">', BSNO_esc($txt['bsno_browse']), '</a>';
             if ($key==='rules') {
-                if (!empty($modSettings['bsno_rules_url'])) {
+                if (!empty($modSettings['bsno_rules_url']) && BSNO_valid_rules_url($modSettings['bsno_rules_url'])) {
                     $raw=(string)$modSettings['bsno_rules_url'];
                     $href=$raw[0]==='?' ? $scripturl.$raw : $raw;
                     echo ' <a href="', BSNO_esc($href), '" target="_blank" rel="noopener noreferrer">', BSNO_esc($txt['bsno_read_rules']), '</a>';

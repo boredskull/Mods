@@ -1,6 +1,6 @@
 <?php
 /**
- * New Member Onboarding 1.0.4 for SMF 2.1.x
+ * New Member Onboarding 1.1.0 for SMF 2.1.x
  * Copyright (c) 2026 BoredSkull. ISC license.
  */
 if (!defined('SMF')) die;
@@ -45,7 +45,7 @@ function BSNO_credits()
 {
     global $context, $txt;
     BSNO_lang();
-    $context['credits_modifications'][] = sprintf($txt['bsno_credits'], '1.0.4');
+    $context['credits_modifications'][] = sprintf($txt['bsno_credits'], '1.1.0');
 }
 // Compatibility with any stale cached pre-upgrade hook registration.
 function BSNO_menu(&$buttons) { unset($buttons['bsno']); }
@@ -65,6 +65,15 @@ function BSNO_theme_context()
     $offset = $offset === false ? 0 : $offset + 1;
     $entry = array('title'=>$txt['bsno_getting_started'], 'href'=>$scripturl.'?action=onboarding', 'show'=>true, 'sub_buttons'=>array(), 'active_button'=>$active, 'icon'=>'<span class="main_icons profile"></span>');
     $buttons = array_slice($buttons, 0, $offset, true) + array('bsno'=>$entry) + array_slice($buttons, $offset, null, true);
+}
+// Rules links are shown to every member, so only HTTP(S) URLs and local SMF queries are accepted.
+function BSNO_valid_rules_url($url)
+{
+    $url = (string) $url;
+    if (preg_match('~[\x00-\x20\x7F]~', $url)) return false;
+    if ($url[0] === '?') return strlen($url) > 1;
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    return in_array($scheme, array('http', 'https'), true) && filter_var($url, FILTER_VALIDATE_URL) !== false && (string) parse_url($url, PHP_URL_HOST) !== '';
 }
 function BSNO_rules_revision()
 {
@@ -232,7 +241,6 @@ function BSNO_dashboard()
     $status = BSNO_status($member);
     if ($status['complete']) redirectexit();
     $context['bsno_member'] = $member;
-    $context['bsno_editable'] = true;
     $context['bsno_dismissed'] = $status['dismissed'];
     $context['bsno_progress'] = BSNO_progress($member);
     if (BSNO_is_complete($context['bsno_progress'])) {
@@ -265,8 +273,8 @@ function BSNO_admin()
         }
         $url=trim((string)($_POST['bsno_rules_url'] ?? ''));
         if (strlen($url) > 2048) fatal_lang_error('bsno_url_long',false);
+        if ($url !== '' && !BSNO_valid_rules_url($url)) fatal_lang_error('bsno_invalid_url',false);
         $data=array('bsno_intro_board'=>$intro,'bsno_rules_url'=>$url);
-        if ($url !== (string) ($modSettings['bsno_rules_url'] ?? '')) $data['bsno_rules_updated'] = max(time(), (int)($modSettings['bsno_rules_updated'] ?? 0)+1);
         foreach (array('enabled','avatar','intro','rules','post','include_existing') as $key) $data['bsno_'.$key]=empty($_POST['bsno_'.$key])?0:1;
         // Administrators may require re-acknowledgement after changing the actual rules.
         if ($url !== (string) ($modSettings['bsno_rules_url'] ?? '') || !empty($_POST['bsno_reset_rules'])) {

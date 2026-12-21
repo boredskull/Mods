@@ -1,6 +1,6 @@
 <?php
 /**
- * GitHub Integration 1.1.1 for SMF 2.1.x
+ * GitHub Integration 1.2.0 for SMF 2.1.x
  * Copyright (c) 2026 BoredSkull - ISC license
  */
 if (!defined('SMF'))
@@ -45,7 +45,7 @@ function bsgi_admin_areas(&$areas)
         $areas['config']['areas']['modsettings']['subsections']['bsgi'] = array($txt['bsgi_title']);
 }
 
-define('BSGI_VERSION', '1.1.1');
+define('BSGI_VERSION', '1.2.0');
 
 function bsgi_credits()
 {
@@ -213,7 +213,10 @@ function bsgi_http($url)
         }));
         $ok = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-        curl_close($handle);
+        // curl_close() does nothing since PHP 8.0 and is deprecated in 8.5.
+        if (PHP_VERSION_ID < 80000)
+            curl_close($handle);
+        unset($handle);
         if ($ok === false) return array($status === 403 || $status === 429 ? $status : 0, null);
     }
     else
@@ -246,12 +249,42 @@ function bsgi_resources()
 }
 function bsgi_key($repo, $resource) { return sha1(strtolower($repo) . ':' . $resource); }
 // Read-only public/consumer API. Even legacy force=true cannot trigger network traffic.
+// Snapshot rows read ahead for one page (see bsgi_prefetch), keyed by snapshot key.
+function &bsgi_snapshot_cache()
+{
+    static $cache = array();
+    return $cache;
+}
+// Load every enabled resource of a repository in one query.
+function bsgi_prefetch($repo)
+{
+    global $smcFunc;
+    if (!bsgi_allowed_repo($repo)) return;
+    $cache = &bsgi_snapshot_cache();
+    $keys = array();
+    foreach (bsgi_resources() as $resource)
+    {
+        $keys[] = bsgi_key($repo, $resource);
+        $cache[bsgi_key($repo, $resource)] = false;
+    }
+    $q = $smcFunc['db_query']('', 'SELECT snapshot_key, payload, status, attempted FROM {db_prefix}bsgi_snapshots WHERE snapshot_key IN ({array_string:k})', array('k'=>$keys));
+    while ($row = $smcFunc['db_fetch_assoc']($q))
+        $cache[$row['snapshot_key']] = $row;
+    $smcFunc['db_free_result']($q);
+}
 function bsgi_fetch($repo, $resource, $force = false, &$reason = null)
 {
     global $smcFunc;
     if (!bsgi_allowed_repo($repo) || !in_array($resource, bsgi_resources(), true)) return null;
-    $q = $smcFunc['db_query']('', 'SELECT payload, status, attempted FROM {db_prefix}bsgi_snapshots WHERE snapshot_key = {string:k}', array('k'=>bsgi_key($repo,$resource)));
-    $row = $smcFunc['db_fetch_assoc']($q); $smcFunc['db_free_result']($q);
+    $cache = &bsgi_snapshot_cache();
+    $key = bsgi_key($repo,$resource);
+    if (array_key_exists($key, $cache))
+        $row = $cache[$key];
+    else
+    {
+        $q = $smcFunc['db_query']('', 'SELECT payload, status, attempted FROM {db_prefix}bsgi_snapshots WHERE snapshot_key = {string:k}', array('k'=>$key));
+        $row = $smcFunc['db_fetch_assoc']($q); $smcFunc['db_free_result']($q);
+    }
     $reason = 'bsgi_pending';
     if (!$row) return null;
     if ((int)$row['attempted'] < time()-21600)
@@ -369,6 +402,7 @@ function bsgi_public()
     $context['bsgi_feed_board'] = empty($modSettings['bsgi_board']) ? array() : bsgi_feed_boards((int) $modSettings['bsgi_board']);
     $context['bsgi_repo'] = $chosen;
     $context['bsgi_all_repos'] = $repos;
+    bsgi_prefetch($chosen);
     $context['bsgi_release'] = bsgi_fetch($chosen, 'release', false, $context['bsgi_reason']['bsgi_release']);
     $context['bsgi_issues'] = !empty($modSettings['bsgi_show_issues']) ? bsgi_fetch($chosen, 'issues', false, $context['bsgi_reason']['bsgi_issues']) : null;
     $context['bsgi_prs'] = !empty($modSettings['bsgi_show_prs']) ? bsgi_fetch($chosen, 'prs', false, $context['bsgi_reason']['bsgi_prs']) : null;

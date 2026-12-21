@@ -18,7 +18,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -26,7 +26,7 @@ if (!defined('SMF'))
 
 class SkullGallery
 {
-	const VERSION = '1.1.0';
+	const VERSION = '1.2.0';
 
 	// Album privacy
 	const PRIV_EVERYONE = 0;
@@ -52,6 +52,8 @@ class SkullGallery
 	protected static $visibleIds = null;
 	protected static $buddyLists = array();
 	protected static $loaded = false;
+	protected static $childMap = null;
+	protected static $preloaded = array();
 
 	/* ------------------------------------------------------------------
 	 * Settings and small helpers
@@ -259,6 +261,7 @@ class SkullGallery
 		self::$albums = null;
 		self::$visible = array();
 		self::$visibleIds = null;
+		self::$childMap = null;
 		cache_put_data('mg_albums', null, 0);
 	}
 
@@ -292,11 +295,29 @@ class SkullGallery
 
 	public static function children($id)
 	{
-		$out = array();
-		foreach (self::albums() as $a)
-			if ($a['id_parent'] === (int) $id)
-				$out[$a['id_album']] = $a;
-		return $out;
+		// Built once per request, so album lists don't rescan every album for each one.
+		if (self::$childMap === null)
+		{
+			self::$childMap = array();
+			foreach (self::albums() as $a)
+				self::$childMap[$a['id_parent']][$a['id_album']] = $a;
+		}
+		return isset(self::$childMap[(int) $id]) ? self::$childMap[(int) $id] : array();
+	}
+
+	/**
+	 * Can anyone at all (guests included) see this album and every parent?
+	 * No password, no club, no member or group limits.
+	 */
+	public static function isPublicAlbum($id)
+	{
+		$chain = self::chain((int) $id);
+		if (empty($chain))
+			return false;
+		foreach ($chain as $c)
+			if ($c['id_club'] > 0 || $c['privacy'] !== self::PRIV_EVERYONE)
+				return false;
+		return true;
 	}
 
 	public static function descendants($id)
@@ -564,26 +585,79 @@ class SkullGallery
 	 */
 	public static function loadMedia($id, $check = true)
 	{
-		global $smcFunc;
-
-		$request = $smcFunc['db_query']('', '
-			SELECT m.*, COALESCE(mem.real_name, m.poster_name) AS real_name
-			FROM {db_prefix}mg_media AS m
-				LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
-			WHERE m.id_media = {int:id}',
-			array('id' => (int) $id)
-		);
-		$row = $smcFunc['db_fetch_assoc']($request);
-		$smcFunc['db_free_result']($request);
+		$rows = self::fetchMediaRows(array((int) $id));
+		$row = isset($rows[(int) $id]) ? $rows[(int) $id] : null;
 
 		if (empty($row))
 			return null;
 
-		foreach (array('id_media', 'id_album', 'id_member', 'filesize', 'width', 'height', 'duration', 'has_poster', 'animated', 'taken', 'views', 'num_comments', 'num_favorites', 'num_likes', 'rating_sum', 'rating_count', 'rating_avg', 'approved', 'nsfw', 'allow_download', 'id_topic', 'featured', 'created', 'updated') as $k)
-			$row[$k] = (int) $row[$k];
+		return $check ? self::checkMedia($row) : $row;
+	}
 
-		if (!$check)
-			return $row;
+	/**
+	 * Media rows by id, with numeric columns as integers. Always read fresh.
+	 */
+	protected static function fetchMediaRows(array $ids)
+	{
+		global $smcFunc;
+
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		if (empty($ids))
+			return array();
+
+		$out = array();
+		$request = $smcFunc['db_query']('', '
+			SELECT m.*, COALESCE(mem.real_name, m.poster_name) AS real_name
+			FROM {db_prefix}mg_media AS m
+				LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
+			WHERE m.id_media IN ({array_int:ids})',
+			array('ids' => $ids)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+		{
+			foreach (array('id_media', 'id_album', 'id_member', 'filesize', 'width', 'height', 'duration', 'has_poster', 'animated', 'taken', 'views', 'num_comments', 'num_favorites', 'num_likes', 'rating_sum', 'rating_count', 'rating_avg', 'approved', 'nsfw', 'allow_download', 'id_topic', 'featured', 'created', 'updated') as $k)
+				$row[$k] = (int) $row[$k];
+			$out[$row['id_media']] = $row;
+		}
+		$smcFunc['db_free_result']($request);
+
+		return $out;
+	}
+
+	/**
+	 * Load several items in one query for read-only display ([media] embeds, alert lists).
+	 */
+	public static function preloadMedia(array $ids)
+	{
+		$need = array();
+		foreach (array_map('intval', $ids) as $id)
+			if ($id > 0 && !array_key_exists($id, self::$preloaded))
+				$need[] = $id;
+		if (empty($need))
+			return;
+
+		$rows = self::fetchMediaRows($need);
+		foreach ($need as $id)
+			self::$preloaded[$id] = isset($rows[$id]) ? $rows[$id] : null;
+	}
+
+	/**
+	 * Read-only lookup that uses preloaded rows, with the same access checks as loadMedia().
+	 */
+	public static function displayMedia($id)
+	{
+		$id = (int) $id;
+		if (!array_key_exists($id, self::$preloaded))
+			return self::loadMedia($id);
+
+		return self::$preloaded[$id] === null ? null : self::checkMedia(self::$preloaded[$id]);
+	}
+
+	/**
+	 * The access checks of loadMedia() for a row already fetched.
+	 */
+	protected static function checkMedia(array $row)
+	{
 		if (!self::enabled() || !allowedTo('mg_view'))
 			return null;
 
@@ -1234,7 +1308,7 @@ class SkullGallery
 		global $context, $txt;
 
 		loadLanguage('SkullGallery');
-		$context['copyrights']['mods'][] = sprintf($txt['mg_credits'], self::VERSION);
+		$context['credits_modifications'][] = sprintf($txt['mg_credits'], self::VERSION);
 	}
 
 	public static function hookWhosOnline($actions)
@@ -1301,12 +1375,18 @@ class SkullGallery
 
 		loadLanguage('SkullGallery');
 
+		$ids = array();
+		foreach ($alerts as $alert)
+			if (isset($alert['content_type']) && in_array($alert['content_type'], array('mg_media', self::LIKE_TYPE), true))
+				$ids[] = (int) $alert['content_id'];
+		self::preloadMedia($ids);
+
 		foreach ($alerts as $id => $alert)
 		{
 			if (!isset($alert['content_type']) || !in_array($alert['content_type'], array('mg_media', self::LIKE_TYPE), true))
 				continue;
 
-			$media = self::loadMedia((int) $alert['content_id']);
+			$media = self::displayMedia((int) $alert['content_id']);
 			$title = $media ? ($media['title'] !== '' ? self::esc($media['title']) : $txt['mg_untitled']) : $txt['mg_media_removed'];
 			$link = $media ? '<a href="' . self::url('sa=view;id=' . $media['id_media']) . '">' . $title . '</a>' : $title;
 
@@ -1417,6 +1497,13 @@ class SkullGallery
 	// Gallery embeds depend on the current viewer's permissions and unlocked albums.
 	public static function hookPreParseBbc(&$message, &$smileys, &$cacheId, &$parseTags)
 	{
+		if (stripos($message, '[media') !== false)
+		{
+			// Every [media] embed in this message in one query, instead of one query per embed.
+			if (preg_match_all('~\[media(?:=[a-z]+)?\]\s*(\d+)\s*\[/media\]~i', $message, $m))
+				self::preloadMedia($m[1]);
+		}
+
 		if ($cacheId !== '' && (stripos($message, '[media') !== false || stripos($message, '[album') !== false))
 			$cacheId = '';
 	}
@@ -1464,7 +1551,7 @@ class SkullGallery
 
 		loadLanguage('SkullGallery');
 		$id = (int) trim(strip_tags((string) $id));
-		$media = $id > 0 && self::enabled() && allowedTo('mg_view') ? self::loadMedia($id) : null;
+		$media = $id > 0 && self::enabled() && allowedTo('mg_view') ? self::displayMedia($id) : null;
 		if (empty($media) || !$media['approved'])
 			return '<span class="mg_bbc_missing">' . $txt['mg_bbc_unavailable'] . '</span>';
 

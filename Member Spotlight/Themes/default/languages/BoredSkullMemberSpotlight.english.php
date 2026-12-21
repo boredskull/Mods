@@ -87,3 +87,6 @@ $txt['bsms_err_callback'] = 'Member Spotlight optional callback failed: %1$s';
 $txt['bsms_err_trust'] = 'Member Spotlight trust reward failed: %1$s';
 $txt['bsms_err_concurrent'] = 'Concurrent selection changed the period';
 $txt['bsms_err_audit'] = 'Could not write selection audit';
+
+// Credits
+$txt['bsms_credits'] = 'Member Spotlight %s by <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';

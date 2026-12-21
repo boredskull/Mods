@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -490,9 +490,9 @@ function hfpro_admin_toggle()
 
 	$smcFunc['db_query']('', '
 		UPDATE {db_prefix}hfpro_blocks
-		SET enabled = 1 - enabled, updated = {int:now}
+		SET enabled = 1 - enabled
 		WHERE id_block = {int:id}',
-		array('id' => isset($_GET['id']) ? (int) $_GET['id'] : 0, 'now' => time())
+		array('id' => isset($_GET['id']) ? (int) $_GET['id'] : 0)
 	);
 
 	hfpro_flush_cache();
@@ -524,12 +524,18 @@ function hfpro_admin_order()
 
 	if (!empty($_POST['order']) && is_array($_POST['order']))
 	{
+		// One query for the whole list. Ids and positions are cast to integers.
+		$cases = array();
 		foreach ($_POST['order'] as $id => $order)
+			if ((int) $id > 0)
+				$cases[(int) $id] = 'WHEN ' . (int) $id . ' THEN ' . (int) $order;
+
+		foreach (array_chunk($cases, 500, true) as $chunk)
 			$smcFunc['db_query']('', '
 				UPDATE {db_prefix}hfpro_blocks
-				SET sort_order = {int:order}
-				WHERE id_block = {int:id}',
-				array('id' => (int) $id, 'order' => (int) $order)
+				SET sort_order = CASE id_block ' . implode(' ', $chunk) . ' ELSE sort_order END
+				WHERE id_block IN ({array_int:ids})',
+				array('ids' => array_keys($chunk))
 			);
 		hfpro_flush_cache();
 	}

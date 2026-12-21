@@ -12,7 +12,6 @@ $txt['bsap_force_boards_desc']='Select boards where permitted posts must be anon
 $txt['bsap_post_anonymously']='Post anonymously';
 $txt['bsap_disclaimer']='Your public post is anonymous, but authorised staff can reveal your identity. Server and security logs may identify you. Do not include identifying details.';
 $txt['error_bsap_not_allowed']='You are not permitted to post anonymously on this board.';
-$txt['error_bsap_no_attachments']='Attachments are not supported on anonymous posts.';
 $txt['error_bsap_unsupported']='Anonymous posting does not support attachments, polls, calendar events, announcements, topic-moving, locking or stickying actions.';
 $txt['error_bsap_unavailable']='Anonymous posting is temporarily unavailable.';
 $txt['bsap_failed_safely']='Anonymous posting failed safely. Please try again later.';
@@ -50,3 +49,5 @@ $txt['bsap_audit_empty'] = 'No reveal records on this page.';
 $txt['bsap_previous'] = 'Previous';
 $txt['bsap_next'] = 'Next';
 $txt['bsap_credits'] = 'Anonymous Posting %s %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+$txt['cannot_bsap_use'] = 'You are not allowed to post anonymously.';
+$txt['cannot_bsap_reveal'] = 'You are not allowed to reveal who wrote an anonymous post.';

@@ -1,5 +1,5 @@
 <?php
-// Header And Footer Pro 1.1.0 - English
+// Header And Footer Pro 1.2.0 - English
 
 $txt['hfpro_credits'] = 'Header And Footer Pro %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
 

@@ -1,11 +1,11 @@
-# GitHub Integration 1.1.1 (BoredSkull)
+# GitHub Integration 1.2.0 (BoredSkull)
 
 **SMF 2.1.x · ISC licence · hooks-first · standalone**
 
 
 ## Installation and upgrade
 
-Back up your forum/database. Install via Package Manager (direct upgrade from 1.0.1 – 1.1.0 supported; a 1.1.1 test build must be uninstalled without removing data, then this package installed). Settings are preserved and a configured legacy webhook secret is encrypted during migration. The package redirects to **Administration → Configuration → Modification Settings → GitHub Integration**. OpenSSL AES-256-GCM is required for configuring or migrating secrets; if unavailable, enable OpenSSL before upgrading a configured installation. Fresh installs may use the dashboard without a secret. Rotating SMF's `$auth_secret` (or fallback key material) requires re-entering the secret. The encryption is standalone and uses a distinct key domain from AI Assistant. Database backups and older cache files may still contain the original plaintext; rotate the webhook secret if exposure is a concern.
+Back up your forum/database. Install via Package Manager (direct upgrade from 1.0.1 – 1.1.1 supported). Settings are preserved and a configured legacy webhook secret is encrypted during migration. The package redirects to **Administration → Configuration → Modification Settings → GitHub Integration**. OpenSSL AES-256-GCM is required for configuring or migrating secrets; if unavailable, enable OpenSSL before upgrading a configured installation. Fresh installs may use the dashboard without a secret. Rotating SMF's `$auth_secret` (or fallback key material) requires re-entering the secret. The encryption is standalone and uses a distinct key domain from AI Assistant. Database backups and older cache files may still contain the original plaintext; rotate the webhook secret if exposure is a concern.
 
 Add up to 30 public repositories using `owner/repository` or a full HTTPS GitHub repository URL, one per line, and enable the dashboard. Enable the GitHub snapshot refresh task in SMF Scheduled Tasks; the dashboard is at `index.php?action=github`. No token is needed and private repositories are not supported.
 
@@ -39,6 +39,12 @@ No dependency on AI Assistant or Board Downloads; integrations remain optional. 
 ## Uninstall
 
 Package Manager removes hooks and files and removes the scheduled task. Settings, snapshots and delivery records are retained unless the optional remove-data step is selected. Clear secrets before decommissioning or select remove-data. Reinstalling starts the task again and preserves settings if retained.
+
+## Changelog 1.2.0
+
+- Fixed: on PHP 8.5 every GitHub request logged a deprecation notice for `curl_close()`.
+- Faster: the repository page reads its release, issues and pull request snapshots in one query instead of three.
+- Upgrades from 1.0.1 – 1.1.1 now share one upgrade path, so 1.1.1 can upgrade directly.
 
 ## Changelog 1.1.1
 

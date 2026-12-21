@@ -1,4 +1,4 @@
-NEWSLETTER STUDIO 1.0.0 for SMF 2.1
+NEWSLETTER STUDIO 1.1.0 for SMF 2.1
 by BoredSkull - https://boredskull.net
 ISC licence
 
@@ -7,6 +7,17 @@ email series, and manage subscribers, lists and sign-up forms. Hook-based:
 no SMF files are edited.
 
 Admin > Configuration > Newsletter Studio
+
+
+CHANGES IN 1.1.0
+
+ - The sending task no longer clears the forum's settings cache every five
+   minutes, and bounce webhooks no longer clear it on every call. Before this,
+   each run made the next page view reload every forum setting.
+ - The task lock is now taken in a single database step, so two overlapping
+   runs can never both start sending.
+ - Credits now appear with the other modifications.
+ - Upgrade directly from 1.0.0 in Package Manager.
 
 
 FEATURES

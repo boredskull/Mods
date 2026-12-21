@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+ <id>boredskull:moderation-toolkit</id><name>Moderation Toolkit</name><version>1.2.0</version><type>modification</type><author>BoredSkull</author>
+ <install for="2.1 - 2.1.99">
+  <readme parsebbc="false">README.md</readme>
+  <license parsebbc="false">LICENSE.txt</license>
+  <require-file name="Sources/BoredSkullModerationToolkit.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BoredSkullModerationToolkit.template.php" destination="$themedir" />
+  <require-file name="Themes/default/languages/BoredSkullModerationToolkit.english.php" destination="$languagedir" />
+  <database>install.php</database>
+  <hook hook="integrate_actions" function="BSMT_actions" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_modify_modifications" function="BSMT_admin_tab" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_admin_areas" function="BSMT_admin_areas" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_moderate_areas" function="BSMT_moderate_areas" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_mod_centre_blocks" function="BSMT_mod_centre_blocks" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_prepare_display_context" function="BSMT_display" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_modify_post" function="BSMT_before_modify" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_create_post" function="BSMT_create_post_guard" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_post2_pre" function="BSMT_warning_block" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_display_message_list" function="BSMT_display_list" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_daily_maintenance" function="BSMT_prune_history" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_remove_message" function="BSMT_remove_message" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_remove_topics_before" function="BSMT_remove_topics" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_credits" function="BSMT_credits" file="$sourcedir/BoredSkullModerationToolkit.php" />
+ </install>
+
+ <upgrade from="1.1.0 - 1.1.1" for="2.1 - 2.1.99">
+  <require-file name="Sources/BoredSkullModerationToolkit.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BoredSkullModerationToolkit.template.php" destination="$themedir" />
+  <require-file name="Themes/default/languages/BoredSkullModerationToolkit.english.php" destination="$languagedir" />
+  <database>install.php</database>
+  <hook hook="integrate_display_message_list" function="BSMT_display_list" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_daily_maintenance" function="BSMT_prune_history" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_remove_message" function="BSMT_remove_message" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_remove_topics_before" function="BSMT_remove_topics" file="$sourcedir/BoredSkullModerationToolkit.php" />
+  <hook hook="integrate_credits" function="BSMT_credits" file="$sourcedir/BoredSkullModerationToolkit.php" />
+ </upgrade>
+ <uninstall for="2.1 - 2.1.99">
+  <code>uninstall.php</code>
+  <database>uninstall-db.php</database>
+  <hook hook="integrate_actions" function="BSMT_actions" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_modify_modifications" function="BSMT_admin_tab" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_admin_areas" function="BSMT_admin_areas" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_moderate_areas" function="BSMT_moderate_areas" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_mod_centre_blocks" function="BSMT_mod_centre_blocks" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_prepare_display_context" function="BSMT_display" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_modify_post" function="BSMT_before_modify" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_create_post" function="BSMT_create_post_guard" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_post2_pre" function="BSMT_warning_block" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_display_message_list" function="BSMT_display_list" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_daily_maintenance" function="BSMT_prune_history" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_remove_message" function="BSMT_remove_message" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_remove_topics_before" function="BSMT_remove_topics" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <hook hook="integrate_credits" function="BSMT_credits" file="$sourcedir/BoredSkullModerationToolkit.php" reverse="true" />
+  <remove-file name="$sourcedir/BoredSkullModerationToolkit.php" />
+  <remove-file name="$themedir/BoredSkullModerationToolkit.template.php" />
+  <remove-file name="$languagedir/BoredSkullModerationToolkit.english.php" />
+ </uninstall>
+</package-info>

@@ -1,4 +1,4 @@
-[size=4][b]Header And Footer Pro[/b] 1.1.0[/size]
+[size=4][b]Header And Footer Pro[/b] 1.2.0[/size]
 By [url=https://boredskull.net]BoredSkull[/url] - for SMF 2.1.x - ISC licence
 
 Add global content blocks to every page of your forum - without editing a single forum file. Everything runs through SMF 2.1 integration hooks and template layers, so it survives upgrades and works with any theme.
@@ -34,6 +34,14 @@ Add global content blocks to every page of your forum - without editing a single
 [li]Live preview, duplicate, enable/disable in one click[/li]
 [li]Import and export as JSON[/li]
 [li]Cached through SMF's cache API[/li]
+[/list]
+
+[b]Changes in 1.2.0[/b]
+[list]
+[li]Switching a block off and on again no longer brings back notices that members had dismissed. Only editing a block does, as intended.[/li]
+[li]Each block's targeting lists and style are now parsed once when the block list is cached, instead of on every page view.[/li]
+[li]Drag-and-drop reordering saves in one query instead of one per block.[/li]
+[li]Credits now appear with the other modifications. Direct upgrade from 1.0.0 to 1.1.0.[/li]
 [/list]
 
 After installing, go to [b]Admin > Configuration > Header And Footer Pro[/b]. A disabled example block is included to show how targeting works.

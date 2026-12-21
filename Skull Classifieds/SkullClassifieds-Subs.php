@@ -10,7 +10,7 @@
 if (!defined('SMF')) die('No direct access');
 
 if (!defined('SKC_VERSION'))
-	define('SKC_VERSION', '1.1.2');
+	define('SKC_VERSION', '1.2.0');
 
 /* ---------------------------------------------------------------------
  * Small helpers
@@ -415,6 +415,18 @@ function skc_alert_moderators($action, $listing_id, $title)
 /* ---------------------------------------------------------------------
  * Time-based work: auction endings, expiry notices, reservation time-outs
  * ------------------------------------------------------------------- */
+
+/**
+ * Page-view catch-up. The scheduled task does this every 15 minutes; page views only
+ * fill the gaps, at most once a minute when SMF caching is on (every view without it).
+ */
+function skc_catch_up()
+{
+	if (cache_get_data('skc_catch_up', 60) !== null)
+		return;
+	cache_put_data('skc_catch_up', time(), 60);
+	skc_finalize(10);
+}
 
 /** Scheduled task entry point (see install.php). */
 function skc_task()

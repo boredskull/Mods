@@ -1,4 +1,4 @@
-# Scheduled Topics 1.0.10
+# Scheduled Topics 1.1.0
 
 BoredSkull modification for SMF 2.1.x. ISC licensed.
 
@@ -7,7 +7,7 @@ BoredSkull modification for SMF 2.1.x. ISC licensed.
 - Independent scheduled-topic composer with BBCode text and subject.
 - UTC scheduling and secure owner-only editing/cancellation.
 - Publish-now and private queue/history.
-- Scheduled task every minute, subject to SMF cron/traffic and settings.
+- Scheduled task that runs when the next topic is due (and at least once an hour), subject to SMF cron/traffic and settings.
 - Atomic database claim to prevent concurrent duplicate publication.
 - Native SMF `createPost()` publication, including its background notification/mention handling.
 - Separate Modification Settings tab. Optional member scheduling, off by default. Members must have direct posting permission on the selected board; moderation-only posting is not supported.
@@ -108,3 +108,14 @@ Test with an ordinary member who may post directly, a member with no posting acc
 - Scheduled BBCode uses the author’s display name for /me and SMF’s effective time offset for [time], during validation and publication.
 - Supports upgrading directly from 1.0.9 without changing the queue schema.
 - Localised clock, countdown, month names and error-log messages. Direct file access exits silently.
+
+## 1.1.0
+Efficiency release. Queues, settings and permissions are unchanged.
+- The scheduled task sleeps until the next topic is due instead of running every minute, and checks at least once an hour as a safety net. Scheduling, editing or resending a topic wakes it on time.
+- Only a small hooks file loads on ordinary pages. The queue, publishing code and full language file load where they're used.
+- Styles and the countdown script are now cached files. The countdown pauses in background tabs.
+- Host names are only looked up when publishing if a host name is banned.
+- Fixed: emoji in subjects and messages showed as codes in the queue, the editor and the published topic.
+- Fixed: a subject with many emoji was cut short when saved. You now get the length message instead.
+- Fixed: staff given the "administrate forum" permission without being in the Administrator group could schedule topics that then failed to publish.
+- Upgrades in place from any earlier version.

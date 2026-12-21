@@ -1,6 +1,14 @@
-# Skull Classifieds 1.1.2
+# Skull Classifieds 1.2.0
 
 A marketplace for SMF 2.1.x from BoredSkull.net. ISC licence. Build your forum, your way!
+
+## What's new in 1.2.0
+
+- **Fixed:** the credits page showed "Skull Classifieds by BoredSkull" with no version number.
+- **Fixed:** on PHP 8.5, every Stripe request logged a deprecation notice for `curl_close()`.
+- **Faster:** now that the scheduled task runs reliably, Classifieds pages catch up on ended auctions and released reservations at most once a minute (with SMF caching on), instead of running three database queries on every page view.
+- **Faster:** the stylesheet only loads for members who can see Classifieds.
+- **New:** direct upgrade from 1.0.0 – 1.1.2 in Package Manager. There is no need to uninstall first.
 
 ## What's new in 1.1.2
 
@@ -20,7 +28,7 @@ SMF 2.1.x, PHP 7.0 or newer with GD (photos) and cURL (Stripe), and a transactio
 
 Upload the ZIP under Admin → Package Manager and install it. Settings live under **Configuration → Skull Classifieds** (General, Categories, Payments).
 
-**Upgrading from 1.0.0, 1.1.0 or 1.1.1:** uninstall the old version *without* ticking "remove data", then install 1.1.2. The installer:
+**Upgrading from 1.0.0 – 1.1.2:** choose Upgrade in Package Manager (or uninstall *without* ticking "remove data", then install 1.2.0). The installer:
 
 - adds the new columns and tables
 - moves categories from the old comma-separated setting into a table, so renaming one never orphans listings

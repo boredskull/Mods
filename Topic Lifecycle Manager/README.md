@@ -1,4 +1,4 @@
-# Topic Lifecycle Manager 1.2.0
+# Topic Lifecycle Manager 1.3.0
 BoredSkull | SMF 2.1.x | ISC licence | Build your forum, your way!
 
 Automatically lock (and optionally archive) topics that have had no new posts for a set number of days.
@@ -8,8 +8,13 @@ Admin > Configuration > **Topic Lifecycle**, with two tabs:
 * **Dashboard**: mode, counts, configuration warnings, "Due now" and "Due soon" previews, and recent actions you can undo.
 * **Settings**: mode (Off / Dry run / Live), default rule, per-board table (monitor, days, archive to) and exemptions.
 
-## Upgrading from 1.1.0 / Auto Lock Topics 1.0.x
-Back up files and database. Uninstall the old version **without deleting its settings**, then install this ZIP. Package ID remains boredskull:auto-lock-topics, and all settings and history carry over. The two old Modification Settings tabs are replaced by the single Topic Lifecycle area.
+## Upgrading
+Back up files and database. Choose **Upgrade** in Package Manager (from 1.0.0 – 1.2.0), or uninstall the old version **without deleting its settings** and install this ZIP. Package ID remains boredskull:auto-lock-topics, and all settings and history carry over. The two old Modification Settings tabs are replaced by the single Topic Lifecycle area.
+
+## What changed in 1.3.0
+* Fix: topics whose starter is in an exempt group, or that another mod vetoes, could fill the 500-topic daily batch for a board. Because they are never locked, they came back first every day, so on a board with 500 or more of them nothing after them was ever locked. The daily run now reads on past them.
+* Faster: the action history (up to 500 entries) has moved out of the forum settings into its own table. SMF loads every setting on every page, so the whole history used to travel with each page view, and every lock rewrote it and cleared the settings cache. Existing history is moved across on upgrade.
+* Direct upgrade from 1.0.0 – 1.2.0 in Package Manager; credits appear with the other modifications.
 
 ## What changed in 1.2.0
 * Manager and Dashboard merged into one admin area with Dashboard and Settings tabs.

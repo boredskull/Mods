@@ -832,7 +832,7 @@ button,.btn{display:inline-block;background:', $accent, ';color:#fff;border:0;bo
 			$done[$r]++;
 		}
 
-		updateSettings(array('nl_bounce_last' => time()));
+		Newsletter::storeQuiet('nl_bounce_last', time());
 		echo json_encode(array('ok' => true, 'processed' => $done));
 		exit;
 	}

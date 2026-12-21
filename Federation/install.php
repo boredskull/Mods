@@ -89,6 +89,16 @@ foreach ($tables as $name => $columns) {
 }
 $smcFunc['db_add_column']('{db_prefix}federation_followers', array('name'=>'follow_id','type'=>'varchar','size'=>2048,'null'=>false,'default'=>''), array(), 'ignore');
 $smcFunc['db_add_column']('{db_prefix}federation_followers', array('name'=>'shared_inbox','type'=>'varchar','size'=>2048,'null'=>false,'default'=>''), array(), 'ignore');
+// Indexes for finding published posts and due deliveries, and for tidying up.
+foreach (array(
+ array('federation_objects', 'fed_message', array('id_message')),
+ array('federation_objects', 'fed_topic', array('id_topic')),
+ array('federation_objects', 'fed_outbox', array('id_actor', 'visible', 'id_object')),
+ array('federation_delivery', 'fed_due', array('status', 'next_try')),
+ array('federation_inbox', 'fed_received', array('status', 'received')),
+ array('federation_log', 'fed_logged', array('logged')),
+) as $index)
+ $smcFunc['db_add_index']('{db_prefix}' . $index[0], array('type'=>'index', 'name'=>$index[1], 'columns'=>$index[2]), array(), 'ignore');
 $smcFunc['db_query']('', 'DELETE FROM {db_prefix}settings WHERE variable = {string:key}', array('key'=>'federation_auto_queue'));
 $defaults = array('federation_enabled'=>0, 'federation_inbound'=>0, 'federation_outbound'=>0,
  'federation_allow_members'=>0, 'federation_member_outbound'=>0);

@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:AIAssistant</id>
+	<name>AI Assistant</name>
+	<version>1.3.0</version>
+	<type>modification</type>
+
+	<install for="2.1.0 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
+
+		<require-file name="Sources/AIAssistant.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Providers.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-PRIVACY.md" destination="$sourcedir" />
+		<require-file name="Themes/default/AIAssistant.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/AIAssistant.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/scripts/aiassistant.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/aiassistant.css" destination="$themedir/css" />
+
+		<database>install.php</database>
+
+		<hook hook="integrate_actions" function="AIAssistant::hookActions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_admin_areas" function="AIAssistant::hookAdminAreas" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_load_permissions" function="AIAssistant::hookPermissions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="AIAssistant::hookIllegalGuestPermissions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_credits" function="AIAssistant::hookCredits" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_menu_buttons" function="AIAssistant::hookMenuButtons" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_create_post" function="AIAssistant::hookCreatePost" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_after_create_post" function="AIAssistant::hookAfterCreatePost" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_post2_end" function="AIAssistant::hookPost2End" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_daily_maintenance" function="AIAssistant::hookDailyMaintenance" file="$sourcedir/AIAssistant.php" />
+
+		<redirect url="?action=admin;area=aiassistant;sa=providers" timeout="3000" />
+	</install>
+
+	<upgrade from="1.2.1 - 1.2.2" for="2.1.0 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<require-file name="Sources/AIAssistant.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Providers.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/AIAssistant-PRIVACY.md" destination="$sourcedir" />
+		<require-file name="Themes/default/AIAssistant.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/AIAssistant.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/scripts/aiassistant.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/aiassistant.css" destination="$themedir/css" />
+		<database>install.php</database>
+
+		<!-- Re-registering is safe: SMF skips hooks that already exist. -->
+		<hook hook="integrate_actions" function="AIAssistant::hookActions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_admin_areas" function="AIAssistant::hookAdminAreas" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_load_permissions" function="AIAssistant::hookPermissions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="AIAssistant::hookIllegalGuestPermissions" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_credits" function="AIAssistant::hookCredits" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_menu_buttons" function="AIAssistant::hookMenuButtons" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_create_post" function="AIAssistant::hookCreatePost" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_after_create_post" function="AIAssistant::hookAfterCreatePost" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_post2_end" function="AIAssistant::hookPost2End" file="$sourcedir/AIAssistant.php" />
+		<hook hook="integrate_daily_maintenance" function="AIAssistant::hookDailyMaintenance" file="$sourcedir/AIAssistant.php" />
+	</upgrade>
+
+	<uninstall for="2.1.0 - 2.1.99">
+		<hook hook="integrate_actions" function="AIAssistant::hookActions" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="AIAssistant::hookAdminAreas" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="AIAssistant::hookPermissions" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="AIAssistant::hookIllegalGuestPermissions" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_credits" function="AIAssistant::hookCredits" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="AIAssistant::hookMenuButtons" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_create_post" function="AIAssistant::hookCreatePost" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="AIAssistant::hookAfterCreatePost" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_post2_end" function="AIAssistant::hookPost2End" file="$sourcedir/AIAssistant.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="AIAssistant::hookDailyMaintenance" file="$sourcedir/AIAssistant.php" reverse="true" />
+
+		<remove-file name="$sourcedir/AIAssistant.php" />
+		<remove-file name="$sourcedir/AIAssistant-Providers.php" />
+		<remove-file name="$sourcedir/AIAssistant-Ecosystem.php" />
+		<remove-file name="$sourcedir/AIAssistant-Admin.php" />
+		<remove-file name="$sourcedir/AIAssistant-PRIVACY.md" />
+		<remove-file name="$themedir/AIAssistant.template.php" />
+		<remove-file name="$languagedir/AIAssistant.english.php" />
+		<remove-file name="$themedir/scripts/aiassistant.js" />
+		<remove-file name="$themedir/css/aiassistant.css" />
+
+		<database>uninstall-db.php</database>
+	</uninstall>
+</package-info>

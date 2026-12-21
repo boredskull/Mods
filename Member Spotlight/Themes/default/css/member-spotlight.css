@@ -1,4 +1,4 @@
-/* BoredSkull Member Spotlight 1.1.0 | ISC licence */
+/* BoredSkull Member Spotlight 1.2.0 | ISC licence */
 .bsms-awards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:1rem;margin:1rem 0}
 .bsms-award{--bsms-edge:#b87920;position:relative;overflow:hidden;border:1px solid var(--bsms-edge);border-radius:12px;padding:1rem;background:var(--windowbg,#fff);color:inherit;box-shadow:0 3px 16px rgba(0,0,0,.10)}
 .bsms-award:before{content:"";display:block;position:absolute;top:0;left:0;right:0;height:5px;background:var(--bsms-edge)}

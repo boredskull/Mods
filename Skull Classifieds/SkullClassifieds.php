@@ -24,9 +24,9 @@ function skc_buttons(&$buttons)
 {
 	global $scripturl, $txt;
 
-	loadCSSFile('SkullClassifieds.css', array('minimize' => true), 'skc');
 	if (!allowedTo('skc_view'))
 		return;
+	loadCSSFile('SkullClassifieds.css', array('minimize' => true), 'skc');
 
 	loadLanguage('SkullClassifieds');
 	$button = array('classifieds' => array(
@@ -150,7 +150,7 @@ function skc_credits()
 {
 	global $context, $txt;
 	loadLanguage('SkullClassifieds');
-	$context['credits_modifications'][] = sprintf($txt['skc_credits'], 'by');
+	$context['credits_modifications'][] = sprintf($txt['skc_credits'], SKC_VERSION);
 }
 
 /* ---------------------------------------------------------------------
@@ -183,8 +183,8 @@ function skc_main()
 	if ($sa === 'photo')
 		skc_photo_output($id, !empty($_GET['thumb']));
 
-	// Cheap catch-up for quiet forums where the scheduled task rarely fires.
-	skc_finalize(10);
+	// Catch-up for quiet forums where the scheduled task rarely fires.
+	skc_catch_up();
 
 	if ($_SERVER['REQUEST_METHOD'] === 'POST')
 	{

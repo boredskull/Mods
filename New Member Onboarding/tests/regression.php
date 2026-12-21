@@ -73,7 +73,7 @@ BSNO_invalidate(3);ok(!BSNO_progress(3)['steps']['intro']['enabled'],'unavailabl
 $moderated=[4];BSNO_invalidate(3);ok(BSNO_progress(3)['steps']['intro']['enabled'],'moderated topic submission qualifies');
 $modSettings['recycle_enable']=1;$modSettings['recycle_board']=4;ok(!BSNO_can_intro(),'recycle board excluded');
 $areas=['config'=>['areas'=>['modsettings'=>[]]]];BSNO_admin_areas($areas);ok(isset($areas['config']['areas']['modsettings']['subsections']['bsno']),'admin menu subsection');
-BSNO_credits();ok(str_contains($context['credits_modifications'][0],'1.0.4'),'credits correct version');
+BSNO_credits();ok(str_contains($context['credits_modifications'][0],'1.1.0'),'credits correct version');
 require __DIR__.'/../Themes/default/NewMemberOnboarding.template.php';
 $context['bsno_progress']=BSNO_progress(3);$context['bsno_member']=3;$context['session_var']='s';$context['session_id']='session';
 ob_start();template_bsno_dashboard();$html=ob_get_clean();
@@ -84,4 +84,13 @@ $modSettings=['bsno_enabled'=>1,'bsno_rules_url'=>'?action=help'];require __DIR_
 ok($modSettings['bsno_include_existing']===1 && $modSettings['bsno_rules_url']==='?action=help','legacy upgrade retains original audience and URL');
 $modSettings['bsno_rules_revision']='new';$modSettings['bsno_rules_updated']=10;$acks[3]=1000;
 BSNO_invalidate(3);ok(!BSNO_progress(3)['done']['rules'],'legacy timestamps cannot satisfy a new revision');
+foreach (['https://example.test/rules','http://example.test/','?action=rules','?topic=5.0'] as $u) ok(BSNO_valid_rules_url($u),'rules URL accepted: '.$u);
+foreach (['javascript:alert(1)','JaVaScRiPt:alert(1)','data:text/html,x','//evil.test/','?','https:///nohost','https://example.test/a b',"https://example.test/\nx",'ftp://example.test/'] as $u) ok(!BSNO_valid_rules_url($u),'rules URL rejected: '.json_encode($u));
+function isAllowedTo($p){}
+function redirectexit($u=''){throw new RuntimeException('redirect');}
+$before=$modSettings;$_POST=['bsno_save'=>'1','bsno_intro_board'=>'0','bsno_rules_url'=>'javascript:alert(document.cookie)'];
+try{BSNO_admin();throw new Exception('unsafe URL saved');}catch(RuntimeException $e){ok($e->getMessage()==='bsno_invalid_url' && $modSettings===$before,'admin rejects unsafe rules URL without saving');}
+$_POST['bsno_rules_url']='?action=rules';
+try{BSNO_admin();}catch(RuntimeException $e){ok($e->getMessage()==='redirect' && $modSettings['bsno_rules_url']==='?action=rules','admin saves safe rules URL');}
+BSNO_credits();ok(str_contains(end($context['credits_modifications']),'<a href="https://boredskull.net">BoredSkull</a> &copy; 2026'),'credits use house style');
 echo "$count assertions passed\n";

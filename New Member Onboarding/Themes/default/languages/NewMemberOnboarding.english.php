@@ -40,5 +40,5 @@ $txt['bsno_rules_help'] = 'The rules step is shown only when a rules URL is conf
 $txt['bsno_hooks_help'] = 'Optional ecosystem extensions can register checks through integrate_bsno_steps and react to acknowledgements through integrate_bsno_acknowledged. Integrations are not dependencies.';
 $txt['bsno_scope_help'] = 'By default only newly registered members receive prompts. Completion is remembered until checklist settings change; a dismissal is retained independently.';
 $txt['bsno_save'] = 'Save settings';
-$txt['bsno_credits'] = 'New Member Onboarding %s by BoredSkull (ISC licence)';
+$txt['bsno_credits'] = 'New Member Onboarding %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
 $txt['bsno_stale'] = 'The rules have changed. Return to Getting Started and read the current rules before confirming.';

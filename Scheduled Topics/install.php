@@ -20,12 +20,13 @@ $smcFunc['db_create_table']('{db_prefix}bst_queue', array(
  array('name'=>'due','type'=>'index','columns'=>array('status','publish_at')),
  array('name'=>'owner','type'=>'index','columns'=>array('id_member','status')),
 ), array(), 'ignore');
-// A one-minute scheduled task. Repeated installation will not duplicate it.
+// The task moves its own next run to when a topic is due; one minute is the retry time if a run is cut short.
+// Repeated installation will not duplicate it.
 $request = $smcFunc['db_query']('', 'SELECT id_task FROM {db_prefix}scheduled_tasks WHERE task = {string:task} LIMIT 1', array('task'=>'bst_publish'));
 $exists = $smcFunc['db_num_rows']($request) > 0;
 $smcFunc['db_free_result']($request);
-if (!$exists) $smcFunc['db_insert']('', '{db_prefix}scheduled_tasks', array('next_time'=>'int','time_offset'=>'int','time_regularity'=>'int','time_unit'=>'string-1','disabled'=>'int','task'=>'string-24','callable'=>'string-255'), array(time()+60,0,1,'m',0,'bst_publish','$sourcedir/ScheduledTopics.php|scheduled_bst_publish'), array('id_task'));
-if ($exists) $smcFunc['db_query']('', 'UPDATE {db_prefix}scheduled_tasks SET disabled = CASE WHEN {int:restore} = 1 THEN 0 ELSE disabled END, next_time = {int:next}, time_offset = 0, time_regularity = 1, time_unit = {string:unit}, callable = {string:callable} WHERE task = {string:task}', array('restore'=>!empty($modSettings['bst_restore_task']) ? 1 : 0,'next'=>time()+60,'unit'=>'m','task'=>'bst_publish','callable'=>'$sourcedir/ScheduledTopics.php|scheduled_bst_publish'));
+if (!$exists) $smcFunc['db_insert']('', '{db_prefix}scheduled_tasks', array('next_time'=>'int','time_offset'=>'int','time_regularity'=>'int','time_unit'=>'string-1','disabled'=>'int','task'=>'string-24','callable'=>'string-255'), array(time()+60,0,1,'m',0,'bst_publish','$sourcedir/ScheduledTopicsPublish.php|scheduled_bst_publish'), array('id_task'));
+if ($exists) $smcFunc['db_query']('', 'UPDATE {db_prefix}scheduled_tasks SET disabled = CASE WHEN {int:restore} = 1 THEN 0 ELSE disabled END, next_time = {int:next}, time_offset = 0, time_regularity = 1, time_unit = {string:unit}, callable = {string:callable} WHERE task = {string:task}', array('restore'=>!empty($modSettings['bst_restore_task']) ? 1 : 0,'next'=>time()+60,'unit'=>'m','task'=>'bst_publish','callable'=>'$sourcedir/ScheduledTopicsPublish.php|scheduled_bst_publish'));
 $defaults = array('bst_enabled'=>1,'bst_members'=>0);
 $updates = array();
 foreach ($defaults as $key=>$value) if (!isset($modSettings[$key])) $updates[$key]=$value;

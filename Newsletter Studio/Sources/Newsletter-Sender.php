@@ -1678,11 +1678,19 @@ class NewsletterSender
 		if (!Newsletter::enabled())
 			return true;
 
-		// Don't overlap with a run that's still going.
-		$lock = (int) Newsletter::setting('nl_task_lock', 0);
-		if ($lock > time() - 120)
+		// Don't overlap with a run that's still going. One UPDATE claims the lock,
+		// so two runs can never both get it, and the settings cache is left alone.
+		$claim = (string) time();
+		$smcFunc['db_insert']('ignore', '{db_prefix}settings', array('variable' => 'string-255', 'value' => 'string-65534'), array('nl_task_lock', '0'), array('variable'));
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}settings
+			SET value = {string:claim}
+			WHERE variable = {string:lock}
+				AND (value = {string:free} OR value < {string:stale})',
+			array('claim' => $claim, 'lock' => 'nl_task_lock', 'free' => '0', 'stale' => (string) (time() - 120))
+		);
+		if ($smcFunc['db_affected_rows']() < 1)
 			return true;
-		updateSettings(array('nl_task_lock' => time()));
 
 		try
 		{
@@ -1690,7 +1698,14 @@ class NewsletterSender
 		}
 		finally
 		{
-			updateSettings(array('nl_task_lock' => 0, 'nl_last_run' => time()));
+			$smcFunc['db_query']('', '
+				UPDATE {db_prefix}settings
+				SET value = {string:free}
+				WHERE variable = {string:lock}
+					AND value = {string:claim}',
+				array('free' => '0', 'lock' => 'nl_task_lock', 'claim' => $claim)
+			);
+			Newsletter::storeQuiet('nl_last_run', time());
 		}
 		return true;
 	}

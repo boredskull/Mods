@@ -1,10 +1,10 @@
-# New Member Onboarding 1.0.4
+# New Member Onboarding 1.1.0
 
 A standalone checklist for SMF 2.1.x by BoredSkull. Members can set an avatar, introduce themselves, read the community rules and make their first approved post. Administrators choose which steps to offer.
 
 ## Installation and upgrades
 
-Upload the ZIP in SMF Package Manager. Select Install for a fresh installation or Upgrade for version 1.0.2 or 1.0.3. Both 1.0.3 test packages use the same upgrade path. The installer opens **Configuration → Modification Settings → New Member Onboarding**.
+Upload the ZIP in SMF Package Manager. Select Install for a fresh installation or Upgrade for versions 1.0.2 to 1.0.4. Both 1.0.3 test packages use the same upgrade path. The installer opens **Configuration → Modification Settings → New Member Onboarding**.
 
 Fresh installations start disabled. Choose the introduction board and rules URL, enable the desired steps, then enable onboarding. New installations prompt members registered since installation. Select **Include members registered before onboarding was installed or upgraded** to invite existing accounts. Upgrades retain the previous audience, settings, valid acknowledgements, dismissals and recorded completions.
 
@@ -21,6 +21,14 @@ Completion is recorded for the current checklist settings. Later removal of a po
 ## Extensions and translations
 
 Use `integrate_bsno_steps(&$steps, &$state, $member)` to add or exempt steps. Use `integrate_bsno_acknowledged($member)` to respond to rules confirmations. The package supplies English strings in `Themes/default/languages/NewMemberOnboarding.english.php`.
+
+## Version 1.1.0
+
+- Validated the rules URL on save: only HTTP(S) addresses with a host, or local SMF queries starting with ?, are accepted.
+- The checklist hides a rules link saved by an earlier version unless it passes the same check.
+- Credits line now follows the BoredSkull house style.
+- Removed a redundant settings write and an unused context value.
+- Added upgrade support from 1.0.4 and extra regression tests.
 
 ## Version 1.0.4
 

@@ -49,7 +49,7 @@ function BSAL_credits()
 {
     global $context, $txt;
     loadLanguage('BoredSkullAutoLock');
-    $context['copyrights']['mods'][] = sprintf($txt['bsal_credits'], '1.2.0');
+    $context['credits_modifications'][] = sprintf($txt['bsal_credits'], '1.3.0');
 }
 
 function BSAL_admin_main()
@@ -199,44 +199,78 @@ function BSAL_candidates($now, $limit = 500)
         if ($archive && BSAL_archive_problem($board, $archive, $included) !== '') continue;
         $cutoff = $now - $days * 86400;
         $warning = min($days - 1, max(0, (int) ($modSettings['bsal_warning_days'] ?? 0)));
-        $params = array('board' => $board, 'cutoff' => $cutoff + $warning * 86400, 'limit' => $limit, 'excluded' => $exclude);
-        $rows = BSAL_rows('SELECT t.id_topic, t.id_board, t.id_last_msg, t.id_member_started, m.poster_time, f.subject, u.id_group, u.id_post_group, u.additional_groups
-            FROM {db_prefix}topics AS t
-            INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_last_msg)
-            INNER JOIN {db_prefix}messages AS f ON (f.id_msg = t.id_first_msg)
-            LEFT JOIN {db_prefix}members AS u ON (u.id_member = t.id_member_started)
-            WHERE t.id_board = {int:board} AND t.locked = 0 AND t.approved = 1 AND t.id_redirect_topic = 0 AND m.poster_time <= {int:cutoff}'
-            . (!empty($modSettings['bsal_skip_sticky']) ? ' AND t.is_sticky = 0' : '')
-            . ($exclude ? ' AND t.id_topic NOT IN ({array_int:excluded})' : '')
-            . ' ORDER BY m.poster_time, t.id_topic LIMIT {int:limit}', $params);
-        foreach ($rows as $row) {
-            if ($groups && array_intersect($groups, array_merge(array((int) $row['id_group'], (int) $row['id_post_group']), BSAL_ids($row['additional_groups'] ?? '')))) continue;
-            $row['cutoff'] = $cutoff;
-            $row['due'] = (int) $row['poster_time'] + $days * 86400;
-            $row['archive'] = $archive;
-            $row['action'] = (int) $row['poster_time'] <= $cutoff ? ($archive ? 'archive' : 'lock') : 'warn';
-            $allow = true;
-            call_integration_hook('integrate_boredskull_lifecycle_candidate', array($row, &$allow));
-            if ($allow) $out[] = $row;
+        // Exempt starters and vetoed topics are never locked, so they stay at the front of the
+        // queue. Read on past them (oldest first, in pages) so they can't crowd out the rest.
+        $kept = 0;
+        $after_time = -1;
+        $after_id = 0;
+        for ($page = 0; $page < 20 && $kept < $limit; $page++) {
+            $params = array('board' => $board, 'cutoff' => $cutoff + $warning * 86400, 'limit' => $limit, 'excluded' => $exclude, 'after_time' => $after_time, 'after_id' => $after_id);
+            $rows = BSAL_rows('SELECT t.id_topic, t.id_board, t.id_last_msg, t.id_member_started, m.poster_time, f.subject, u.id_group, u.id_post_group, u.additional_groups
+                FROM {db_prefix}topics AS t
+                INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_last_msg)
+                INNER JOIN {db_prefix}messages AS f ON (f.id_msg = t.id_first_msg)
+                LEFT JOIN {db_prefix}members AS u ON (u.id_member = t.id_member_started)
+                WHERE t.id_board = {int:board} AND t.locked = 0 AND t.approved = 1 AND t.id_redirect_topic = 0 AND m.poster_time <= {int:cutoff}
+                    AND (m.poster_time > {int:after_time} OR (m.poster_time = {int:after_time} AND t.id_topic > {int:after_id}))'
+                . (!empty($modSettings['bsal_skip_sticky']) ? ' AND t.is_sticky = 0' : '')
+                . ($exclude ? ' AND t.id_topic NOT IN ({array_int:excluded})' : '')
+                . ' ORDER BY m.poster_time, t.id_topic LIMIT {int:limit}', $params);
+            foreach ($rows as $row) {
+                $after_time = (int) $row['poster_time'];
+                $after_id = (int) $row['id_topic'];
+                if ($groups && array_intersect($groups, array_merge(array((int) $row['id_group'], (int) $row['id_post_group']), BSAL_ids($row['additional_groups'] ?? '')))) continue;
+                $row['cutoff'] = $cutoff;
+                $row['due'] = (int) $row['poster_time'] + $days * 86400;
+                $row['archive'] = $archive;
+                $row['action'] = (int) $row['poster_time'] <= $cutoff ? ($archive ? 'archive' : 'lock') : 'warn';
+                $allow = true;
+                call_integration_hook('integrate_boredskull_lifecycle_candidate', array($row, &$allow));
+                if ($allow) {
+                    $out[] = $row;
+                    if (++$kept >= $limit) break;
+                }
+            }
+            if (count($rows) < $limit) break;
         }
     }
     usort($out, function ($a, $b) { return (int) $a['poster_time'] <=> (int) $b['poster_time']; });
     return array_slice($out, 0, $limit);
 }
 
+/**
+ * Recent actions, newest first (500 at most). Kept in their own table since 1.3.0, so they are
+ * no longer loaded with the forum settings on every page.
+ */
 function BSAL_history()
 {
-    global $modSettings;
-    $data = json_decode($modSettings['bsal_history'] ?? '[]', true);
-    return is_array($data) ? $data : array();
+    $out = array();
+    foreach (BSAL_rows('SELECT id_topic, id_board, id_archive, id_last_msg, action, log_time
+        FROM {db_prefix}bsal_history
+        ORDER BY id_entry DESC
+        LIMIT {int:limit}', array('limit' => 500)) as $r) {
+        $out[] = array('topic' => (int) $r['id_topic'], 'board' => (int) $r['id_board'], 'archive' => (int) $r['id_archive'], 'last' => (int) $r['id_last_msg'], 'action' => $r['action'], 'time' => (int) $r['log_time']);
+    }
+    return $out;
 }
 
 function BSAL_record($row, $action)
 {
-    $history = BSAL_history();
-    array_unshift($history, array('topic' => (int) $row['id_topic'], 'board' => (int) $row['id_board'], 'archive' => (int) ($row['archive'] ?? 0), 'last' => (int) $row['id_last_msg'], 'action' => $action, 'time' => time()));
-    updateSettings(array('bsal_history' => json_encode(array_slice($history, 0, 500))));
+    global $smcFunc;
+    $smcFunc['db_insert']('insert', '{db_prefix}bsal_history',
+        array('id_topic' => 'int', 'id_board' => 'int', 'id_archive' => 'int', 'id_last_msg' => 'int', 'action' => 'string-10', 'log_time' => 'int'),
+        array((int) $row['id_topic'], (int) $row['id_board'], (int) ($row['archive'] ?? 0), (int) $row['id_last_msg'], $action, time()),
+        array('id_entry'));
     call_integration_hook('integrate_boredskull_lifecycle_action', array($row, $action));
+}
+
+/** Keep the newest 500 actions, as before. */
+function BSAL_prune_history()
+{
+    global $smcFunc;
+    $edge = BSAL_rows('SELECT id_entry FROM {db_prefix}bsal_history ORDER BY id_entry DESC LIMIT {int:skip}, 1', array('skip' => 499));
+    if ($edge)
+        $smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsal_history WHERE id_entry < {int:edge}', array('edge' => (int) $edge[0]['id_entry']));
 }
 
 function BSAL_move($topic, $to)
@@ -275,6 +309,7 @@ function BSAL_daily_maintenance()
         // "warn" rows are only shown on the dashboard; members are not messaged.
         if ($row['action'] !== 'warn') BSAL_apply($row);
     }
+    BSAL_prune_history();
 }
 
 /** Plain-language problems with the saved configuration, for the dashboard. */
@@ -364,6 +399,7 @@ function BSAL_dashboard()
             }
             $_SESSION['bsal_notice'] = sprintf($txt['bsal_done_' . $action], $done);
         }
+        BSAL_prune_history();
         redirectexit('action=admin;area=topiclifecycle;sa=dashboard');
     }
 

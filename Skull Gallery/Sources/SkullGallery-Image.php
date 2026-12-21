@@ -1103,7 +1103,11 @@ class SkullGalleryImage
 
 		$mime = $v === 'o' ? $media['mime'] : (isset(self::$mimes[$media['variant_ext']]) ? self::$mimes[$media['variant_ext']] : 'image/jpeg');
 
-		self::stream($path, $mime, $download ? self::downloadName($media) : '', in_array($media['type'], array('video', 'audio'), true) && $v === 'o');
+		// Versioned links (;t=) to approved media in albums anyone can see may be kept by the browser;
+		// everything else is rechecked on every request.
+		$cacheable = !$download && $v !== 'o' && !empty($_GET['t']) && $media['approved'] && SkullGallery::isPublicAlbum($media['id_album']);
+
+		self::stream($path, $mime, $download ? self::downloadName($media) : '', in_array($media['type'], array('video', 'audio'), true) && $v === 'o', $cacheable);
 	}
 
 	protected static function downloadName(array $media)
@@ -1123,7 +1127,7 @@ class SkullGalleryImage
 		@ini_set('zlib.output_compression', 'Off');
 	}
 
-	public static function stream($path, $mime, $downloadName = '', $ranges = false)
+	public static function stream($path, $mime, $downloadName = '', $ranges = false, $cacheable = false)
 	{
 		self::endBuffers();
 
@@ -1132,8 +1136,9 @@ class SkullGalleryImage
 		$etag = '"' . md5($path . $size . $mtime) . '"';
 
 		header('X-Content-Type-Options: nosniff');
-		// Recheck the viewer and album permissions before reusing a cached file.
-		header('Cache-Control: private, no-cache');
+		// Recheck the viewer and album permissions before reusing a cached file,
+		// unless the file is a versioned link to something anyone may see.
+		header('Cache-Control: ' . ($cacheable ? 'private, max-age=604800' : 'private, no-cache'));
 		header('ETag: ' . $etag);
 		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 

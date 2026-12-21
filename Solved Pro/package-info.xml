@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SolvedPro</id>
+	<name>Solved Pro</name>
+	<version>1.1.0</version>
+	<type>modification</type>
+
+	<install for="2.1.0-2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/SolvedPro.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SolvedPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/SolvedPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/css/solvedpro.css" destination="$themedir/css" />
+		<database>install.php</database>
+		<hook hook="integrate_pre_include" function="$sourcedir/SolvedPro.php" />
+		<hook hook="integrate_actions" function="SolvedPro::actions" />
+		<hook hook="integrate_load_theme" function="SolvedPro::loadTheme" />
+		<hook hook="integrate_credits" function="SolvedPro::credits" />
+		<hook hook="integrate_load_permissions" function="SolvedPro::loadPermissions" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SolvedPro::illegalGuestPermissions" />
+		<hook hook="integrate_menu_buttons" function="SolvedPro::menuButtons" />
+		<hook hook="integrate_admin_areas" function="SolvedPro::adminAreas" />
+		<hook hook="integrate_display_message_list" function="SolvedPro::displayMessageList" />
+		<hook hook="integrate_display_buttons" function="SolvedPro::displayButtons" />
+		<hook hook="integrate_prepare_display_context" function="SolvedPro::prepareDisplayContext" />
+		<hook hook="integrate_messageindex_buttons" function="SolvedPro::messageIndexButtons" />
+		<hook hook="integrate_load_member_data" function="SolvedPro::loadMemberData" />
+		<hook hook="integrate_member_context" function="SolvedPro::memberContext" />
+		<hook hook="integrate_profile_areas" function="SolvedPro::profileAreas" />
+		<hook hook="integrate_alert_types" function="SolvedPro::alertTypes" />
+		<hook hook="integrate_fetch_alerts" function="SolvedPro::fetchAlerts" />
+		<hook hook="integrate_edit_board" function="SolvedPro::editBoard" />
+		<hook hook="integrate_modify_board" function="SolvedPro::modifyBoard" />
+		<hook hook="integrate_remove_topics" function="SolvedPro::removeTopics" />
+		<hook hook="integrate_remove_message" function="SolvedPro::removeMessage" />
+		<redirect url="?action=admin;area=solvedpro;sa=boards" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0" for="2.1.0-2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<require-file name="Sources/SolvedPro.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SolvedPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/SolvedPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/css/solvedpro.css" destination="$themedir/css" />
+		<database>install.php</database>
+		<!-- New in 1.1.0. SMF skips hooks that are already registered. -->
+		<hook hook="integrate_remove_message" function="SolvedPro::removeMessage" />
+	</upgrade>
+
+	<uninstall for="2.1.0-2.1.99">
+		<hook hook="integrate_pre_include" function="$sourcedir/SolvedPro.php" reverse="true" />
+		<hook hook="integrate_actions" function="SolvedPro::actions" reverse="true" />
+		<hook hook="integrate_load_theme" function="SolvedPro::loadTheme" reverse="true" />
+		<hook hook="integrate_credits" function="SolvedPro::credits" reverse="true" />
+		<hook hook="integrate_load_permissions" function="SolvedPro::loadPermissions" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SolvedPro::illegalGuestPermissions" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="SolvedPro::menuButtons" reverse="true" />
+		<hook hook="integrate_admin_areas" function="SolvedPro::adminAreas" reverse="true" />
+		<hook hook="integrate_display_message_list" function="SolvedPro::displayMessageList" reverse="true" />
+		<hook hook="integrate_display_buttons" function="SolvedPro::displayButtons" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="SolvedPro::prepareDisplayContext" reverse="true" />
+		<hook hook="integrate_messageindex_buttons" function="SolvedPro::messageIndexButtons" reverse="true" />
+		<hook hook="integrate_load_member_data" function="SolvedPro::loadMemberData" reverse="true" />
+		<hook hook="integrate_member_context" function="SolvedPro::memberContext" reverse="true" />
+		<hook hook="integrate_profile_areas" function="SolvedPro::profileAreas" reverse="true" />
+		<hook hook="integrate_alert_types" function="SolvedPro::alertTypes" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="SolvedPro::fetchAlerts" reverse="true" />
+		<hook hook="integrate_edit_board" function="SolvedPro::editBoard" reverse="true" />
+		<hook hook="integrate_modify_board" function="SolvedPro::modifyBoard" reverse="true" />
+		<hook hook="integrate_remove_topics" function="SolvedPro::removeTopics" reverse="true" />
+		<hook hook="integrate_remove_message" function="SolvedPro::removeMessage" reverse="true" />
+		<code>uninstall-always.php</code>
+		<database>uninstall.php</database>
+		<remove-file name="$sourcedir/SolvedPro.php" />
+		<remove-file name="$themedir/SolvedPro.template.php" />
+		<remove-file name="$languagedir/SolvedPro.english.php" />
+		<remove-file name="$themedir/css/solvedpro.css" />
+	</uninstall>
+</package-info>

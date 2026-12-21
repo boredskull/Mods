@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
  <id>boredskull:scheduled-topics</id>
  <name>Scheduled Topics</name>
- <version>1.0.10</version>
+ <version>1.1.0</version>
  <type>modification</type>
  <author>BoredSkull</author>
  <license>ISC</license>
@@ -12,6 +12,11 @@
   <require-file name="Sources/ScheduledTopics.php" destination="$sourcedir" />
   <require-file name="Themes/default/ScheduledTopics.template.php" destination="$themedir" />
   <require-file name="Themes/default/languages/ScheduledTopics.english.php" destination="$languagedir" />
+  <require-file name="Sources/ScheduledTopicsQueue.php" destination="$sourcedir" />
+  <require-file name="Sources/ScheduledTopicsPublish.php" destination="$sourcedir" />
+  <require-file name="Themes/default/css/ScheduledTopics.css" destination="$themedir/css" />
+  <require-file name="Themes/default/scripts/ScheduledTopics.js" destination="$themedir/scripts" />
+  <require-file name="Themes/default/languages/ScheduledTopicsMenu.english.php" destination="$languagedir" />
   <database>install.php</database>
   <hook hook="integrate_actions" function="BST_actions" file="$sourcedir/ScheduledTopics.php" />
   <hook hook="integrate_post_end" function="BST_post_end" file="$sourcedir/ScheduledTopics.php" />
@@ -20,11 +25,16 @@
   <hook hook="integrate_credits" function="BST_credits" file="$sourcedir/ScheduledTopics.php" />
   <redirect url="?action=admin;area=modsettings;sa=bst" timeout="3000" />
  </install>
- <upgrade from="1.0.0 - 1.0.9" for="2.1 - 2.1.99">
+ <upgrade from="1.0.0 - 1.0.10" for="2.1 - 2.1.99">
   <license parsebbc="false">LICENSE.txt</license>
   <require-file name="Sources/ScheduledTopics.php" destination="$sourcedir" />
   <require-file name="Themes/default/ScheduledTopics.template.php" destination="$themedir" />
   <require-file name="Themes/default/languages/ScheduledTopics.english.php" destination="$languagedir" />
+  <require-file name="Sources/ScheduledTopicsQueue.php" destination="$sourcedir" />
+  <require-file name="Sources/ScheduledTopicsPublish.php" destination="$sourcedir" />
+  <require-file name="Themes/default/css/ScheduledTopics.css" destination="$themedir/css" />
+  <require-file name="Themes/default/scripts/ScheduledTopics.js" destination="$themedir/scripts" />
+  <require-file name="Themes/default/languages/ScheduledTopicsMenu.english.php" destination="$languagedir" />
   <database>install.php</database>
   <hook hook="integrate_actions" function="BST_actions" file="$sourcedir/ScheduledTopics.php" />
   <hook hook="integrate_post_end" function="BST_post_end" file="$sourcedir/ScheduledTopics.php" />
@@ -44,5 +54,10 @@
   <remove-file name="$sourcedir/ScheduledTopics.php" />
   <remove-file name="$themedir/ScheduledTopics.template.php" />
   <remove-file name="$languagedir/ScheduledTopics.english.php" />
+  <remove-file name="$sourcedir/ScheduledTopicsQueue.php" />
+  <remove-file name="$sourcedir/ScheduledTopicsPublish.php" />
+  <remove-file name="$themedir/css/ScheduledTopics.css" />
+  <remove-file name="$themedir/scripts/ScheduledTopics.js" />
+  <remove-file name="$languagedir/ScheduledTopicsMenu.english.php" />
  </uninstall>
 </package-info>

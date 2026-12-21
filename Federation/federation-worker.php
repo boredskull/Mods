@@ -7,10 +7,5 @@ require_once($base . '/SSI.php');
 if (!defined('SMF')) exit(1);
 global $sourcedir, $modSettings;
 if (empty($modSettings['federation_enabled'])) exit(0);
-require_once($sourcedir . '/Federation-Lib.php');
-require_once($sourcedir . '/Federation-Protocol.php');
-echo 'Processed ' . federation_process_queue(25) . " deliveries\n";
-// Keep the flood-protection table bounded.
-global $smcFunc;
-$smcFunc['db_query']('', 'DELETE FROM {db_prefix}federation_rate WHERE window_start < {int:cutoff}',
-    array('cutoff' => time() - 86400));
+require_once($sourcedir . '/Federation-Queue.php');
+echo 'Processed ' . federation_run_queue(25) . " deliveries\n";
