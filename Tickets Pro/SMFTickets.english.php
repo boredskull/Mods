@@ -1,0 +1,225 @@
+<?php
+/** Tickets Pro English strings. ISC licence. */
+if (!defined('SMF')) die('No direct access');
+
+// General
+$txt['bst_menu'] = 'Tickets';
+$txt['bst_admin_title'] = 'Tickets Pro';
+$txt['bst_message'] = 'Message';
+$txt['bst_credits'] = 'Tickets Pro %s %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+$txt['bst_who'] = 'Using the support tickets';
+$txt['bst_support_tickets'] = 'Support tickets';
+$txt['bst_open'] = 'Open a ticket';
+$txt['bst_open_button'] = 'Open ticket';
+$txt['bst_queues'] = 'Ticket queues';
+$txt['bst_filter_my'] = 'My tickets';
+$txt['bst_filter_queue'] = 'Open queue';
+$txt['bst_filter_unassigned'] = 'Unassigned';
+$txt['bst_filter_assigned'] = 'Assigned to me';
+$txt['bst_filter_waiting'] = 'Waiting for staff';
+$txt['bst_filter_closed'] = 'Closed';
+$txt['bst_search'] = 'Search';
+$txt['bst_search_hint'] = 'Subject, member or #number';
+$txt['bst_search_hint_my'] = 'Subject or #number';
+$txt['bst_sort'] = 'Sort by';
+$txt['bst_sort_new'] = 'Latest update';
+$txt['bst_sort_old'] = 'Oldest update';
+$txt['bst_sort_priority'] = 'Priority';
+$txt['bst_all_departments'] = 'All departments';
+$txt['bst_show'] = 'Show';
+$txt['bst_select_ticket'] = 'Select ticket #%d';
+$txt['bst_select_all'] = 'Select all tickets on this page';
+$txt['bst_bulk'] = 'With selected';
+$txt['bst_bulk_choose'] = 'Choose...';
+$txt['bst_bulk_close'] = 'Close';
+$txt['bst_bulk_claim'] = 'Assign to me';
+$txt['bst_bulk_release'] = 'Assign to nobody';
+$txt['bst_bulk_priority'] = 'Priority: %s';
+$txt['bst_bulk_go'] = 'Go';
+$txt['bst_bulk_done'] = '%d tickets changed.';
+$txt['bst_bulk_done_one'] = '1 ticket changed.';
+$txt['bst_bulk_confirm'] = 'Change the selected tickets?';
+$txt['bst_moved_away'] = 'The ticket was moved to another department.';
+$txt['bst_deleted'] = 'Ticket #%d was deleted.';
+$txt['bst_search_button'] = 'Search';
+$txt['bst_empty_queue'] = 'There are no tickets here.';
+$txt['bst_col_ticket'] = 'Ticket';
+$txt['bst_col_department'] = 'Department';
+$txt['bst_col_status'] = 'Status';
+$txt['bst_col_priority'] = 'Priority';
+$txt['bst_col_owner'] = 'Opened by';
+$txt['bst_col_assignee'] = 'Assigned to';
+$txt['bst_col_updated'] = 'Last update';
+$txt['bst_new_reply'] = 'New reply';
+$txt['bst_previous'] = 'Previous';
+$txt['bst_next'] = 'Next';
+$txt['bst_department'] = 'Department';
+$txt['bst_subject'] = 'Subject';
+$txt['bst_category'] = 'Category';
+$txt['bst_uncategorised'] = 'Uncategorised';
+$txt['bst_how_help'] = 'How can we help?';
+$txt['bst_choose_category'] = 'Choose one (optional)';
+$txt['bst_choose_department'] = 'What do you need help with?';
+$txt['bst_change_department'] = 'Change department';
+$txt['bst_open_for'] = 'Open it for another member';
+$txt['bst_open_for_help'] = 'Leave empty to open it for yourself. They are told about it and can reply.';
+$txt['bst_optional'] = 'optional';
+$txt['bst_preview'] = 'Preview';
+$txt['bst_errors_title'] = 'Please check the following:';
+$txt['bst_bbc_allowed'] = 'BBCode formatting is allowed.';
+$txt['bst_status_staff'] = 'Waiting for staff';
+$txt['bst_status_member'] = 'Waiting for member';
+$txt['bst_status_closed'] = 'Closed';
+$txt['bst_status_auto'] = 'Automatic';
+$txt['bst_priority_low'] = 'Low';
+$txt['bst_priority_normal'] = 'Normal';
+$txt['bst_priority_high'] = 'High';
+$txt['bst_priority_urgent'] = 'Urgent';
+
+// Ticket view
+$txt['bst_ticket_title'] = 'Ticket #%d';
+$txt['bst_opened'] = 'opened';
+$txt['bst_opened_by'] = 'Opened by';
+$txt['bst_assigned_to'] = 'assigned to';
+$txt['bst_nobody'] = 'nobody';
+$txt['bst_former_member'] = 'Former member';
+$txt['bst_system'] = 'System';
+$txt['bst_staff_note'] = 'Staff note';
+$txt['bst_opened_for'] = '%1$s opened this ticket for %2$s';
+$txt['bst_other_tickets'] = 'Other tickets from this member';
+$txt['bst_ticket_info'] = 'Ticket';
+$txt['bst_your_text'] = 'What you wrote:';
+$txt['bst_event_department'] = 'moved it from %1$s to %2$s';
+$txt['bst_event_category'] = 'changed the category from %1$s to %2$s';
+$txt['bst_event_priority'] = 'changed the priority from %1$s to %2$s';
+$txt['bst_event_assignee'] = 'assigned it to %2$s';
+$txt['bst_event_claimed'] = 'took the ticket';
+$txt['bst_event_unassigned'] = 'took it off %1$s';
+$txt['bst_event_closed'] = 'closed the ticket';
+$txt['bst_event_reopened'] = 'reopened the ticket';
+$txt['bst_close_button'] = 'Send and close';
+$txt['bst_delete'] = 'Delete ticket';
+$txt['bst_delete_ticket_confirm'] = 'Delete this ticket and all its messages? This cannot be undone.';
+$txt['bst_closed_notice'] = 'This ticket is closed. Open a new ticket if you need more help.';
+$txt['bst_reopen_notice'] = 'This ticket is closed. Replying will reopen it.';
+$txt['bst_reply'] = 'Reply';
+$txt['bst_post_reply'] = 'Post reply';
+$txt['bst_resolve'] = 'Mark as resolved';
+$txt['bst_resolved_by_member'] = 'The member marked this ticket as resolved.';
+$txt['bst_note_label'] = 'Staff note (the member will not see it)';
+$txt['bst_details_legend'] = 'Ticket details';
+$txt['bst_assign_to'] = 'Assign to';
+$txt['bst_assign_keep'] = '(keep current)';
+$txt['bst_assign_none'] = 'Nobody';
+$txt['bst_claim'] = 'Assign to me';
+$txt['bst_save'] = 'Save';
+$txt['bst_send'] = 'Send or save';
+$txt['bst_canned'] = 'Saved reply';
+$txt['bst_canned_choose'] = 'Insert a saved reply...';
+$txt['bst_autoclosed_one'] = 'Closed automatically after a day without a reply from the member.';
+$txt['bst_autoclosed'] = 'Closed automatically after %d days without a reply from the member.';
+
+// Admin
+$txt['bst_general'] = 'General settings';
+$txt['bst_saved'] = 'Saved.';
+$txt['bst_autoclose_label'] = 'Close tickets waiting for the member after (days)';
+$txt['bst_autoclose_help'] = '0 turns this off. Runs during daily maintenance. The member is told, and a message is added to the ticket.';
+$txt['bst_max_open_label'] = 'Open tickets allowed for each member';
+$txt['bst_max_open_help'] = '0 means no limit. Staff are never limited.';
+$txt['bst_reopen_label'] = 'Members can reopen a closed ticket by replying to it';
+$txt['bst_new_department'] = 'New department';
+$txt['bst_ticket_count'] = '%d tickets';
+$txt['bst_ticket_count_one'] = '1 ticket';
+$txt['bst_dept_description'] = 'Description';
+$txt['bst_dept_description_help'] = 'Shown when members choose a department.';
+$txt['bst_who_can_open'] = 'Who can open tickets here';
+$txt['bst_limit_open'] = 'Only members of these groups:';
+$txt['bst_who_can_open_help'] = 'Leave this off to let every signed-in member open tickets.';
+$txt['bst_regular_members'] = 'Regular Members';
+$txt['bst_label_categories'] = 'Categories';
+$txt['bst_label_fields'] = 'Custom fields';
+$txt['bst_department_name'] = 'Department name';
+$txt['bst_staff_groups'] = 'Staff membergroups';
+$txt['bst_admins_note'] = 'Forum administrators have access to every department. If no groups are chosen, administrators receive this department\'s notifications.';
+$txt['bst_categories'] = 'Categories (one per line, up to 20)';
+$txt['bst_fields'] = 'Custom text field labels (one per line, up to 20)';
+$txt['bst_canned_admin'] = 'Saved replies for staff';
+$txt['bst_canned_help'] = 'Separate replies with a line containing only ---. The first line of each reply is its title. Up to 30 replies.';
+$txt['bst_save_department'] = 'Save department';
+$txt['bst_create_department'] = 'Create department';
+$txt['bst_delete_department'] = 'Delete department';
+$txt['bst_delete_confirm'] = 'Delete this department? Only departments with no tickets can be deleted.';
+
+// Overview
+$txt['bst_stats'] = 'Overview';
+$txt['bst_stats_open'] = 'Open';
+$txt['bst_stats_oldest'] = 'Waiting longest';
+$txt['bst_stats_opened'] = 'Opened';
+$txt['bst_stats_closed'] = 'Closed';
+$txt['bst_stats_reply'] = 'Average first reply';
+$txt['bst_stats_now'] = 'Right now';
+$txt['bst_stats_month'] = 'Last 30 days';
+$txt['bst_stats_people'] = 'Open tickets by staff member';
+$txt['bst_stats_people_none'] = 'No open tickets are assigned to anybody.';
+$txt['bst_minutes'] = '%d min';
+$txt['bst_hours'] = '%s hours';
+$txt['bst_days'] = '%s days';
+
+// Integrations
+$txt['bst_portal_label'] = 'My support tickets';
+$txt['bst_portal_total'] = 'My support tickets (%d)';
+$txt['bst_portal_unread'] = 'Unread replies: %d';
+$txt['bst_request_support'] = 'Request support';
+$txt['bst_insights_opened'] = 'Tickets opened';
+
+// Errors
+$txt['bst_error_required'] = '%s: this can\'t be empty.';
+$txt['bst_error_too_long'] = '%1$s: please use %2$d characters or fewer. Emoji can take up the space of several.';
+$txt['bst_error_session'] = 'Your session had run out. Nothing you wrote is lost: please send it again.';
+$txt['bst_error_flood'] = 'You sent something a moment ago. Please wait %d seconds and send it again.';
+$txt['bst_error_new_posts'] = 'Somebody replied while you were writing. Your text is still in the editor: read the new message, then send yours.';
+$txt['bst_error_closed'] = 'This ticket was closed while you were writing, so your reply wasn\'t sent.';
+$txt['bst_error_max_open'] = 'You already have the most open tickets allowed. Please wait until one is closed.';
+$txt['bst_error_no_member'] = 'No member called "%s" was found.';
+$txt['bst_error_no_access'] = 'You can\'t open tickets at the moment.';
+$txt['bst_error_banned'] = 'You are not allowed to post at the moment.';
+$txt['bst_error_category'] = 'That category no longer exists. Please choose another.';
+$txt['bst_error_department'] = 'Unknown department.';
+$txt['bst_error_no_departments'] = 'Support tickets are not set up yet.';
+$txt['bst_error_create'] = 'The ticket could not be created. Please try again.';
+$txt['bst_error_unavailable'] = 'This ticket is unavailable.';
+$txt['bst_error_note'] = 'Write the staff note first.';
+$txt['bst_error_details'] = 'Invalid ticket details.';
+$txt['bst_error_member_id'] = 'Choose a staff member.';
+$txt['bst_error_not_staff'] = 'That member doesn\'t staff this department.';
+$txt['bst_error_list_size'] = '%1$s: use up to %2$d.';
+$txt['bst_error_label_size'] = '%1$s: keep each one to %2$d characters.';
+$txt['bst_error_autoclose'] = 'Enter a number of days from 0 to 365.';
+$txt['bst_error_max_setting'] = 'Enter a limit from 0 to 1000 open tickets.';
+$txt['bst_error_open_groups'] = 'Choose at least one group that can open tickets, or turn that limit off.';
+$txt['bst_error_dept_not_empty'] = 'This department still has tickets, so it cannot be deleted.';
+
+// Alerts and email
+$txt['alert_group_bstickets'] = 'Tickets Pro';
+$txt['alert_bst_staff_reply'] = 'My support tickets: staff replies, closed tickets and tickets opened for me';
+$txt['alert_bst_staff_activity'] = 'Department staff: new tickets, member replies and assignments';
+$txt['alert_bst_reply'] = 'Staff replied to <a href="{content_link}">your support ticket {ticket}</a>.';
+$txt['alert_bst_closed'] = '<a href="{content_link}">Your support ticket {ticket}</a> was closed.';
+$txt['alert_bst_opened'] = 'Staff opened <a href="{content_link}">support ticket {ticket}</a> for you.';
+$txt['alert_bst_new'] = '{member_link} opened <a href="{content_link}">support ticket {ticket}</a>.';
+$txt['alert_bst_memberreply'] = '{member_link} replied to <a href="{content_link}">support ticket {ticket}</a>.';
+$txt['alert_bst_assigned'] = '{member_link} assigned <a href="{content_link}">support ticket {ticket}</a> to you.';
+$txt['alert_bst_moved'] = '{member_link} moved <a href="{content_link}">support ticket {ticket}</a> to your department.';
+$txt['bst_mail_subject_reply'] = 'Staff replied to your ticket #%d: %s';
+$txt['bst_mail_subject_closed'] = 'Your ticket #%d was closed: %s';
+$txt['bst_mail_subject_opened'] = 'Staff opened ticket #%d for you: %s';
+$txt['bst_mail_subject_moved'] = 'Ticket #%d moved to your department: %s';
+$txt['bst_mail_subject_new'] = 'New support ticket #%d: %s';
+$txt['bst_mail_subject_memberreply'] = 'Member replied to ticket #%d: %s';
+$txt['bst_mail_subject_assigned'] = 'Ticket #%d assigned to you: %s';
+$txt['bst_mail_body'] = 'There is new activity on support ticket #%1$d (%2$s).
+
+View the ticket:
+%3$s
+
+You can change these notifications in your profile under Alerts.';

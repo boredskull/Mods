@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+  <id>BoredSkull:SMFTickets</id>
+  <name>Tickets Pro</name>
+  <version>1.2.0</version>
+  <type>modification</type>
+  <author>BoredSkull</author>
+  <install for="2.1 - 2.1.99">
+    <readme type="file" parsebbc="false">README.md</readme>
+    <license type="file" parsebbc="false">LICENSE.txt</license>
+    <require-file name="SMFTickets.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Core.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Pages.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Admin.php" destination="$sourcedir" />
+    <require-file name="SMFTickets.template.php" destination="$themes_dir/default" />
+    <require-file name="smftickets.css" destination="$themes_dir/default/css" />
+    <require-file name="SMFTickets.english.php" destination="$languagedir" />
+    <database>install.php</database>
+    <hook hook="integrate_actions" function="bst_actions" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_menu_buttons" function="bst_menu" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_admin_areas" function="bst_admin_areas" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_skullportal_blocks" function="bst_portal_types" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_ci_providers" function="bst_insights" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_boarddownloads_related" function="bst_download_link" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_alert_types" function="bst_alert_types" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_fetch_alerts" function="bst_fetch_alerts" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_credits" function="bst_credits" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_whos_online" function="bst_who" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_daily_maintenance" function="bst_daily" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_delete_members" function="bst_delete_members" file="$sourcedir/SMFTickets.php" />
+    <redirect url="?action=admin;area=bstickets" timeout="2000" />
+  </install>
+  <upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+    <readme type="file" parsebbc="false">README.md</readme>
+    <require-file name="SMFTickets.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Core.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Pages.php" destination="$sourcedir" />
+    <require-file name="SMFTickets-Admin.php" destination="$sourcedir" />
+    <require-file name="SMFTickets.template.php" destination="$themes_dir/default" />
+    <require-file name="smftickets.css" destination="$themes_dir/default/css" />
+    <require-file name="SMFTickets.english.php" destination="$languagedir" />
+    <database>install.php</database>
+    <hook hook="integrate_actions" function="bst_actions" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_menu_buttons" function="bst_menu" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_admin_areas" function="bst_admin_areas" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_skullportal_blocks" function="bst_portal_types" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_ci_providers" function="bst_insights" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_boarddownloads_related" function="bst_download_link" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_alert_types" function="bst_alert_types" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_fetch_alerts" function="bst_fetch_alerts" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_credits" function="bst_credits" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_whos_online" function="bst_who" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_daily_maintenance" function="bst_daily" file="$sourcedir/SMFTickets.php" />
+    <hook hook="integrate_delete_members" function="bst_delete_members" file="$sourcedir/SMFTickets.php" />
+    <redirect url="?action=admin;area=bstickets" timeout="2000" />
+  </upgrade>
+  <uninstall for="2.1 - 2.1.99">
+    <hook hook="integrate_actions" function="bst_actions" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_menu_buttons" function="bst_menu" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_admin_areas" function="bst_admin_areas" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_skullportal_blocks" function="bst_portal_types" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_ci_providers" function="bst_insights" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_boarddownloads_related" function="bst_download_link" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_alert_types" function="bst_alert_types" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_fetch_alerts" function="bst_fetch_alerts" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_credits" function="bst_credits" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_whos_online" function="bst_who" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_daily_maintenance" function="bst_daily" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <hook hook="integrate_delete_members" function="bst_delete_members" file="$sourcedir/SMFTickets.php" reverse="true" />
+    <code>uninstall.php</code>
+    <database>uninstall-db.php</database>
+    <remove-file name="$sourcedir/SMFTickets.php" />
+    <remove-file name="$sourcedir/SMFTickets-Core.php" />
+    <remove-file name="$sourcedir/SMFTickets-Pages.php" />
+    <remove-file name="$sourcedir/SMFTickets-Admin.php" />
+    <remove-file name="$themes_dir/default/SMFTickets.template.php" />
+    <remove-file name="$themes_dir/default/css/smftickets.css" />
+    <remove-file name="$languagedir/SMFTickets.english.php" />
+  </uninstall>
+</package-info>

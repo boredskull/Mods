@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+ <id>boredskull:topic-continuations</id>
+ <name>Topic Continuations</name>
+ <version>1.2.0</version>
+ <type>modification</type>
+ <author>BoredSkull</author>
+ <install for="2.1 - 2.1.99">
+  <readme type="file" parsebbc="false">README.md</readme>
+  <license type="file" parsebbc="false">LICENSE.txt</license>
+  <require-file name="Sources/BSTopicContinuations.php" destination="$sourcedir" />
+  <require-file name="Sources/BSTopicContinuations-Core.php" destination="$sourcedir" />
+  <require-file name="Sources/BSTopicContinuations-Admin.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BSTopicContinuations.template.php" destination="$themedir" />
+  <require-file name="Themes/default/BSTopicContinuations.css" destination="$themedir/css" />
+  <require-file name="Themes/default/languages/BSTopicContinuations.english.php" destination="$themedir/languages" />
+  <database>install.php</database>
+  <hook hook="integrate_actions" function="BSTC_actions" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_daily_maintenance" function="BSTC_daily" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_display_topic" function="BSTC_navigation" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_admin_areas" function="BSTC_admin_areas" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_credits" function="BSTC_credits" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_display_buttons" function="BSTC_topic_page" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_mod_buttons" function="BSTC_mod_button" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_after_create_post" function="BSTC_after_post" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_remove_topics" function="BSTC_topics_removed" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_merge_topic" function="BSTC_topics_merged" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_load_theme" function="BSTC_log_language" file="$sourcedir/BSTopicContinuations.php" />
+  <redirect url="?action=admin;area=bstc" timeout="2000" />
+ </install>
+ <upgrade from="1.0.1 - 1.1.0" for="2.1 - 2.1.99">
+  <readme type="file" parsebbc="false">README.md</readme>
+  <require-file name="Sources/BSTopicContinuations.php" destination="$sourcedir" />
+  <require-file name="Sources/BSTopicContinuations-Core.php" destination="$sourcedir" />
+  <require-file name="Sources/BSTopicContinuations-Admin.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BSTopicContinuations.template.php" destination="$themedir" />
+  <require-file name="Themes/default/BSTopicContinuations.css" destination="$themedir/css" />
+  <require-file name="Themes/default/languages/BSTopicContinuations.english.php" destination="$themedir/languages" />
+  <database>install.php</database>
+  <hook hook="integrate_actions" function="BSTC_actions" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_modify_modifications" function="BSTC_modsettings" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_daily_maintenance" function="BSTC_daily" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_display_topic" function="BSTC_navigation" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_admin_areas" function="BSTC_admin_areas" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_credits" function="BSTC_credits" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_display_buttons" function="BSTC_topic_page" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_mod_buttons" function="BSTC_mod_button" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_after_create_post" function="BSTC_after_post" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_remove_topics" function="BSTC_topics_removed" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_merge_topic" function="BSTC_topics_merged" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_load_theme" function="BSTC_log_language" file="$sourcedir/BSTopicContinuations.php" />
+  <hook hook="integrate_post2_end" function="BSTC_post_done" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <redirect url="?action=admin;area=bstc" timeout="2000" />
+ </upgrade>
+ <uninstall for="2.1 - 2.1.99">
+  <hook hook="integrate_actions" function="BSTC_actions" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_modify_modifications" function="BSTC_modsettings" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_daily_maintenance" function="BSTC_daily" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_display_topic" function="BSTC_navigation" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_admin_areas" function="BSTC_admin_areas" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_credits" function="BSTC_credits" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_display_buttons" function="BSTC_topic_page" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_mod_buttons" function="BSTC_mod_button" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_after_create_post" function="BSTC_after_post" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_remove_topics" function="BSTC_topics_removed" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_merge_topic" function="BSTC_topics_merged" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_load_theme" function="BSTC_log_language" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <hook hook="integrate_post2_end" function="BSTC_post_done" file="$sourcedir/BSTopicContinuations.php" reverse="true" />
+  <code>uninstall.php</code>
+  <database>uninstall-db.php</database>
+  <remove-file name="$sourcedir/BSTopicContinuations.php" />
+  <remove-file name="$sourcedir/BSTopicContinuations-Core.php" />
+  <remove-file name="$sourcedir/BSTopicContinuations-Admin.php" />
+  <remove-file name="$themedir/BSTopicContinuations.template.php" />
+  <remove-file name="$themedir/css/BSTopicContinuations.css" />
+  <remove-file name="$themedir/languages/BSTopicContinuations.english.php" />
+ </uninstall>
+</package-info>
