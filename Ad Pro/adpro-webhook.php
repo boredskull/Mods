@@ -13,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || (empty($_SERVER['HTTP_STRIPE_SIGNAT
 	exit;
 }
 $ssi_guest_access = true;
+// A payment that arrives while the forum is closed for maintenance must not get lost.
+$ssi_maintenance_off = true;
 require_once __DIR__ . '/SSI.php';
-require_once $sourcedir . '/AdPro.php';
-require_once $sourcedir . '/AdProPayments.php';
-require_once $sourcedir . '/AdProTasks.php';
+require_once $sourcedir . '/AdProCore.php';
 adp_webhook();

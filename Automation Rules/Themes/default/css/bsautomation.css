@@ -1,0 +1,18 @@
+/* BoredSkull Automation Rules - ISC licence. Colours come from the theme. */
+.bsar_head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.bsar_head h4 { margin: 0; font-size: 1.1em; }
+.bsar_state { font-weight: bold; }
+.bsar_off { opacity: 0.8; }
+.bsar_off .bsar_state { font-weight: normal; }
+.bsar_flow { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0; }
+.bsar_flow dt { font-weight: bold; }
+.bsar_flow dt, .bsar_flow dd { margin: 0; overflow-wrap: anywhere; }
+.bsar_buttons, .bsar_line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; }
+.bsar_buttons .button, .bsar_line .button { margin: 0; }
+.bsar_action { border-top: 1px solid rgba(128, 128, 128, 0.35); padding-top: 8px; margin-top: 8px; }
+.bsar_action[hidden], [data-for][hidden], [data-triggers][hidden], [data-freq][hidden], #bsar_conditions[hidden], #bsar_more[hidden] { display: none !important; }
+.bsar_job { border-top: 1px solid rgba(128, 128, 128, 0.35); padding: 8px 0; }
+.bsar_preview { white-space: pre-wrap; margin: 0; font: inherit; }
+.bsar_tests { list-style: none; margin: 0; padding: 0; }
+.bsar_scroll { overflow-x: auto; }
+.bsar_needs_review { font-weight: bold; }

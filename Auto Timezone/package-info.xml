@@ -3,24 +3,65 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:AutoTimezone</id>
 	<name>Auto Timezone</name>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<type>modification</type>
 
-	<install for="2.1.0 - 2.1.99">
-		<readme parsebbc="true">readme.txt</readme>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
 		<require-file name="AutoTimezone.php" destination="$sourcedir" />
+		<require-file name="AutoTimezonePages.php" destination="$sourcedir" />
 		<require-file name="AutoTimezone.template.php" destination="$themedir" />
 		<require-file name="AutoTimezone.english.php" destination="$languagedir" />
 		<require-file name="autotimezone.js" destination="$themedir/scripts" />
 		<require-file name="autotimezone.css" destination="$themedir/css" />
-		<code>install.php</code>
-		<redirect url="?action=admin;area=modsettings;sa=autotimezone" timeout="3000" />
+		<database>install.php</database>
+		<hook hook="integrate_load_theme" function="atz_load_theme" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_actions" function="atz_actions" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_profile_areas" function="atz_profile_areas" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_register" function="atz_register" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_admin_areas" function="atz_admin_areas" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_modify_modifications" function="atz_modify_modifications" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_credits" function="atz_credits" file="$sourcedir/AutoTimezone.php" />
+		<redirect url="$scripturl?action=admin;area=modsettings;sa=autotimezone" timeout="3000" />
 	</install>
 
-	<uninstall for="2.1.0 - 2.1.99">
-		<code>uninstall.php</code>
+	<upgrade from="1.0.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="AutoTimezone.php" destination="$sourcedir" />
+		<require-file name="AutoTimezonePages.php" destination="$sourcedir" />
+		<require-file name="AutoTimezone.template.php" destination="$themedir" />
+		<require-file name="AutoTimezone.english.php" destination="$languagedir" />
+		<require-file name="autotimezone.js" destination="$themedir/scripts" />
+		<require-file name="autotimezone.css" destination="$themedir/css" />
+		<database>install.php</database>
+		<!-- 1.0.0 changed the zone earlier in the page, which needed a query; its test build used other names. -->
+		<hook hook="integrate_user_info" function="atz_user" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="atz_profile" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="atz_theme" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_general_mod_settings" function="atz_admin" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="atz_load_theme" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_actions" function="atz_actions" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_profile_areas" function="atz_profile_areas" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_register" function="atz_register" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_admin_areas" function="atz_admin_areas" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_modify_modifications" function="atz_modify_modifications" file="$sourcedir/AutoTimezone.php" />
+		<hook hook="integrate_credits" function="atz_credits" file="$sourcedir/AutoTimezone.php" />
+		<redirect url="$scripturl?action=admin;area=modsettings;sa=autotimezone" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_load_theme" function="atz_load_theme" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_actions" function="atz_actions" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="atz_profile_areas" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_register" function="atz_register" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="atz_admin_areas" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="atz_modify_modifications" file="$sourcedir/AutoTimezone.php" reverse="true" />
+		<hook hook="integrate_credits" function="atz_credits" file="$sourcedir/AutoTimezone.php" reverse="true" />
 		<database>uninstall-data.php</database>
 		<remove-file name="$sourcedir/AutoTimezone.php" />
+		<remove-file name="$sourcedir/AutoTimezonePages.php" />
 		<remove-file name="$themedir/AutoTimezone.template.php" />
 		<remove-file name="$languagedir/AutoTimezone.english.php" />
 		<remove-file name="$themedir/scripts/autotimezone.js" />

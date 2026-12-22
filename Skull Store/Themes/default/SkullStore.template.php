@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Store 1.1.1 - storefront templates. Styling lives in css/skullstore.css.
+ * Skull Store 1.2.0 - storefront templates. Styling lives in css/skullstore.css.
  *
  * @package Skull Store
  * @author BoredSkull https://boredskull.net
@@ -54,7 +54,7 @@ function skst_stars($avg, $n = null)
 function skst_nav()
 {
 	global $context, $user_info;
-	echo '<div class="cat_bar"><h3 class="catbg">', skst_t('name'), '</h3></div><nav class="skst_nav">';
+	echo '<div class="cat_bar"><h3 class="catbg">', skst_h(skst_shop_name()), '</h3></div><nav class="skst_nav">';
 	skst_link('catalog', 'catalog');
 	if ($context['skst_buy'])
 		echo '<a class="button" href="', skst_url('cart'), '">', skst_t('cart'), $context['skst_cart_count'] ? ' <span class="amt">' . (int) $context['skst_cart_count'] . '</span>' : '', '</a> ';
@@ -97,7 +97,16 @@ function skst_price_label($p)
 {
 	if (!isset($p['min_price']))
 		return skst_money($p['price'], $p['currency']);
-	return ((int) $p['min_price'] !== (int) $p['max_price'] ? skst_t('from') . ' ' : '') . skst_money($p['min_price'], $p['currency']);
+	return ((int) $p['min_price'] !== (int) $p['max_price'] ? skst_t('from') . ' ' : '') . skst_money($p['min_price'], $p['currency']) . skst_was($p, (int) $p['max_price']);
+}
+/** The old price, crossed out, while it is higher than anything the buyer could pay now. */
+function skst_was($p, $highest)
+{
+	return (int) ($p['was_price'] ?? 0) > $highest ? ' <s class="skst_was"><span class="skst_sr">' . skst_t('was') . ' </span>' . skst_money($p['was_price'], $p['currency']) . '</s>' : '';
+}
+function skst_small_url($image)
+{
+	return skst_url('image', array('size' => 's', 'id' => $image));
 }
 function skst_totals($o, $currency)
 {
@@ -174,7 +183,7 @@ function skst_card($p, $manage)
 {
 	echo '<article class="skst_card windowbg">';
 	if ($p['image_id'])
-		echo '<a class="skst_card_img" href="', skst_url('product', array('id' => $p['id'])), '"><img loading="lazy" alt="" src="', skst_url('image', array('id' => $p['image_id'])), '"></a>';
+		echo '<a class="skst_card_img" href="', skst_url('product', array('id' => $p['id'])), '"><img loading="lazy" alt="" src="', skst_small_url($p['image_id']), '"></a>';
 	echo '<h4><a href="', skst_url('product', array('id' => $p['id'])), '">', skst_h($p['title']), '</a></h4>
 		<p class="skst_meta">', skst_t($p['kind']), (int) $p['reviews'] ? ' &middot; ' . skst_stars((float) $p['rating'], (int) $p['reviews']) : '', '</p>
 		<p><span class="skst_price">', skst_price_label($p), '</span> ', skst_inventory($p), $p['featured'] && $manage ? ' <span class="skst_badge">' . skst_t('featured') . '</span>' : '', '</p>';
@@ -196,12 +205,12 @@ function template_skst_product()
 	if ($context['skst_images'])
 	{
 		$first = $context['skst_images'][0];
-		echo '<a href="', skst_url('image', array('id' => $first['id'])), '" target="_blank" rel="noopener" id="skst_main_link"><img class="skst_gallery_main" id="skst_main_img" alt="" src="', skst_url('image', array('id' => $first['id'])), '"></a>';
+		echo '<a href="', skst_url('image', array('id' => $first['id'])), '" target="_blank" rel="noopener" id="skst_main_link"><img class="skst_gallery_main" id="skst_main_img" alt="', skst_h($p['title']), '" src="', skst_url('image', array('id' => $first['id'])), '"></a>';
 		if (count($context['skst_images']) > 1)
 		{
 			echo '<div class="skst_thumbs">';
 			foreach ($context['skst_images'] as $n => $img)
-				echo '<a href="', skst_url('image', array('id' => $img['id'])), '" class="skst_thumb', $n ? '' : ' skst_thumb_on', '"><img loading="lazy" alt="" src="', skst_url('image', array('id' => $img['id'])), '"></a>';
+				echo '<a href="', skst_url('image', array('id' => $img['id'])), '" class="skst_thumb', $n ? '' : ' skst_thumb_on', '"><img loading="lazy" alt="', skst_t('image'), ' ', $n + 1, '" src="', skst_small_url($img['id']), '"></a>';
 			echo '</div>
 			<script>
 				document.querySelectorAll(".skst_thumb").forEach(function (a) {
@@ -232,9 +241,9 @@ function template_skst_product()
 	$lo = min($context['skst_prices']);
 	$hi = max($context['skst_prices']);
 	$base = ($lo === $hi ? '' : skst_t('from') . ' ') . skst_money($lo, $p['currency']);
-	echo '<p><span class="skst_price skst_price_big" id="skst_price" data-base="', skst_h(html_entity_decode($base, ENT_QUOTES, 'UTF-8')), '">', $base, '</span> ', skst_inventory($stockRow), '</p>';
+	echo '<p><span class="skst_price skst_price_big" id="skst_price" data-base="', skst_h(html_entity_decode($base, ENT_QUOTES, 'UTF-8')), '">', $base, '</span> ', skst_was($p, $hi), ' ', skst_inventory($stockRow), '</p>';
 	if ($p['kind'] === 'group' && $context['skst_group_name'] !== '')
-		echo '<p class="information">', sprintf((int) $p['group_days'] ? skst_t('group_for_days') : skst_t('group_forever'), skst_h($context['skst_group_name']), (int) $p['group_days']), '</p>';
+		echo '<p class="information">', sprintf((int) $p['group_days'] ? skst_t('group_for_days') : skst_t('group_forever'), skst_person($context['skst_group_name']), (int) $p['group_days']), '</p>';
 	if ($context['skst_can_buy_this'] && (int) $stockRow['stock'] !== 0)
 	{
 		skst_form('cartchange', $p['id'], false, 'skst_addform');
@@ -295,7 +304,7 @@ function template_skst_product()
 			echo '<p class="windowbg">', skst_t('no_reviews'), '</p>';
 		foreach ($context['skst_reviews'] as $r)
 		{
-			echo '<div class="windowbg skst_review">', skst_stars((int) $r['rating']), ' <strong><a href="', skst_h($scripturl . '?action=profile;u=' . (int) $r['member']), '">', skst_h($r['member_name']), '</a></strong>
+			echo '<div class="windowbg skst_review">', skst_stars((int) $r['rating']), ' <strong><a href="', skst_h($scripturl . '?action=profile;u=' . (int) $r['member']), '">', skst_person($r['member_name']), '</a></strong>
 				<span class="smalltext">', timeformat((int) $r['stamp']), ' &middot; ', skst_t('verified'), '</span>', !(int) $r['approved'] ? ' <span class="skst_badge skst_badge_off">' . skst_t('awaiting_approval') . '</span>' : '';
 			if ($r['body'] !== '')
 				echo '<p>', nl2br(skst_h($r['body'])), '</p>';
@@ -353,6 +362,7 @@ function template_skst_edit()
 		echo '<p><label>', skst_t('kind'), ' <select name="kind" id="skst_kind"><option value="physical">', skst_t('physical'), '</option><option value="digital">', skst_t('digital'), '</option><option value="group">', skst_t('group'), '</option></select></label>
 			<span class="smalltext">', skst_t('kind_fixed'), '</span></p>';
 	echo '<p><label>', skst_t('price'), ' (', $cur, ') <input required name="price" inputmode="decimal" pattern="[0-9]{1,6}(\.[0-9]{1,2})?" value="', number_format(($p['price'] ?? 0) / 100, 2, '.', ''), '"></label>
+		<label>', skst_t('was_price'), ' (', $cur, ') <input name="was_price" inputmode="decimal" size="8" value="', !empty($p['was_price']) ? number_format($p['was_price'] / 100, 2, '.', '') : '', '"></label>
 		<label>', skst_t('inventory'), ' <input required type="number" name="stock" min="-1" max="999999" value="', (int) ($p['stock'] ?? -1), '"></label></p>
 		<p><label>', skst_t('product_tax_rate'), ' <input name="tax_rate" inputmode="decimal" size="6" value="', isset($p['tax_rate']) && (int) $p['tax_rate'] >= 0 ? rtrim(rtrim(number_format($p['tax_rate'] / 100, 2, '.', ''), '0'), '.') : '', '"> %</label></p>
 		<p><label><input type="checkbox" name="active"', !$p || $p['active'] ? ' checked' : '', '> ', skst_t('active'), '</label>
@@ -378,14 +388,14 @@ function template_skst_edit()
 	{
 		echo '<fieldset class="skst_kind_group"><legend>', skst_t('section_group'), '</legend><p><label>', skst_t('group_id'), ' <select name="group_id"><option value="0">', skst_t('choose'), '</option>';
 		foreach ($context['skst_groups'] as $g)
-			echo '<option value="', (int) $g['id_group'], '"', (int) ($p['group_id'] ?? 0) === (int) $g['id_group'] ? ' selected' : '', '>', skst_h($g['group_name']), '</option>';
+			echo '<option value="', (int) $g['id_group'], '"', (int) ($p['group_id'] ?? 0) === (int) $g['id_group'] ? ' selected' : '', '>', skst_person($g['group_name']), '</option>';
 		echo '</select></label> <label>', skst_t('group_days'), ' <input type="number" name="group_days" min="0" max="9999" value="', (int) ($p['group_days'] ?? 30), '"></label></p>
 			<p class="smalltext">', skst_t('group_help'), '</p></fieldset>';
 	}
 
 	echo '<fieldset><legend>', skst_t('section_images'), '</legend>';
 	foreach ($context['skst_images'] as $img)
-		echo '<label class="skst_thumb_edit"><img alt="" src="', skst_url('image', array('id' => $img['id'])), '"><br><input type="checkbox" name="remove_image[]" value="', (int) $img['id'], '"> ', skst_t('remove'), '</label>';
+		echo '<label class="skst_thumb_edit"><img alt="" src="', skst_small_url($img['id']), '"><br><input type="checkbox" name="remove_image[]" value="', (int) $img['id'], '"> ', skst_t('remove'), '</label>';
 	echo '<p><label>', skst_t('photo'), ' <input type="file" name="images[]" multiple accept="image/png,image/jpeg,image/gif,image/webp"></label></p></fieldset>';
 
 	if (!$p || $kind !== 'group')
@@ -411,10 +421,16 @@ function template_skst_edit()
 	echo '<fieldset><legend>', skst_t('section_access'), '</legend><p class="smalltext">', skst_t('allowed_help'), '</p><p class="skst_checks">';
 	$allowed = skst_csv_ints($p['allowed_groups'] ?? '');
 	foreach ($context['skst_all_groups'] as $g)
-		echo '<label><input type="checkbox" name="allowed_groups[]" value="', (int) $g['id_group'], '"', in_array((int) $g['id_group'], $allowed, true) ? ' checked' : '', '> ', skst_h((int) $g['id_group'] === 0 ? skst_t('regular_members') : $g['group_name']), '</label> ';
+		echo '<label><input type="checkbox" name="allowed_groups[]" value="', (int) $g['id_group'], '"', in_array((int) $g['id_group'], $allowed, true) ? ' checked' : '', '> ', skst_h((int) $g['id_group'] === 0 ? $GLOBALS['txt']['skst_regular_members'] : skst_plain($g['group_name'])), '</label> ';
 	echo '</p></fieldset>';
 	skst_submit('save', 'button active');
-	echo '</form></div>';
+	echo '</form>';
+	if (!empty($context['skst_can_remove']))
+	{
+		skst_form('remove', $p['id']);
+		echo '<button type="submit" class="button you_sure" data-confirm="', skst_t('remove_product_confirm'), '">', skst_t('remove_product'), '</button> <span class="smalltext">', skst_t('remove_product_help'), '</span></form>';
+	}
+	echo '</div>';
 	if (!$p)
 		echo '
 	<script>
@@ -440,6 +456,7 @@ function template_skst_cart()
 	global $context;
 	skst_nav();
 	$q = $context['skst_quote'];
+	$f = $context['skst_form'];
 	if (!$q['items'])
 	{
 		echo '<p class="information">', skst_t('empty_cart'), '</p>';
@@ -461,6 +478,8 @@ function template_skst_cart()
 		echo '</form></td><td>', skst_money($it['amount'], $p['currency']), '</td></tr>';
 	}
 	echo '</tbody></table>';
+	if (!empty($context['skst_form_error']) && $context['skst_form_error'] !== $q['problem'])
+		echo '<p class="errorbox" role="alert">', skst_t($context['skst_form_error']), '</p>';
 	if ($q['problem'])
 	{
 		echo '<p class="errorbox">', skst_t($q['problem']), '</p>';
@@ -470,15 +489,15 @@ function template_skst_cart()
 	skst_form('review');
 	if ($q['physical'])
 	{
-		echo '<p><label>', skst_t('delivery'), ' <select name="delivery">';
+		echo '<p><label>', skst_t('delivery'), ' <select name="delivery" id="skst_delivery">';
 		if ($q['zones'])
-			echo '<option value="ship">', skst_t('ship'), '</option>';
+			echo '<option value="ship"', $f['delivery'] === 'ship' ? ' selected' : '', '>', skst_t('ship'), '</option>';
 		if ($q['pickup'])
-			echo '<option value="collect">', skst_t('collect'), '</option>';
+			echo '<option value="collect"', $f['delivery'] === 'collect' ? ' selected' : '', '>', skst_t('collect'), '</option>';
 		echo '</select></label>';
 		if ($q['zones'])
 		{
-			echo ' <label>', skst_t('zone'), ' <select name="zone">';
+			echo ' <label class="skst_ship_only">', skst_t('zone'), ' <select name="zone">';
 			foreach ($q['zones'] as $z)
 			{
 				$bits = array(skst_money($z['base'], $q['currency']));
@@ -486,19 +505,27 @@ function template_skst_cart()
 					$bits[] = '+ ' . skst_money($z['per_kg'], $q['currency']) . '/kg';
 				if ((int) $z['free_over'])
 					$bits[] = sprintf(skst_t('free_over'), skst_money($z['free_over'], $q['currency']));
-				echo '<option value="', (int) $z['id'], '">', skst_h($z['name']), ' (', implode(', ', $bits), ')</option>';
+				echo '<option value="', (int) $z['id'], '"', (int) $z['id'] === (int) $f['zone'] ? ' selected' : '', '>', skst_h($z['name']), ' (', implode(', ', $bits), ')</option>';
 			}
 			echo '</select></label>';
 		}
-		echo '</p><p><label>', skst_t('destination'), '<br><textarea name="destination" rows="4" maxlength="1000" class="skst_wide"></textarea></label></p>';
+		echo '</p>';
+		if ($q['zones'])
+			echo '<p class="skst_ship_only"><label>', skst_t('destination'), '<br><textarea name="destination" rows="4" maxlength="1000" class="skst_wide" autocomplete="shipping street-address">', skst_h($f['address']), '</textarea></label></p>
+			<script>
+				(function () {
+					var d = document.getElementById("skst_delivery");
+					function show() { document.querySelectorAll(".skst_ship_only").forEach(function (e) { e.hidden = d.value !== "ship"; }); }
+					d.addEventListener("change", show);
+					show();
+				})();
+			</script>';
 	}
-	echo '<p><label>', skst_t('buyer_note'), '<br><textarea name="note" rows="2" maxlength="500" class="skst_wide" placeholder="', skst_t('buyer_note_hint'), '"></textarea></label></p>
-		<p><label>', skst_t('coupon'), ' <input name="coupon" maxlength="40" autocomplete="off"></label></p>
-		<p><label>', skst_t('method'), ' <select name="method"><option value="manual">', skst_t('manual'), '</option>';
-	if (skst_stripe_enabled())
-		echo '<option value="stripe">', skst_t('stripe'), '</option>';
-	if (skst_paypal_enabled())
-		echo '<option value="paypal">', skst_t('paypal'), '</option>';
+	echo '<p><label>', skst_t('buyer_note'), '<br><textarea name="note" rows="2" maxlength="500" class="skst_wide" placeholder="', skst_t('buyer_note_hint'), '">', skst_h($f['note']), '</textarea></label></p>
+		<p><label>', skst_t('coupon'), ' <input name="coupon" maxlength="40" autocomplete="off" value="', skst_h($f['code']), '"></label></p>
+		<p><label>', skst_t('method'), ' <select name="method">';
+	foreach ($context['skst_methods'] as $m)
+		echo '<option value="', $m, '"', $f['method'] === $m ? ' selected' : '', '>', skst_t($m), '</option>';
 	echo '</select></label></p>';
 	skst_submit('review', 'button active');
 	echo '</form></div>';
@@ -506,12 +533,12 @@ function template_skst_cart()
 
 function template_skst_review()
 {
-	global $context;
+	global $context, $modSettings;
 	skst_nav();
 	$q = $context['skst_quote'];
 	$s = $context['skst_selection'];
 	$pr = $context['skst_priced'];
-	echo '<section class="roundframe"><h2>', skst_t('review'), '</h2><ul class="skst_lines">';
+	echo '<section class="roundframe skst_review_page"><h2>', skst_t('review'), '</h2><ul class="skst_lines">';
 	foreach ($q['items'] as $i => $it)
 		echo '<li>', (int) $it['qty'], ' &times; ', skst_h($it['product']['title']), $it['variant'] ? ' &ndash; ' . skst_h($it['variant']['label']) : '', ' &middot; ', skst_money($it['amount'], $q['currency']),
 			$pr['lines'][$i]['discount'] ? ' <span class="smalltext">(&minus;' . skst_money($pr['lines'][$i]['discount'], $q['currency']) . ')</span>' : '', '</li>';
@@ -523,6 +550,8 @@ function template_skst_review()
 	skst_totals($pr + array('subtotal' => $q['subtotal'], 'delivery' => $s['delivery']), $q['currency']);
 	skst_form('checkout');
 	skst_hidden('ticket', $_SESSION['skst_ticket']);
+	if (trim((string) ($modSettings['skst_terms'] ?? '')) !== '')
+		echo '<div class="skst_terms">', skst_rich($modSettings['skst_terms']), '</div><p><label><input type="checkbox" name="terms" value="1" required> ', skst_t('agree_terms'), '</label></p>';
 	skst_submit('place', 'button active');
 	echo ' <a class="button" href="', skst_url('cart'), '">', skst_t('back_to_cart'), '</a></form></section>';
 }
@@ -566,7 +595,7 @@ function skst_orders_list($page)
 		{
 			echo '<tr class="windowbg"><td><a href="', skst_url('order', array('id' => $o['id'])), '">#', (int) $o['id'], '</a></td>';
 			if ($page === 'queue')
-				echo '<td><a href="', skst_h($scripturl . '?action=profile;u=' . (int) $o['buyer']), '">', skst_h($o['buyer_name']), '</a></td>';
+				echo '<td><a href="', skst_h($scripturl . '?action=profile;u=' . (int) $o['buyer']), '">', skst_person($o['buyer_name']), '</a></td>';
 			echo '<td><span class="skst_state skst_state_', skst_h($o['state']), '">', skst_t($o['state']), '</span> <span class="smalltext">', skst_t($o['pay_method']), '</span></td>
 				<td>', skst_money($o['total'], $o['currency']), (int) $o['refunded'] ? ' <span class="smalltext">(&minus;' . skst_money($o['refunded'], $o['currency']) . ')</span>' : '', '</td><td>', timeformat((int) $o['stamp']), '</td></tr>';
 		}
@@ -588,7 +617,7 @@ function template_skst_order()
 	echo '<article class="roundframe skst_order"><h2>', skst_t('order'), ' #', $id, ' <span class="skst_state skst_state_', skst_h($o['state']), '">', skst_t($o['state']), '</span></h2>
 		<p class="skst_meta">', timeformat((int) $o['stamp']), ' &middot; ', skst_t($o['pay_method']), ' &middot; ', skst_t($o['delivery']), $o['zone_name'] !== '' ? ' (' . skst_h($o['zone_name']) . ')' : '', '</p>';
 	if ($context['skst_manage'])
-		echo '<p>', skst_t('buyer'), ': <a href="', skst_h($scripturl . '?action=profile;u=' . (int) $o['buyer']), '">', skst_h($o['buyer_name'] !== '' ? $o['buyer_name'] : '#' . (int) $o['buyer']), '</a>',
+		echo '<p>', skst_t('buyer'), ': <a href="', skst_h($scripturl . '?action=profile;u=' . (int) $o['buyer']), '">', skst_person($o['buyer_name'] !== '' ? $o['buyer_name'] : '#' . (int) $o['buyer']), '</a>',
 			$o['email'] !== '' ? ' &middot; <a href="mailto:' . skst_h($o['email']) . '">' . skst_h($o['email']) . '</a>' : '', '</p>';
 	echo '<div class="skst_toolbar">';
 	skst_link('receipt', 'receipt', array('id' => $id));
@@ -623,7 +652,7 @@ function template_skst_order()
 	}
 	echo '</tbody></table>';
 	foreach ($context['skst_grants'] as $g)
-		echo '<p class="information">', sprintf(skst_t('grant_line'), skst_h($g['group_name'] ?? '#' . $g['group_id']), (int) $g['expires'] ? timeformat((int) $g['expires']) : skst_t('forever')), (int) $g['active'] ? '' : ' (' . skst_t('ended') . ')', '</p>';
+		echo '<p class="information">', sprintf(skst_t('grant_line'), skst_person($g['group_name'] ?? '#' . $g['group_id']), (int) $g['expires'] ? timeformat((int) $g['expires']) : skst_t('forever')), (int) $g['active'] ? '' : ' (' . skst_t('ended') . ')', '</p>';
 	skst_totals($o, $cur);
 	if ($o['promo'] !== '')
 		echo '<p>', skst_t('coupon'), ' ', skst_h($o['promo']), '</p>';
@@ -657,11 +686,18 @@ function template_skst_order()
 				echo '</form>';
 			}
 		}
+		if ($owner)
+		{
+			skst_form('cancel', $id, false, 'skst_inline');
+			echo '<button type="submit" class="button you_sure" data-confirm="', skst_t('cancel_mine_confirm'), '">', skst_t('cancel_mine'), '</button></form>';
+		}
 	}
 
 	if ($context['skst_manage'])
 	{
 		echo '<div class="skst_staff"><h3>', skst_t('staff_actions'), '</h3>';
+		if ((int) $o['terms_at'])
+			echo '<p class="smalltext">', sprintf(skst_t('agreed_on'), timeformat((int) $o['terms_at'])), '</p>';
 		$actions = array();
 		if ($o['state'] === 'pending' && $o['pay_method'] === 'manual')
 			$actions[] = 'paid';
@@ -669,6 +705,8 @@ function template_skst_order()
 			$actions[] = 'cancelled';
 		if ($o['state'] === 'paid')
 			$actions[] = 'fulfilled';
+		if ($live && !(int) $o['total'])
+			$actions[] = 'cancelled';
 		foreach ($actions as $state)
 		{
 			skst_form('transition', $id, false, 'skst_inline');
@@ -687,6 +725,7 @@ function template_skst_order()
 		if ($live && (int) $o['total'] > (int) $o['refunded'])
 		{
 			skst_form('refund', $id, false, 'skst_refund');
+			skst_hidden('seen', (int) $o['refunded']);
 			echo '<label>', skst_t('refund_amount'), ' (', skst_h($cur), ') <input name="amount" inputmode="decimal" value="', number_format(((int) $o['total'] - (int) $o['refunded']) / 100, 2, '.', ''), '"></label>
 				<label>', skst_t('refund_note'), ' <input name="note" maxlength="255"></label> ';
 			$restockable = array();
@@ -734,7 +773,7 @@ function template_skst_receipt()
 	echo '</header><h2>', skst_t((int) $o['tax'] && !empty($modSettings['skst_tax_number']) ? 'invoice' : 'receipt'), ' #', (int) $o['id'], '</h2>
 		<p>', skst_t('date'), ': ', timeformat((int) $o['stamp'], false), (int) $o['paid_at'] ? ' &middot; ' . skst_t('paid_on') . ' ' . timeformat((int) $o['paid_at'], false) : '', '<br>',
 		skst_t('state'), ': ', skst_t($o['state']), ' &middot; ', skst_t($o['pay_method']), '</p>
-		<p><strong>', skst_h($o['buyer_name']), '</strong>', $o['destination'] !== '' ? '<br>' . nl2br(skst_h($o['destination'])) : '', '</p>', (string) $o['buyer_note'] !== '' ? '<p><strong>' . skst_t('buyer_note') . ':</strong> ' . nl2br(skst_h($o['buyer_note'])) . '</p>' : '', '
+		<p><strong>', skst_person($o['buyer_name']), '</strong>', $o['destination'] !== '' ? '<br>' . nl2br(skst_h($o['destination'])) : '', '</p>', (string) $o['buyer_note'] !== '' ? '<p><strong>' . skst_t('buyer_note') . ':</strong> ' . nl2br(skst_h($o['buyer_note'])) . '</p>' : '', '
 		<table class="skst_print_table"><thead><tr><th>', skst_t('item'), '</th><th>', skst_t('qty'), '</th><th>', skst_t('price'), '</th>', (int) $o['tax'] ? '<th>' . skst_h($modSettings['skst_tax_label'] ?? 'VAT') . '</th>' : '', '<th>', skst_t('line_total'), '</th></tr></thead><tbody>';
 	foreach ($context['skst_lines'] as $l)
 		echo '<tr><td>', skst_h($l['title']), $l['variant_label'] !== '' ? ' &ndash; ' . skst_h($l['variant_label']) : '', '</td><td>', (int) $l['qty'], '</td><td>', skst_money($l['price'], $cur), '</td>',
@@ -749,7 +788,7 @@ function template_skst_slip()
 	$o = $context['skst_order'];
 	skst_print_head($context['page_title']);
 	echo '<h1>', skst_t('slip'), ' #', (int) $o['id'], '</h1><p>', skst_h(un_htmlspecialchars($mbname)), ' &middot; ', timeformat((int) $o['stamp'], false), '</p>
-		<h2>', skst_t('ship_to'), '</h2><p class="skst_address"><strong>', skst_h($o['buyer_name']), '</strong><br>', nl2br(skst_h($o['destination'] !== '' ? $o['destination'] : $GLOBALS['txt']['skst_collect'])), '</p>
+		<h2>', skst_t('ship_to'), '</h2><p class="skst_address"><strong>', skst_person($o['buyer_name']), '</strong><br>', nl2br(skst_h($o['destination'] !== '' ? $o['destination'] : $GLOBALS['txt']['skst_collect'])), '</p>
 		<table class="skst_print_table"><thead><tr><th>', skst_t('item'), '</th><th>', skst_t('qty'), '</th><th>', skst_t('weight'), '</th><th>&#10003;</th></tr></thead><tbody>';
 	foreach ($context['skst_lines'] as $l)
 		if ($l['kind'] === 'physical')
@@ -771,7 +810,7 @@ function template_skst_saved()
 	echo '<div class="skst_grid">';
 	foreach (array_slice($context['skst_rows'], 0, 30) as $p)
 	{
-		echo '<article class="skst_card windowbg"><h4><a href="', skst_url('product', array('id' => $p['id'])), '">', skst_h($p['title']), '</a></h4><p><span class="skst_price">', skst_price_label($p), '</span> ', skst_inventory($p), '</p>';
+		echo '<article class="skst_card windowbg">', $p['image_id'] ? '<a class="skst_card_img" href="' . skst_url('product', array('id' => $p['id'])) . '"><img loading="lazy" alt="" src="' . skst_small_url($p['image_id']) . '"></a>' : '', '<h4><a href="', skst_url('product', array('id' => $p['id'])), '">', skst_h($p['title']), '</a></h4><p><span class="skst_price">', skst_price_label($p), '</span> ', skst_inventory($p), '</p>';
 		if ((int) $p['min_price'] < (int) $p['baseline'])
 			echo '<p class="skst_good">', skst_t('price_drop'), ' ', skst_money($p['baseline'] - $p['min_price'], $p['currency']), '</p>';
 		if ($p['was_empty'] && (int) $p['stock'] !== 0)

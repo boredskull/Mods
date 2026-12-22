@@ -1,6 +1,6 @@
 <?php
 /**
- * AdPro 1.1.1 - events (alerts, emails, ecosystem) and the hourly scheduled task.
+ * AdPro 1.2.0 - events (alerts, emails, ecosystem) and the hourly scheduled task.
  *
  * @package AdPro
  * @author BoredSkull https://boredskull.net
@@ -8,6 +8,8 @@
  */
 if (!defined('SMF'))
 	die('No direct access');
+
+require_once __DIR__ . '/AdProCore.php';
 
 /**
  * $event: order_created, order_paid, order_cancelled, order_refunded, campaign_live, campaign_review,
@@ -87,48 +89,109 @@ function adp_staff_ids($except)
 
 function adp_alert($members, $action, $contentId, $label)
 {
-	global $smcFunc;
+	global $smcFunc, $sourcedir;
 	$members = array_values(array_unique(array_filter(array_map('intval', $members))));
 	if (!$members)
 		return;
+	// Members choose under Profile > Notifications.
+	require_once $sourcedir . '/Subs-Notify.php';
+	$type = 'adp_' . (strpos($action, 'staff_') === 0 ? 'staff' : (strpos($action, 'order_') === 0 ? 'order' : 'campaign'));
+	$prefs = getNotifyPrefs($members, $type, true);
 	$rows = array();
+	$told = array();
 	foreach ($members as $m)
-		$rows[] = array(time(), $m, 0, '', 'adpro', (int) $contentId, $action, 0, json_encode(array('label' => $label)));
+		if ((int) ($prefs[$m][$type] ?? 1) & 1)
+		{
+			$rows[] = array(time(), $m, 0, '', 'adpro', (int) $contentId, $action, 0, json_encode(array('label' => adp_emoji($label))));
+			$told[] = $m;
+		}
+	if (!$rows)
+		return;
 	$smcFunc['db_insert']('insert', '{db_prefix}user_alerts', array('alert_time' => 'int', 'id_member' => 'int', 'id_member_started' => 'int', 'member_name' => 'string',
 		'content_type' => 'string', 'content_id' => 'int', 'content_action' => 'string', 'is_read' => 'int', 'extra' => 'string'), $rows, array('id_alert'));
-	updateMemberData($members, array('alerts' => '+'));
+	updateMemberData($told, array('alerts' => '+'));
 }
 
-function adp_mail($event, $o, $c, $member)
+/** Text and link of each alert (integrate_fetch_alerts). */
+function adp_show_alerts(&$alerts)
 {
-	global $txt, $modSettings, $scripturl, $mbname, $sourcedir;
-	if (empty($modSettings['adp_email_advertiser']) || !isset($txt['adp_mail_' . $event . '_subject']) || !$member)
+	global $scripturl;
+	foreach ($alerts as $id => $a)
+	{
+		if (($a['content_type'] ?? '') !== 'adpro')
+			continue;
+		$cid = (int) $a['content_id'];
+		$action = $a['content_action'];
+		if ($action === 'waitlist_open')
+			$url = '?action=adpro;sa=buy;package=' . $cid;
+		elseif ($action === 'staff_share')
+			$url = '?action=admin;area=adpro;sa=share';
+		elseif ($action === 'staff_review')
+			$url = '?action=admin;area=adpro;sa=campaigns;edit=' . $cid;
+		else
+			$url = '?action=adpro;sa=' . (strpos($action, 'campaign_') === 0 ? 'campaign' : 'order') . ';id=' . $cid;
+		$label = adp_h($a['extra']['label'] ?? '#' . $cid);
+		// SMF sends a click on the alert to content_link, so that has to be the bare address.
+		$alerts[$id]['extra']['content_link'] = $scripturl . $url;
+		$alerts[$id]['extra']['adp_link'] = !empty($a['show_links']) ? '<a href="' . $scripturl . $url . '">' . $label . '</a>' : '<strong>' . $label . '</strong>';
+	}
+}
+
+/** Deleted members: their waiting-list places, preferences and shared code go. Campaigns and orders stay, for the accounts. */
+function adp_forget_members($users)
+{
+	$users = array_values(array_filter(array_map('intval', $users)));
+	if (!$users)
+		return;
+	foreach (array('waitlist', 'advertisers', 'share') as $table)
+		adp_query('DELETE FROM {db_prefix}adp_' . $table . ' WHERE member IN ({array_int:users})', array('users' => $users));
+	adp_flush_cache();
+}
+
+/** Sends one of the emails: $txt['adp_mail_<key>_subject'] and _body, with {placeholders}. */
+function adp_mail_member($member, $key, $vars)
+{
+	global $txt, $mbname, $sourcedir;
+	if (!isset($txt['adp_mail_' . $key . '_subject']) || !$member)
 		return;
 	$m = adp_row('SELECT real_name, email_address FROM {db_prefix}members WHERE id_member = {int:id}', array('id' => (int) $member));
 	if (!$m || !filter_var($m['email_address'], FILTER_VALIDATE_EMAIL))
 		return;
 	require_once $sourcedir . '/Subs-Post.php';
-	$r = array(
-		'{forum}' => un_htmlspecialchars($mbname),
-		'{name}' => $m['real_name'],
+	$vars = array_map('adp_emoji', $vars) + array('{forum}' => un_htmlspecialchars($mbname), '{name}' => html_entity_decode($m['real_name'], ENT_QUOTES, 'UTF-8'));
+	sendmail($m['email_address'], strtr($txt['adp_mail_' . $key . '_subject'], $vars), strtr($txt['adp_mail_' . $key . '_body'], $vars), null, 'adp' . $key, false, 2);
+}
+
+function adp_mail($event, $o, $c, $member)
+{
+	global $modSettings, $scripturl;
+	if (empty($modSettings['adp_email_advertiser']))
+		return;
+	adp_mail_member($member, $event, array(
 		'{campaign}' => (string) ($c['name'] ?? ''),
 		'{order}' => isset($o['id']) ? '#' . (int) $o['id'] : '',
 		'{amount}' => isset($o['amount']) ? $o['currency'] . ' ' . adp_decimal((int) $o['amount']) : '',
 		'{reason}' => (string) ($c['reject_reason'] ?? ''),
 		'{order_url}' => isset($o['id']) ? $scripturl . '?action=adpro;sa=order;id=' . (int) $o['id'] : '',
 		'{campaign_url}' => isset($c['id']) ? $scripturl . '?action=adpro;sa=campaign;id=' . (int) $c['id'] : '',
-	);
-	sendmail($m['email_address'], strtr($txt['adp_mail_' . $event . '_subject'], $r), strtr($txt['adp_mail_' . $event . '_body'], $r), null, 'adp' . $event, false, 2);
+	));
+}
+
+/** Ends a running campaign and tells its owner, once. */
+function adp_finish($c)
+{
+	adp_query('UPDATE {db_prefix}adp_campaigns SET state = {string:e} WHERE id = {int:id} AND state = {string:a}', array('e' => 'expired', 'id' => (int) $c['id'], 'a' => 'active'));
+	if (adp_affected())
+		adp_on_event('campaign_expired', array(), array_merge($c, array('state' => 'expired')));
 }
 
 /* ----- hourly task ----- */
 
 function adp_task_hourly()
 {
-	global $sourcedir, $modSettings;
-	require_once $sourcedir . '/AdPro.php';
-	require_once $sourcedir . '/AdProPayments.php';
-	loadLanguage('AdPro');
+	global $modSettings;
+	loadLanguage('AdProAds+AdPro');
+	adp_add_up();
 	$now = time();
 
 	// 1. Unpaid orders past the limit: check the gateway, then cancel.
@@ -141,17 +204,13 @@ function adp_task_hourly()
 	foreach (adp_rows('SELECT * FROM {db_prefix}adp_campaigns WHERE state = {string:a} AND ((ends > 0 AND ends <= {int:now})
 		OR (billing = {string:imp} AND impressions >= quota) OR (billing = {string:clk} AND clicks >= quota)) ORDER BY id LIMIT 200',
 		array('a' => 'active', 'now' => $now, 'imp' => 'impressions', 'clk' => 'clicks')) as $c)
-	{
-		adp_query('UPDATE {db_prefix}adp_campaigns SET state = {string:e} WHERE id = {int:id} AND state = {string:a}', array('e' => 'expired', 'id' => (int) $c['id'], 'a' => 'active'));
-		if (adp_affected())
-			adp_on_event('campaign_expired', array(), array_merge($c, array('state' => 'expired')));
-	}
+		adp_finish($c);
 
-	// 3. Ending soon: one reminder per campaign (reset by renewing).
+	// 3. Ending soon: one reminder per campaign (reset by renewing), and never before half of it has run.
 	$soon = $now + max(1, (int) ($modSettings['adp_remind_days'] ?? 3)) * 86400;
-	foreach (adp_rows('SELECT * FROM {db_prefix}adp_campaigns WHERE state = {string:a} AND reminded = 0 AND member > 0 AND ((ends > 0 AND ends <= {int:soon})
+	foreach (adp_rows('SELECT * FROM {db_prefix}adp_campaigns WHERE state = {string:a} AND reminded = 0 AND member > 0 AND ((ends > 0 AND ends <= {int:soon} AND (ends - {int:now}) * 2 <= ends - starts)
 		OR (billing = {string:imp} AND quota > 0 AND impressions * 10 >= quota * 9) OR (billing = {string:clk} AND quota > 0 AND clicks * 10 >= quota * 9)) ORDER BY id LIMIT 200',
-		array('a' => 'active', 'soon' => $soon, 'imp' => 'impressions', 'clk' => 'clicks')) as $c)
+		array('a' => 'active', 'soon' => $soon, 'now' => $now, 'imp' => 'impressions', 'clk' => 'clicks')) as $c)
 	{
 		adp_query('UPDATE {db_prefix}adp_campaigns SET reminded = 1 WHERE id = {int:id}', array('id' => (int) $c['id']));
 		adp_on_event('campaign_expiring', array(), $c);
@@ -171,20 +230,6 @@ function adp_task_hourly()
 	return true;
 }
 
-/** Emails a member using $txt['adp_mail_<key>_subject'] and _body, with {placeholders}. */
-function adp_mail_member($member, $key, $vars)
-{
-	global $txt, $mbname, $sourcedir;
-	if (!isset($txt['adp_mail_' . $key . '_subject']))
-		return;
-	$m = adp_row('SELECT real_name, email_address FROM {db_prefix}members WHERE id_member = {int:id}', array('id' => (int) $member));
-	if (!$m || !filter_var($m['email_address'], FILTER_VALIDATE_EMAIL))
-		return;
-	require_once $sourcedir . '/Subs-Post.php';
-	$vars += array('{forum}' => un_htmlspecialchars($mbname), '{name}' => $m['real_name']);
-	sendmail($m['email_address'], strtr($txt['adp_mail_' . $key . '_subject'], $vars), strtr($txt['adp_mail_' . $key . '_body'], $vars), null, 'adp' . $key, false, 2);
-}
-
 function adp_task_waitlist($now)
 {
 	global $scripturl;
@@ -196,11 +241,8 @@ function adp_task_waitlist($now)
 		$k = adp_package((int) $row['package_id']);
 		if (!$k || !(int) $k['slots'])
 			continue;
-		$used = adp_row('SELECT COUNT(*) AS n FROM {db_prefix}adp_campaigns WHERE package_id = {int:id} AND state IN ({array_string:live})',
-			array('id' => (int) $k['id'], 'live' => array('active', 'paused', 'pending_review', 'unpaid')));
-		// Members already told this week hold a place in the queue too.
-		$told = adp_row('SELECT COUNT(*) AS n FROM {db_prefix}adp_waitlist WHERE package_id = {int:id} AND notified > 0', array('id' => (int) $k['id']));
-		$free = (int) $k['slots'] - (int) $used['n'] - (int) $told['n'];
+		// Members already told this week hold a place too.
+		$free = (int) $k['slots'] - (adp_slots_used(array($k['id']))[(int) $k['id']] ?? 0);
 		if ($free <= 0)
 			continue;
 		foreach (adp_rows('SELECT id, member FROM {db_prefix}adp_waitlist WHERE package_id = {int:id} AND notified = 0 ORDER BY stamp, id LIMIT {int:n}',
@@ -220,7 +262,7 @@ function adp_task_weekly($now)
 {
 	global $smcFunc, $scripturl, $txt;
 	$weekStart = mktime(0, 0, 0, (int) date('n', $now), (int) date('j', $now) - ((int) date('N', $now) - 1), (int) date('Y', $now));
-	$from = (int) date('Ymd', $now - 7 * 86400);
+	$from = (int) date('Ymd', $now - 6 * 86400);
 	$members = adp_rows('SELECT DISTINCT c.member FROM {db_prefix}adp_campaigns AS c
 			LEFT JOIN {db_prefix}adp_advertisers AS a ON (a.member = c.member)
 		WHERE c.member > 0 AND (a.id IS NULL OR (a.weekly = 1 AND a.last_report < {int:week}))
@@ -232,7 +274,7 @@ function adp_task_weekly($now)
 		// Mark first, so a mail failure never sends the same report twice.
 		adp_query('UPDATE {db_prefix}adp_advertisers SET last_report = {int:now} WHERE member = {int:m}', array('now' => $now, 'm' => $m));
 		if (!adp_affected())
-			$smcFunc['db_insert']('ignore', '{db_prefix}adp_advertisers', array('member' => 'int', 'weekly' => 'int', 'last_report' => 'int'), array($m, 1, $now), array('id'));
+			$smcFunc['db_insert']('ignore', '{db_prefix}adp_advertisers', array('member' => 'int', 'weekly' => 'int', 'last_report' => 'int'), array($m, 1, $now), array('member'));
 		$lines = array();
 		$totalImp = 0;
 		$totalClk = 0;

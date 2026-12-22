@@ -1,31 +1,45 @@
 <?php
+/** MenuPro: the editor, Admin » Configuration » Modification Settings » MenuPro. */
 if (!defined('SMF'))
 	die('No direct access.');
 
-function menuProAdmin()
+const MENUPRO_URL = 'action=admin;area=modsettings;sa=menupro';
+const MENUPRO_ICONS = array('boards', 'home', 'calendar', 'members', 'people', 'mlist', 'membergroups', 'search', 'stats', 'features', 'posts', 'recent_posts', 'replies', 'poll', 'news', 'mail', 'personal_message',
+	'help', 'support', 'like', 'smiley', 'sticky', 'attachment', 'folder', 'packages', 'paid', 'themes', 'languages', 'time_online', 'history', 'www', 'notify_button', 'security', 'settings', 'admin', 'moderate', 'login', 'regcenter', 'none');
+
+function menuProAdmin($return_config = false)
 {
-	global $context, $txt, $smcFunc, $scripturl, $settings;
+	global $context, $txt, $smcFunc, $scripturl, $sourcedir, $user_info, $modSettings, $language;
+	if ($return_config)
+		return array();
 	isAllowedTo('admin_forum');
-	loadLanguage('MenuPro', '', false);
-	// A theme or translation may supply only part of the current language pack.
-	$txt += require $settings['default_theme_dir'] . '/languages/MenuProDefaults.english.php';
+	require_once $sourcedir . '/MenuProMenu.php';
+	require_once $sourcedir . '/MenuProStore.php';
 	loadTemplate('MenuPro');
-	loadCSSFile('menupro-admin.css', array('default_theme' => true), 'menupro_admin');
+	loadCSSFile('menupro-admin.css', array('default_theme' => true, 'minimize' => true), 'menupro_admin');
+	$context['page_title'] = $txt['mp_name'];
 	$context['sub_template'] = 'menupro';
-	$context['mp_base'] = $scripturl . '?action=admin;area=modsettings;sa=general';
-	$request = $smcFunc['db_query']('', 'SELECT draft, live, previous, revision FROM {db_prefix}menupro WHERE id = 1', array());
+	$context['mp_base'] = $scripturl . '?' . MENUPRO_URL;
+	$context['mp_session'] = $context['session_var'] . '=' . $context['session_id'];
+	// Have SMF build its menu afresh for this page, so that every button is seen even when the forum keeps its menu in the cache.
+	$context['mp_page'] = true;
+	$modSettings['settings_updated'] = time();
+
+	$request = $smcFunc['db_query']('', 'SELECT draft, live, revision FROM {db_prefix}menupro WHERE id = 1', array());
 	$state = $smcFunc['db_fetch_assoc']($request);
 	$smcFunc['db_free_result']($request);
-	if (!$state || !is_array($items = json_decode($state['draft'], true)))
+	if (!$state)
 		fatal_lang_error('mp_storage', false);
-	$items = MenuPro::normalise($items);
+	// A draft that can't be read is no reason to lock anybody out: start from the published menu.
+	$draft = json_decode((string) $state['draft'], true);
+	$context['mp_broken'] = !is_array($draft);
+	$live = MenuProStore::normalise(json_decode((string) $state['live'], true));
+	$draft = $context['mp_broken'] ? $live : MenuProStore::normalise($draft);
 
-	$rules = isset($items['_rules']) ? $items['_rules'] : array();
-	unset($items['_rules']);
 	$groups = array(0 => $txt['mp_regular']);
-	$request = $smcFunc['db_query']('', 'SELECT id_group, group_name FROM {db_prefix}membergroups ORDER BY group_name', array());
+	$request = $smcFunc['db_query']('', 'SELECT id_group, group_name FROM {db_prefix}membergroups ORDER BY min_posts, group_name', array());
 	while ($row = $smcFunc['db_fetch_assoc']($request))
-		$groups[(int) $row['id_group']] = html_entity_decode($row['group_name'], ENT_QUOTES, 'UTF-8');
+		$groups[(int) $row['id_group']] = MenuProStore::emoji(html_entity_decode($row['group_name'], ENT_QUOTES, 'UTF-8'));
 	$smcFunc['db_free_result']($request);
 
 	// Draft preview on the forum (administrators only, this session only).
@@ -36,125 +50,485 @@ function menuProAdmin()
 			$_SESSION['mp_preview'] = true;
 		else
 			unset($_SESSION['mp_preview']);
-		redirectexit($_GET['mp_preview'] ? '' : 'action=admin;area=modsettings;sa=general');
+		redirectexit($_GET['mp_preview'] ? '' : MENUPRO_URL);
 	}
 	// Download the draft as JSON, for backups and moving a menu to another forum.
 	if (isset($_GET['mp_export']))
 	{
 		checkSession('get');
-		menuProSend($state['draft']);
+		menuProSend($draft);
 	}
 
-	$id = isset($_GET['edit']) && is_string($_GET['edit']) ? $_GET['edit'] : '';
-	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mp_write']))
+	// Labels in the forum's other languages, if it has any.
+	$context['mp_languages'] = array();
+	foreach (getLanguages() as $key => $lang)
+		if ($key !== $language)
+			$context['mp_languages'][$key] = $lang['name'];
+
+	if (isset($_POST['mp_write']))
 	{
 		checkSession('post');
 		validateToken('mp-edit');
-		$id = menuProField('item_id');
-		$operation = menuProField('operation');
 		if ((string) $state['revision'] !== menuProField('revision'))
 			fatal_lang_error('mp_conflict', false);
-		if ($id !== '' && !isset($items[$id]))
-			fatal_lang_error('mp_missing', false);
-		$params = array('revision' => (int) $state['revision']);
-		// Save as new copies the form into a fresh link and leaves the original untouched.
-		if ($operation === 'saveas')
-		{
-			$operation = 'save';
-			$id = '';
-		}
-		if (in_array($operation, array('save', 'delete', 'hide', 'show', 'remove', 'reset', 'move', 'import'), true))
-		{
-			if ($operation === 'import')
-				list ($items, $rules) = menuProReadImport($groups);
-			elseif ($operation === 'save')
-			{
-				$item = menuProReadItem($groups);
-				if ($id === '')
-					$id = 'mp_' . substr(hash('sha256', uniqid('', true) . $smcFunc['random_int']()), 0, 16);
-				$items[$id] = $item;
-			}
-			elseif ($operation === 'delete')
-				unset($items[$id]);
-			else
-				menuProEditExisting($rules, $operation);
-			if (!MenuPro::validTree($items))
-				fatal_lang_error('mp_tree_error', false);
-			menuProValidateLayout($items, $rules);
-			if ($rules)
-				$items['_rules'] = $rules;
-			$params['draft'] = json_encode((object) $items, JSON_UNESCAPED_UNICODE);
-			if ($params['draft'] === false || strlen($params['draft']) > 60000)
-				fatal_lang_error('mp_size_error', false);
-			$update = 'draft = {string:draft}';
-		}
-		elseif ($operation === 'publish' && $state['draft'] !== $state['live'])
-		{
-			$params['previous'] = $state['live'];
-			$params['live'] = $state['draft'];
-			$update = 'previous = {string:previous}, live = {string:live}';
-		}
-		elseif ($operation === 'restore' && $state['previous'] !== '')
-		{
-			$params['draft'] = $state['previous'];
-			$update = 'draft = {string:draft}';
-		}
-		elseif ($operation === 'discard')
-		{
-			$params['draft'] = $state['live'];
-			$update = 'draft = {string:draft}';
-		}
-		else
-			fatal_lang_error('mp_invalid', false);
-
-		$smcFunc['db_query']('', 'UPDATE {db_prefix}menupro SET ' . $update . ',
-			revision = revision + 1 WHERE id = 1 AND revision = {int:revision}', $params);
-		if ($smcFunc['db_affected_rows']() !== 1)
-			fatal_lang_error('mp_conflict', false);
-		MenuPro::clearCache();
-		redirectexit('action=admin;area=modsettings;sa=general');
+		menuProWrite($draft, $live, (int) $state['revision'], $groups);
 	}
 	createToken('mp-edit');
-	$context['mp_rules'] = $rules;
-	$context['mp_items'] = MenuPro::ordered($items);
+
+	$context['mp_draft'] = $draft;
+	$context['mp_items'] = MenuProStore::links($draft);
+	$context['mp_rules'] = $draft['_rules'] ?? array();
 	$context['mp_groups'] = $groups;
-	$context['mp_edit'] = isset($items[$id]) ? $id : '';
-	// A link cannot sit under itself or its own descendants, so leave those out of the parent list.
-	$context['mp_descendants'] = array();
-	if ($context['mp_edit'] !== '')
-	{
-		$context['mp_descendants'][$id] = true;
-		do
-		{
-			$added = false;
-			foreach ($items as $key => $row)
-				if (isset($context['mp_descendants'][$row['parent']]) && !isset($context['mp_descendants'][$key]))
-					$added = $context['mp_descendants'][$key] = true;
-		}
-		while ($added);
-	}
-	$context['mp_item'] = isset($items[$id]) ? $items[$id] : MenuPro::blank();
 	$context['mp_revision'] = $state['revision'];
-	$context['mp_changed'] = $state['live'] !== $state['draft'];
-	$context['mp_previous'] = $state['previous'] !== '';
-	$context['mp_previewing'] = !empty($_SESSION['mp_preview']);
-	$context['mp_session'] = $context['session_var'] . '=' . $context['session_id'];
-	// Only offer the membergroup list when "Selected membergroups" is chosen. Without JavaScript both stay visible.
-	addInlineJavaScript('
+	$context['mp_changed'] = MenuProStore::encode($draft) !== MenuProStore::encode($live);
+	$context['mp_previewing'] = MenuPro::previewing();
+	$context['mp_last'] = isset($_GET['last']) && MenuProStore::isId($_GET['last']) ? $_GET['last'] : '';
+
+	$edit = isset($_GET['edit']) && is_string($_GET['edit']) ? $_GET['edit'] : '';
+	if (isset($context['mp_items'][$edit]))
+	{
+		$context['mp_edit'] = $edit;
+		$context['mp_item'] = $context['mp_items'][$edit];
+		$context['sub_template'] = 'menupro_link';
+	}
+	elseif (isset($_GET['add']))
+	{
+		$context['mp_edit'] = '';
+		$context['mp_item'] = array('parent' => MenuProStore::isId($_GET['add']) ? $_GET['add'] : '') + MenuProStore::blank();
+		$context['sub_template'] = 'menupro_link';
+	}
+	elseif ($edit !== '' && MenuProStore::isId($edit) && (isset(menuProKnown()[$edit]) || isset($context['mp_rules'][$edit])))
+	{
+		$context['mp_edit'] = $edit;
+		$context['mp_item'] = $context['mp_rules'][$edit] ?? array();
+		$context['sub_template'] = 'menupro_existing';
+	}
+	else
+	{
+		loadJavaScriptFile('menupro-admin.js', array('default_theme' => true, 'defer' => true, 'minimize' => true), 'menupro_admin');
+		$context['mp_history'] = array();
+		$request = $smcFunc['db_query']('', 'SELECT h.id_history, h.published_at, m.real_name FROM {db_prefix}menupro_history AS h LEFT JOIN {db_prefix}members AS m ON (m.id_member = h.id_member) ORDER BY h.id_history DESC', array());
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$context['mp_history'][] = $row;
+		$smcFunc['db_free_result']($request);
+	}
+	if (isset($context['mp_item']['start']))
+		foreach (array('start', 'end') as $field)
+			$context['mp_item'][$field] = menuProTime($context['mp_item'][$field], false);
+	if ($context['sub_template'] !== 'menupro')
+		addInlineJavaScript('
 	(function () {
-		var a = document.getElementById("mp-audience"), g = document.getElementById("mp-groups");
-		if (!a || !g) return;
-		var rows = [g.closest("dd"), g.closest("dd").previousElementSibling];
-		function sync() { rows.forEach(function (r) { r.hidden = a.value !== "groups"; }); g.required = a.value === "groups"; }
-		a.addEventListener("change", sync); sync();
+		var a = document.getElementById("mp-audience"), g = document.getElementById("mp-groups"), i = document.getElementById("mp-icon"), s = document.getElementById("mp-icon-now"),
+			e = document.querySelector("[name=emoji]");
+		function groups() { g.hidden = a.value !== "groups"; g.previousElementSibling.hidden = g.hidden; }
+		function icon() { s.className = "main_icons " + i.value; s.style.display = i.value === "none" || i.value === "" || e.value ? "none" : ""; }
+		a.addEventListener("change", groups); groups();
+		i.addEventListener("change", icon); e.addEventListener("input", icon); icon();
 	})();', true);
 }
 
-function menuProSend($json)
+/** Dates are kept in UTC, and shown and typed in the administrator's own time zone. */
+function menuProTime($value, $toUtc)
 {
-	$data = json_decode($json, true);
-	$out = json_encode(array('menupro' => MenuPro::VERSION, 'exported' => gmdate('c'), 'draft' => is_array($data) ? (object) $data : new stdClass),
-		JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+	if ($value === '')
+		return '';
+	$utc = new DateTimeZone('UTC');
+	$own = new DateTimeZone(getUserTimezone());
+	$date = DateTime::createFromFormat('!Y-m-d\TH:i', $value, $toUtc ? $own : $utc);
+	return $date ? $date->setTimezone($toUtc ? $utc : $own)->format('Y-m-d\TH:i') : '';
+}
+
+function menuProField($key)
+{
+	return isset($_POST[$key]) && is_string($_POST[$key]) ? trim(MenuProStore::emoji($_POST[$key])) : '';
+}
+
+/* ---------------------------------------------------------------- What there is to arrange */
+
+/** Called once SMF and every mod have registered their buttons: remembers them, and prepares the tree for the template. */
+function menuProCapture()
+{
+	global $context, $user_info;
+	$registered = isset($context['mp_registered_buttons']) ? $context['mp_registered_buttons'] : array();
+	unset($context['mp_registered_buttons']);
+	$slim = function ($buttons, $depth) use (&$slim) {
+		$list = array();
+		foreach ($buttons as $key => $button)
+			if ((string) $key !== '' && is_array($button))
+			{
+				$title = isset($button['title']) ? trim(MenuProStore::emoji(html_entity_decode(strip_tags($button['title']), ENT_QUOTES, 'UTF-8'))) : '';
+				$list[$key] = array('title' => MenuProMenu::escape($title === '' ? $key : $title), 'sub_buttons' => $depth < 3 && !empty($button['sub_buttons']) ? $slim($button['sub_buttons'], $depth + 1) : array());
+			}
+		return $list;
+	};
+	$_SESSION['mp_buttons'] = array_replace_recursive($slim($context['menu_buttons'], 1), $slim($registered, 1));
+	// Keep the order in which they were registered.
+	$_SESSION['mp_buttons'] = array_replace(array_intersect_key($slim($registered, 1), $_SESSION['mp_buttons']), $_SESSION['mp_buttons']);
+	// What this administrator has in the menu right now; a log in button, say, is only for guests.
+	$context['mp_seen'] = (new MenuProMenu($context['menu_buttons'], array(), array('groups' => array()), ''))->nodes;
+	if (isset($context['mp_draft']))
+		$context['mp_menu'] = menuProBuild($context['mp_draft']);
+}
+
+/** The whole draft, hidden entries included. */
+function menuProBuild($draft)
+{
+	return new MenuProMenu(isset($_SESSION['mp_buttons']) ? $_SESSION['mp_buttons'] : array(), MenuProStore::compile($draft), array('groups' => array(), 'language' => ''), '', true);
+}
+
+/** Every entry of SMF's and mods', by id. */
+function menuProKnown()
+{
+	return menuProBuild(array())->nodes;
+}
+
+/** Notes the order of every parent whose entries are no longer where they would be of their own accord. */
+function menuProLayout(&$draft, $menu)
+{
+	$plain = $draft;
+	unset($plain['_moves'], $plain['_layout']);
+	$before = menuProBuild($plain);
+	$old = $draft['_layout'] ?? array();
+	$layout = array();
+	foreach (array_unique(array_merge(array_keys($menu->kids), array_keys($before->kids))) as $parent)
+	{
+		$now = $menu->kids[$parent] ?? array();
+		if ($now !== ($before->kids[$parent] ?? array()) && $now)
+			$layout[$parent] = $now;
+	}
+	// Places of entries that aren't here now, because their mod is switched off for a while, are kept.
+	foreach ($old as $parent => $list)
+	{
+		$previous = null;
+		foreach ($list as $id)
+		{
+			if (!isset($menu->nodes[$id]) && (isset($layout[$parent]) || !isset($menu->nodes[$parent])) && strpos($id, 'mp_') !== 0)
+			{
+				$mine = $layout[$parent] ?? array();
+				$at = $previous === null ? 0 : array_search($previous, $mine, true) + 1;
+				array_splice($mine, $at, 0, array($id));
+				$layout[$parent] = $mine;
+			}
+			if (in_array($id, $layout[$parent] ?? array(), true))
+				$previous = $id;
+		}
+	}
+	unset($draft['_moves'], $draft['_layout']);
+	if ($layout)
+		$draft['_layout'] = $layout;
+}
+
+/** Back to where it belongs by itself. */
+function menuProUnplace(&$draft, $id)
+{
+	// Moves from older versions first have to become an order, or taking one out would shift the others.
+	if (!empty($draft['_moves']))
+		menuProLayout($draft, menuProBuild($draft));
+	foreach ($draft['_layout'] ?? array() as $parent => $list)
+		if (!($draft['_layout'][$parent] = array_values(array_diff($list, array($id)))))
+			unset($draft['_layout'][$parent]);
+	if (empty($draft['_layout']))
+		unset($draft['_layout']);
+}
+
+/* ---------------------------------------------------------------- Changing it */
+
+function menuProWrite($draft, $live, $revision, $groups)
+{
+	global $smcFunc, $user_info;
+	$parts = explode(' ', menuProField('do'), 2);
+	$operation = $parts[0];
+	$id = $parts[1] ?? '';
+	$last = $id;
+	$set = array();
+	$params = array('revision' => $revision);
+	// Ticked entries, or the one whose own button was pressed.
+	$ids = $id !== '' ? array($id) : array_values(array_unique(array_filter((array) ($_POST['source'] ?? array()), 'is_string')));
+	$links = MenuProStore::links($draft);
+
+	if ($operation === 'publish')
+	{
+		$json = MenuProStore::encode($draft);
+		$set = array('live' => $json, 'draft' => $json);
+	}
+	elseif ($operation === 'discard')
+		$draft = $live;
+	elseif ($operation === 'original')
+		$draft = array_diff_key($draft, array('_layout' => 1, '_moves' => 1));
+	elseif ($operation === 'restore')
+	{
+		$request = $smcFunc['db_query']('', 'SELECT menu FROM {db_prefix}menupro_history WHERE id_history = {int:id}', array('id' => (int) $id));
+		$row = $smcFunc['db_fetch_row']($request);
+		$smcFunc['db_free_result']($request);
+		if (!$row || !is_array($old = json_decode($row[0], true)))
+			fatal_lang_error('mp_missing', false);
+		$draft = MenuProStore::normalise($old);
+		$last = '';
+	}
+	elseif ($operation === 'import')
+		$draft = menuProReadImport($groups);
+	elseif ($operation === 'save' || $operation === 'saveas')
+	{
+		if ($id !== '' && !isset($links[$id]))
+			fatal_lang_error('mp_missing', false);
+		$item = menuProReadItem($groups);
+		$old = $links[$id] ?? null;
+		if ($operation === 'saveas' || $id === '')
+		{
+			$id = 'mp_' . bin2hex(random_bytes(8));
+			$old = null;
+		}
+		$item['rank'] = $old ? $old['rank'] : 10 + max(array_merge(array(0), array_column($links, 'rank')));
+		if ($old)
+		{
+			// Under the same entry as before it stays exactly where it is. Somewhere else it goes to the end.
+			if (menuProBuild($draft)->parentOf($id) !== $item['parent'])
+				menuProUnplace($draft, $id);
+			elseif ($old['parent'] === $item['parent'])
+				$item['before'] = $old['before'];
+		}
+		$draft = array($id => $item) + $draft;
+		// Format marker and order are put right when it is read again.
+		$draft = MenuProStore::normalise($draft);
+		$menu = menuProBuild($draft);
+		if (!isset($menu->nodes[$id]) || $menu->depth($id) + $menu->height($id) - 1 > MenuProMenu::DEPTH)
+			fatal_lang_error('mp_tree_error', false);
+		$last = $id;
+	}
+	elseif ($operation === 'change')
+	{
+		if (!isset(menuProKnown()[$id]) && !isset($draft['_rules'][$id]))
+			fatal_lang_error('mp_missing', false);
+		$rule = array_intersect_key($draft['_rules'][$id] ?? array(), array('hidden' => 1));
+		if (menuProField('title') !== '')
+			$rule['title'] = menuProLabel(menuProField('title'));
+		if (($titles = menuProTitles()) && !isset($rule['title']))
+			fatal_lang_error('mp_title_first', false);
+		if ($titles)
+			$rule['titles'] = $titles;
+		if (($icon = menuProIcon(true)) !== '')
+			$rule['icon'] = $icon;
+		$who = menuProAudience(array('audience' => menuProField('audience'), 'groups' => $_POST['groups'] ?? array()), $groups);
+		if ($who['audience'] !== 'all')
+			$rule += $who;
+		$draft['_rules'][$id] = $rule;
+	}
+	elseif (in_array($operation, array('hide', 'show', 'delete', 'reset'), true))
+	{
+		if (!$ids)
+			fatal_lang_error('mp_select_items', false);
+		$known = menuProKnown();
+		foreach ($ids as $one)
+		{
+			$own = isset($links[$one]);
+			if (!$own && !isset($known[$one]) && !isset($draft['_rules'][$one]))
+				fatal_lang_error('mp_missing', false);
+			if ($operation === 'delete')
+			{
+				// Only your own links can be deleted; the rest belongs to SMF or a mod, and is hidden instead.
+				if (!$own)
+				{
+					$draft['_rules'][$one]['hidden'] = 1;
+					continue;
+				}
+				foreach ($links as $key => $item)
+					if ($item['parent'] === $one)
+						fatal_lang_error('mp_has_children', false);
+				if (count(menuProBuild($draft)->kids[$one] ?? array()))
+					fatal_lang_error('mp_has_children', false);
+				menuProUnplace($draft, $one);
+				unset($draft[$one], $links[$one]);
+				$last = '';
+			}
+			elseif ($operation === 'reset')
+			{
+				unset($draft['_rules'][$one]);
+				menuProUnplace($draft, $one);
+			}
+			elseif ($own)
+				$draft[$one]['enabled'] = $operation === 'show';
+			elseif ($operation === 'hide')
+				$draft['_rules'][$one]['hidden'] = 1;
+			else
+				unset($draft['_rules'][$one]['hidden']);
+		}
+	}
+	elseif (in_array($operation, array('up', 'down', 'in', 'out', 'before', 'after', 'inside'), true))
+	{
+		if (!$ids)
+			fatal_lang_error('mp_select_items', false);
+		$menu = menuProBuild($draft);
+		$target = menuProField('target');
+		// Each goes straight after the same entry, so the last one goes first.
+		foreach ($operation === 'after' ? array_reverse($ids) : $ids as $one)
+		{
+			if (!isset($menu->nodes[$one]))
+				fatal_lang_error('mp_missing', false);
+			$parent = $menu->parentOf($one);
+			$row = $menu->kids[$parent];
+			$at = array_search($one, $row, true);
+			$moved = false;
+			if ($operation === 'up')
+				$moved = $at === 0 || $menu->move($one, 'before', $row[$at - 1]);
+			elseif ($operation === 'down')
+				$moved = $at === count($row) - 1 || $menu->move($one, 'after', $row[$at + 1]);
+			elseif ($operation === 'in')
+				$moved = $at > 0 && $menu->move($one, 'inside', $row[$at - 1]);
+			elseif ($operation === 'out')
+				$moved = $parent !== '' && $menu->move($one, 'after', $parent);
+			else
+				$moved = $menu->move($one, $operation, $target);
+			if (!$moved)
+				fatal_lang_error('mp_move_error', false);
+			$last = $one;
+		}
+		menuProLayout($draft, $menu);
+	}
+	else
+		fatal_lang_error('mp_invalid', false);
+
+	if (isset($draft['_rules']) && !($draft['_rules'] = array_filter($draft['_rules'])))
+		unset($draft['_rules']);
+	if (!$set)
+		$set = array('draft' => MenuProStore::encode(MenuProStore::normalise($draft)));
+	$update = array();
+	foreach ($set as $column => $json)
+	{
+		if (strlen($json) > 60000)
+			fatal_lang_error('mp_size_error', false);
+		$update[] = $column . ' = {string:' . $column . '}';
+		$params[$column] = $json;
+	}
+	$smcFunc['db_query']('', 'UPDATE {db_prefix}menupro SET ' . implode(', ', $update) . ', revision = revision + 1 WHERE id = 1 AND revision = {int:revision}', $params);
+	if ($smcFunc['db_affected_rows']() !== 1)
+		fatal_lang_error('mp_conflict', false);
+	if ($operation === 'publish')
+	{
+		MenuProStore::remember($set['live'], time(), $user_info['id']);
+		updateSettings(array('mp_live' => MenuProStore::live($draft)));
+	}
+	redirectexit(MENUPRO_URL . ($last !== '' && MenuProStore::isId($last) ? ';last=' . $last . '#mp-' . strtr($last, '/%', '__') : ''));
+}
+
+/* ---------------------------------------------------------------- Reading what was typed */
+
+function menuProLabel($title)
+{
+	global $smcFunc;
+	if ($title === '' || $smcFunc['strlen']($title) > 80)
+		fatal_lang_error('mp_label_error', false);
+	return $title;
+}
+
+function menuProTitles($typed = null)
+{
+	global $context;
+	$titles = array();
+	foreach ($typed === null ? (array) ($_POST['titles'] ?? array()) : (array) $typed as $lang => $title)
+		if (is_string($title) && ($title = trim(MenuProStore::emoji($title))) !== '' && ($typed !== null ? preg_match('~^[\w-]{1,40}$~D', (string) $lang) : isset($context['mp_languages'][$lang])))
+			$titles[$lang] = menuProLabel($title);
+	return $titles;
+}
+
+function menuProIcon($optional = false, $icon = null)
+{
+	global $smcFunc;
+	if ($icon === null)
+	{
+		$emoji = menuProField('emoji');
+		$icon = $emoji !== '' ? 'e:' . $emoji : menuProField('icon');
+	}
+	if (strpos($icon, 'e:') === 0 && $smcFunc['strlen'](substr($icon, 2)) <= 12 && !preg_match('~[<>&\w]~', substr($icon, 2)))
+		return $icon;
+	if (($optional && $icon === '') || in_array($icon, MENUPRO_ICONS, true) || in_array($icon, array('signup'), true))
+		return $icon;
+	fatal_lang_error('mp_icon_error', false);
+}
+
+function menuProAudience($item, $groups)
+{
+	if (!in_array($item['audience'], array('all', 'members', 'guests', 'groups'), true))
+		fatal_lang_error('mp_invalid', false);
+	$chosen = array();
+	if ($item['audience'] === 'groups')
+	{
+		// Preserve IDs of real groups only. Never broaden an empty selection.
+		foreach ((array) $item['groups'] as $group)
+			if ((is_int($group) || (is_string($group) && ctype_digit($group))) && isset($groups[(int) $group]))
+				$chosen[(int) $group] = (int) $group;
+		if (!$chosen)
+			fatal_lang_error('mp_group_error', false);
+	}
+	return array('audience' => $item['audience'], 'groups' => array_values($chosen));
+}
+
+function menuProReadItem($groups)
+{
+	$item = MenuProStore::blank();
+	foreach (array('title', 'url', 'parent', 'audience', 'start', 'end') as $field)
+		$item[$field] = menuProField($field);
+	$item['icon'] = menuProIcon();
+	$item['titles'] = menuProTitles();
+	$item['enabled'] = isset($_POST['enabled']);
+	$item['newtab'] = isset($_POST['newtab']);
+	$item['groups'] = $_POST['groups'] ?? array();
+	foreach (array('start', 'end') as $field)
+		if ($item[$field] !== '')
+		{
+			menuProCheckDate($item[$field]);
+			$item[$field] = menuProTime($item[$field], true);
+		}
+	return menuProCheckItem($item, $groups);
+}
+
+function menuProCheckDate($value)
+{
+	$date = DateTime::createFromFormat('!Y-m-d\TH:i', $value, new DateTimeZone('UTC'));
+	if (!$date || $date->format('Y-m-d\TH:i') !== $value)
+		fatal_lang_error('mp_date_error', false);
+}
+
+function menuProValidUrl($url)
+{
+	if (strlen($url) > 1500 || preg_match('~[\x00-\x20\x7f<>"\x27]|\\\\~', $url))
+		return false;
+	// Without a destination it is a heading.
+	if ($url === '')
+		return true;
+	if ($url[0] === '?')
+		return strlen($url) > 1;
+	// Site-relative paths such as /gallery/ (but not //host, which would leave the site).
+	if ($url[0] === '/')
+		return !isset($url[1]) || $url[1] !== '/';
+	return preg_match('~^https?://~i', $url) && filter_var(preg_replace_callback('~[^\x21-\x7e]+~', function ($m) { return rawurlencode($m[0]); }, $url), FILTER_VALIDATE_URL)
+		&& !isset(parse_url($url)['user']);
+}
+
+/** One link, from the editor or an import: every field is checked and typed. */
+function menuProCheckItem($item, $groups)
+{
+	$item['title'] = menuProLabel($item['title']);
+	if (!menuProValidUrl($item['url']))
+		fatal_lang_error('mp_link_error', false);
+	foreach (array('parent', 'before') as $field)
+		if ($item[$field] !== '' && !MenuProStore::isId($item[$field]))
+			fatal_lang_error('mp_invalid', false);
+	if ($item['parent'] !== '')
+		$item['before'] = '';
+	$item = menuProAudience($item, $groups) + $item;
+	foreach (array('start', 'end') as $field)
+		if ($item[$field] !== '')
+			menuProCheckDate($item[$field]);
+	if ($item['start'] !== '' && $item['end'] !== '' && $item['start'] >= $item['end'])
+		fatal_lang_error('mp_date_error', false);
+	return $item;
+}
+
+/* ---------------------------------------------------------------- Files */
+
+function menuProSend($draft)
+{
+	$out = json_encode(array('menupro' => MenuPro::VERSION, 'exported' => gmdate('c'), 'draft' => (object) $draft), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	while (ob_get_level() > 0)
 		@ob_end_clean();
 	header('Content-Type: application/json; charset=UTF-8');
@@ -165,7 +539,7 @@ function menuProSend($json)
 	exit;
 }
 
-/** Validates an uploaded export. Every link is checked exactly as if it had been typed into the editor. */
+/** Validates an uploaded export, from this version or an older one. Every link is checked exactly as if it had been typed into the editor. */
 function menuProReadImport($groups)
 {
 	$file = isset($_FILES['mp_file']) && is_array($_FILES['mp_file']) ? $_FILES['mp_file'] : null;
@@ -174,190 +548,47 @@ function menuProReadImport($groups)
 	$data = json_decode((string) file_get_contents($file['tmp_name']), true);
 	if (!is_array($data) || !isset($data['draft']) || !is_array($data['draft']))
 		fatal_lang_error('mp_import_error', false);
-	$raw = $data['draft'];
-	$rules = array();
-	if (isset($raw['_rules']))
-	{
-		if (!is_array($raw['_rules']))
+	foreach ($data['draft'] as $id => $item)
+		if (!is_array($item) && $id !== '_v' || !preg_match('~^[A-Za-z0-9_]{1,40}$~D', (string) $id) || (strpos((string) $id, '_') !== 0 && !isset($item['title'])))
 			fatal_lang_error('mp_import_error', false);
-		foreach ($raw['_rules'] as $source => $rule)
-		{
-			$clean = array();
-			if (!is_string($source) || $source === '' || strlen($source) > 300 || !is_array($rule))
-				fatal_lang_error('mp_import_error', false);
-			if (isset($rule['state']))
-			{
-				if (!in_array($rule['state'], array('hidden', 'deleted'), true))
-					fatal_lang_error('mp_import_error', false);
-				$clean['state'] = $rule['state'];
-			}
-			if (isset($rule['move']))
-			{
-				if (!in_array($rule['move'], array('before', 'after', 'inside'), true) || !isset($rule['target']) || !is_string($rule['target']) || $rule['target'] === '' || strlen($rule['target']) > 300)
-					fatal_lang_error('mp_import_error', false);
-				$clean['move'] = $rule['move'];
-				$clean['target'] = $rule['target'];
-			}
-			if ($clean)
-				$rules[$source] = $clean;
-		}
-		unset($raw['_rules']);
-	}
-	$items = array();
-	foreach ($raw as $id => $item)
+	$draft = MenuProStore::normalise($data['draft']);
+	foreach (MenuProStore::links($draft) as $id => $item)
 	{
-		if (!is_string($id) || !preg_match('~^[A-Za-z0-9_]{1,40}$~D', $id) || !is_array($item))
+		$item['icon'] = menuProIcon(false, $item['icon']);
+		$item['titles'] = menuProTitles($item['titles']);
+		$draft[$id] = menuProCheckItem($item, $groups);
+	}
+	foreach ($draft['_rules'] ?? array() as $id => $rule)
+	{
+		if (!MenuProStore::isId($id))
 			fatal_lang_error('mp_import_error', false);
-		$typed = MenuPro::blank();
-		foreach (array('title', 'url', 'parent', 'before', 'audience', 'start', 'end', 'icon') as $field)
-			$typed[$field] = isset($item[$field]) && is_scalar($item[$field]) ? trim((string) $item[$field]) : $typed[$field];
-		// Missing fields (menus saved by older versions) take the editor's defaults.
-		$typed['rank'] = isset($item['rank']) && is_scalar($item['rank']) ? (string) $item['rank'] : (string) $typed['rank'];
-		$typed['enabled'] = !array_key_exists('enabled', $item) || !empty($item['enabled']);
-		$typed['newtab'] = !empty($item['newtab']);
-		$typed['groups'] = isset($item['groups']) && is_array($item['groups']) ? $item['groups'] : array();
-		// Groups that don't exist on this forum are dropped; if none are left the link is refused.
-		$items[$id] = menuProCheckItem($typed, $groups);
+		$clean = empty($rule['hidden']) ? array() : array('hidden' => 1);
+		if (isset($rule['title']))
+			$clean['title'] = menuProLabel(is_string($rule['title']) ? trim($rule['title']) : '');
+		if (!empty($rule['titles']))
+			$clean['titles'] = menuProTitles($rule['titles']);
+		if (isset($rule['icon']))
+			$clean['icon'] = menuProIcon(false, is_string($rule['icon']) ? $rule['icon'] : '');
+		if (isset($rule['audience']))
+			$clean += menuProAudience($rule + array('groups' => array()), $groups);
+		$draft['_rules'][$id] = $clean;
 	}
-	return array($items, $rules);
-}
-
-function menuProField($key)
-{
-	return isset($_POST[$key]) && is_string($_POST[$key]) ? trim($_POST[$key]) : '';
-}
-
-function menuProReadItem($groups)
-{
-	$item = MenuPro::blank();
-	foreach (array('title', 'url', 'parent', 'before', 'audience', 'start', 'end', 'icon') as $field)
-		$item[$field] = menuProField($field);
-	$item['rank'] = menuProField('rank');
-	$item['enabled'] = isset($_POST['enabled']);
-	$item['newtab'] = isset($_POST['newtab']);
-	$item['groups'] = isset($_POST['groups']) && is_array($_POST['groups']) ? $_POST['groups'] : array();
-	return menuProCheckItem($item, $groups);
-}
-
-/** One link, from the editor or an import: every field is checked and typed. */
-function menuProCheckItem($item, $groups)
-{
-	if ($item['title'] === '' || strlen($item['title']) > 320 || !MenuPro::validUrl($item['url']))
-		fatal_lang_error('mp_link_error', false);
-	$rank = (string) $item['rank'];
-	if (!preg_match('/^[0-9]{1,4}$/D', $rank)
-		|| !in_array($item['icon'], MenuPro::ICONS, true)
-		|| strpos($item['before'], '/') !== false
-		|| (!in_array($item['before'], array_merge(array(''), MenuPro::NATIVE), true) && !MenuPro::externalKey($item['before']))
-		|| !in_array($item['audience'], array('all', 'members', 'guests', 'groups'), true))
-		fatal_lang_error('mp_invalid', false);
-	$item['rank'] = (int) $rank;
-	$item['enabled'] = !empty($item['enabled']);
-	$item['newtab'] = !empty($item['newtab']);
-	if ($item['parent'] !== '')
-		$item['before'] = '';
-	$chosen = array();
-	if ($item['audience'] === 'groups')
+	foreach ($draft['_moves'] ?? array() as $move)
+		if (!is_array($move) || count($move) !== 3 || !MenuProStore::isId($move[0] ?? '') || !MenuProStore::isId($move[2] ?? '') || !in_array($move[1] ?? '', array('before', 'after', 'inside'), true))
+			fatal_lang_error('mp_import_error', false);
+	foreach ($draft['_layout'] ?? array() as $parent => $list)
 	{
-		// Preserve IDs of real groups only. Never broaden an empty selection.
-		foreach ($item['groups'] as $group)
-			if ((is_int($group) || (is_string($group) && ctype_digit($group))) && isset($groups[(int) $group]))
-				$chosen[(int) $group] = (int) $group;
-		if (!$chosen)
-			fatal_lang_error('mp_group_error', false);
+		if (((string) $parent !== '' && !MenuProStore::isId((string) $parent)) || !is_array($list) || array_filter($list, function ($id) { return !MenuProStore::isId($id); }))
+			fatal_lang_error('mp_import_error', false);
+		$draft['_layout'][$parent] = array_values($list);
 	}
-	$item['groups'] = array_values($chosen);
-	foreach (array('start', 'end') as $field)
+	// Links in a circle, or deeper than three levels, never make it into the tree.
+	$menu = menuProBuild($draft);
+	foreach (MenuProStore::links($draft) as $id => $item)
 	{
-		if ($item[$field] === '')
-			continue;
-		if (!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $item[$field]))
-			fatal_lang_error('mp_date_error', false);
-		$date = DateTime::createFromFormat('!Y-m-d\TH:i', $item[$field], new DateTimeZone('UTC'));
-		if (!$date || $date->format('Y-m-d\TH:i') !== $item[$field])
-			fatal_lang_error('mp_date_error', false);
+		$known = $item['parent'] === '' || isset($draft[$item['parent']]);
+		if (($known && !isset($menu->nodes[$id])) || (isset($menu->nodes[$id]) && $menu->depth($id) > MenuProMenu::DEPTH))
+			fatal_lang_error('mp_tree_error', false);
 	}
-	if ($item['start'] !== '' && $item['end'] !== '' && $item['start'] >= $item['end'])
-		fatal_lang_error('mp_date_error', false);
-	return $item;
-}
-
-function menuProEditExisting(&$rules, $operation)
-{
-	$sources = isset($_POST['source']) ? (array) $_POST['source'] : array();
-	if (!$sources)
-		fatal_lang_error('mp_select_items', false);
-	$known = isset($_SESSION['mp_existing_paths']) ? $_SESSION['mp_existing_paths'] : array();
-	foreach ($sources as $source)
-		if (!is_string($source) || (!isset($known[$source]) && !isset($rules[$source])))
-			fatal_lang_error('mp_missing', false);
-	$sources = array_unique($sources);
-
-	if ($operation === 'move')
-	{
-		$target = menuProField('target');
-		$move = menuProField('placement');
-		if (in_array($target, $sources, true) || !isset($known[$target]) || !in_array($move, array('before', 'after', 'inside'), true))
-			fatal_lang_error('mp_move_error', false);
-		// Each insertion after the same anchor goes first, so replay that batch backwards.
-		if ($move === 'after')
-			$sources = array_reverse($sources);
-	}
-	foreach ($sources as $source)
-	{
-		$rule = isset($rules[$source]) ? $rules[$source] : array();
-		if ($operation === 'reset')
-			$rule = array();
-		elseif ($operation === 'move')
-		{
-			$rule['move'] = $move;
-			$rule['target'] = $target;
-			unset($rules[$source]);
-		}
-		elseif ($operation === 'show')
-			unset($rule['state']);
-		else
-			$rule['state'] = $operation === 'hide' ? 'hidden' : 'deleted';
-		if ($rule)
-			$rules[$source] = $rule;
-		else
-			unset($rules[$source]);
-	}
-}
-
-function menuProValidateLayout($items, $rules)
-{
-	if (!$rules)
-		return;
-	$tree = array();
-	$paths = isset($_SESSION['mp_existing_paths']) ? $_SESSION['mp_existing_paths'] : array();
-	foreach ($rules as $source => $rule)
-	{
-		$paths[$source] = true;
-		if (isset($rule['target']))
-			$paths[$rule['target']] = true;
-	}
-	foreach ($paths as $path => $unused)
-	{
-		$branch = &$tree;
-		foreach (array_map('rawurldecode', explode('/', $path)) as $key)
-		{
-			if (!isset($branch[$key]))
-				$branch[$key] = array('title' => $key, 'sub_buttons' => array());
-			$branch = &$branch[$key]['sub_buttons'];
-		}
-		unset($branch);
-	}
-	// Account for scheduled and disabled draft links when checking subtree depth.
-	foreach ($items as &$item)
-	{
-		$item['audience'] = 'all';
-		$item['enabled'] = true;
-		$item['start'] = $item['end'] = '';
-	}
-	unset($item);
-	MenuPro::apply($tree, $items, array(), '', '');
-	$action = '';
-	if (!MenuProLayout::arrange($tree, $rules, $action, true))
-		fatal_lang_error('mp_move_error', false);
+	return $draft;
 }

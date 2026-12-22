@@ -1,4 +1,4 @@
-# AdPro 1.1.1
+# AdPro 1.2.0
 
 Sell and run ads on SMF 2.1. By [BoredSkull](https://boredskull.net). Hooks only, no theme or core edits. ISC licence.
 
@@ -13,27 +13,29 @@ Sell and run ads on SMF 2.1. By [BoredSkull](https://boredskull.net). Hooks only
 
 The between-categories and welcome places look for SMF 2.1's default markup (`main_container`, `inner_section`). Themes that rename those simply don't show those two places.
 
+You can keep ads out of chosen boards, and show "Your ad here" in empty places that have a package for sale (both under Settings).
+
 ## Ads
 
 - **Types:** banners, text ads, sponsored posts (look like a post, labelled Sponsored), link words, and HTML code (staff only, for ad networks and house ads).
 - **Targeting:** membergroups (only or never), boards, countries, device, days of the week, hours, views per visitor per day, and weight for rotation.
 - **Countries:** read from Cloudflare's `CF-IPCountry` header, a GeoIP server variable, or PHP's geoip extension. Country-targeted ads don't show when none of these is available.
 - **Ad-free groups:** the "Never show ads" permission (pairs well with a Skull Store membergroup product).
-- **Stats:** impressions are written once per page. Clicks are counted once per visitor per campaign per day. Bots are never counted. Links use `rel="sponsored"`.
+- **Stats:** a page writes all its impressions in one go, and they are added up every few pages, hourly, and whenever somebody opens a page with figures. Advertisers' own views and clicks don't count. Clicks are counted once per visitor per campaign per day. Bots are never counted. Links use `rel="sponsored"`.
 - **Viewable impressions (optional):** count an impression only once at least half the ad has been on screen for one second.
 - **UTM tags (optional):** adds `utm_source`, `utm_medium` and `utm_campaign` to advertisers' links, unless the link already has UTM tags.
 
 ## Selling
 
 - **Packages:** sold per place, by impressions, clicks, days or flat, with an optional number of slots (limited inventory) and optional staff approval.
-- **Advertisers:** buy from the Advertise page, upload their ad (with a live preview as they type), choose targeting and a start date, and pay by card (Stripe), PayPal or manually. Their dashboard shows live stats with a 30-day chart. They can edit, pause, resume and renew. Edits go back to review when the package needs approval.
+- **Advertisers:** buy from the Advertise page, upload their ad (with a live preview as they type), choose targeting and a start date, and pay by card (Stripe), PayPal or manually. Their dashboard shows live stats with a 30-day chart. They can edit, pause, resume and renew, and start a new ad from an earlier one. Edits go back to review when the package needs approval.
 - **Coupons:** percentage or fixed discounts, for all or chosen packages, with a use limit and an expiry date. Cancelled unpaid orders give their use back.
 - **Invoices:** every paid order has a printable invoice with a sequential number, your business name, address and VAT number, and an optional tax-inclusive breakdown. Advertisers can add their own company details.
-- **Waiting lists:** members can join the waiting list of a sold-out package. When a place frees up, the next members are alerted and emailed and have a week to buy.
+- **Waiting lists:** members can join the waiting list of a sold-out package. When a place frees up, the next members are alerted and emailed, and it is kept for them for a week.
 - **Weekly reports (optional):** a Monday email to each advertiser with every campaign's impressions, clicks and CTR for the last 7 days. Advertisers can turn it off.
 - **Staff:**
   - approve or reject with a reason
-  - edit or end any campaign
+  - edit, duplicate, pause or end any campaign (only staff can resume what staff paused)
   - refund in full or in part (a full refund stops the campaign)
   - "Check with gateway and cancel" for stuck card orders
   - unpaid orders expire after a set number of days
@@ -71,8 +73,8 @@ define('ADPRO_PAYPAL_WEBHOOK', 'WEBHOOK_ID');
 
 Webhooks:
 
-- Stripe: `https://your-forum/adpro-webhook.php` (`checkout.session.completed`, `checkout.session.expired`).
-- PayPal: `https://your-forum/adpro-webhook.php?gateway=paypal` (`CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`).
+- Stripe: `https://your-forum/adpro-webhook.php` (`checkout.session.completed`, `checkout.session.expired`, `charge.refunded`).
+- PayPal: `https://your-forum/adpro-webhook.php?gateway=paypal` (`CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`).
 
 AdPro and Skull Store can share one Stripe account: each one ignores the other's sessions.
 
@@ -81,13 +83,57 @@ AdPro and Skull Store can share one Stripe account: each one ignores the other's
 - Automation Rules triggers: `adp_order_paid`, `adp_campaign_approved`, `adp_campaign_expired`.
 - REST API webhooks: `ads.order_created`, `ads.order_paid`, `ads.campaign_live`, `ads.campaign_expired`, and others.
 - Integration hooks `integrate_adpro_<event>`.
-- Alerts and emails for advertisers and staff.
+- Alerts and emails for advertisers and staff. Members choose their alerts under Profile > Notifications.
 
 ## Uninstalling
 
 A normal uninstall keeps all data and removes the hourly task. **Remove all data** drops AdPro's tables, settings, permissions and alerts, and deletes the banner images. Ad Management and Ad Seller tables are never touched.
 
 ## Changelog
+
+### 1.2.0
+
+New:
+
+- "Your ad here" in empty places that have a package for sale (Settings, off by default).
+- Boards without ads (Settings).
+- Start a new ad from an earlier one, with its image. Staff can duplicate any campaign.
+- Refunds made at Stripe or PayPal are written down here too (add the refund event to your webhook).
+- Members choose which alerts they get.
+- Ads that staff pause can only be resumed by staff.
+- Advertisers' own views and clicks don't use up what they bought.
+- Descriptions of ad places can be edited.
+
+Lighter:
+
+- Choosing ads takes no queries, and a page writes all its impressions with one query, however many ads it shows.
+- Pages load 5 KB of code when no ads run and about 29 KB when they do, instead of about 134 KB.
+- Banners are sent by the web server itself instead of by SMF.
+- Every index was made twice; the spare ones are removed.
+
+Fixed:
+
+- PostgreSQL: a new forum had no ad places, and daily statistics, click checks, waiting lists and invoice numbers were not saved.
+- MySQL and MariaDB: refunding half or more of an order marked it as fully refunded and stopped the campaign.
+- An advertiser could change a finished ad and renew it: the new version went live without review, and its link worked straight away.
+- Approving an ad or a member's own code could approve a version that staff had not seen, if it was changed in the meantime.
+- An ad turned down in a package without review could not be put right.
+- Advertisers could resume an ad that staff had paused.
+- The buy form listed the names of boards the member can't see.
+- Renewing a finished campaign could oversell a limited package.
+- Places promised to members on the waiting list could be bought by somebody else.
+- A refunded renewal kept its extra days, impressions or clicks.
+- Link words could break a post when a word also appeared in a link that had just been added. When two advertisers chose the same word, only the first was ever shown. Words with an apostrophe never matched.
+- Revenue sharing showed a member's code after every post, and also in places that were switched off.
+- Tower ads were counted on phones, where they are hidden.
+- Emoji, and names with an apostrophe or &, were shown as codes.
+- Opening an alert led to a broken address.
+- "Ends soon" was sent on the first day of short campaigns.
+- Staff could not save a day-based campaign that was waiting for review, and saving any campaign moved its end to midnight. Days that pass while staff check a change are now given back.
+- A PayPal order that lapsed could not be paid any more.
+- Payments reported while the forum was closed for maintenance could be missed.
+- Failed orders could leave their image behind.
+- Imported ads with long accented names could be cut in the middle of a character.
 
 ### 1.1.1
 

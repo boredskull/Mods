@@ -1,5 +1,5 @@
 <?php
-// Skull Store 1.1.1 - English. BoredSkull, ISC licence.
+// Skull Store 1.2.0 - English. BoredSkull, ISC licence.
 if (!defined('SMF'))
 	die('No direct access');
 
@@ -11,6 +11,7 @@ $skst_labels = array(
 	'sort_new' => 'Newest', 'sort_price_asc' => 'Price: low to high', 'sort_price_desc' => 'Price: high to low', 'sort_name' => 'Name', 'sort_rating' => 'Top rated',
 	'featured' => 'Featured', 'prev' => 'Previous', 'next' => 'Next', 'none' => '(none)', 'choose' => 'Choose…', 'remove' => 'Remove', 'save' => 'Save',
 	'empty_products' => 'No products match this view.', 'empty_orders' => 'No orders match this view.', 'empty_cart' => 'Your cart is empty.', 'empty_saved' => 'Your wishlist is empty.',
+	'was' => 'Was', 'image' => 'Image',
 	'archived' => 'Archived', 'available' => 'Available', 'sold_out' => 'Sold out', 'units' => '%d in stock', 'from' => 'From',
 	'who' => 'Browsing the <a href="%1$s">shop</a>.', 'who_product' => 'Viewing <a href="%1$s">%2$s</a> in the shop.',
 
@@ -25,8 +26,9 @@ $skst_labels = array(
 	'current_file' => 'Current file', 'version' => 'version', 'asset' => 'Upload a new file (up to %d MB; becomes a new version)',
 	'file_updates' => 'Buyers always download the latest version', 'licensing' => 'Issue a licence key with each order line',
 	'download_cap' => 'Downloads per order line (0 for unlimited)', 'group_id' => 'Membergroup', 'group_days' => 'Days (0 = permanent)',
-	'group_help' => 'Admin, Global Moderator and post-count groups cannot be sold. The group is added as an additional group and removed when it runs out or is refunded, unless the member already had it.',
+	'group_help' => 'Admin, Moderator and post-count groups cannot be sold. Store managers who are not administrators also cannot sell protected groups, or groups that can run the forum. The group is added as an additional group and removed when it runs out or is refunded, unless the member already had it.',
 	'photo' => 'Add images (PNG, JPEG, GIF or WebP, up to 2 MB each, 8 in all)',
+	'was_price' => 'Old price, shown crossed out (blank for none)', 'remove_product' => 'Delete product', 'remove_product_confirm' => 'Delete this product, its images and its file?', 'remove_product_help' => 'Possible because nobody has ordered it. Products with orders can only be hidden from the shop.',
 	'variants_help' => 'Leave all options empty to sell the product as it is. With options, each one has its own stock; a blank price uses the product price.',
 	'variant_label' => 'Option', 'inherit' => 'product price', 'sort_order' => 'Order', 'allowed_help' => 'Leave all unticked so everyone with the buy permission can buy. Works with Trust Levels groups.',
 	'regular_members' => 'Regular members',
@@ -44,6 +46,7 @@ $skst_labels = array(
 	'destination' => 'Recipient and shipping address', 'coupon' => 'Coupon code', 'method' => 'Payment method', 'manual' => 'Manual payment',
 	'stripe' => 'Card (Stripe)', 'paypal' => 'PayPal', 'free' => 'Free order', 'review' => 'Review order', 'place' => 'Place order', 'back_to_cart' => 'Back to cart',
 	'buyer_note' => 'Note to the shop', 'buyer_note_hint' => 'Optional: gift message, delivery instructions…',
+	'agree_terms' => 'I have read and agree to these terms', 'agreed_on' => 'Agreed to the shop\'s terms on %1$s',
 	'discount' => 'Discount', 'shipping' => 'Shipping', 'total' => 'Order total', 'included' => 'included', 'refunded' => 'Refunded',
 
 	// Orders
@@ -61,6 +64,7 @@ $skst_labels = array(
 	'refund_line' => 'Refunded %1$s on %2$s', 'grant_line' => 'Membergroup %1$s until %2$s', 'forever' => 'no end date', 'ended' => 'ended',
 	'receipt' => 'Receipt', 'invoice' => 'Invoice', 'slip' => 'Packing slip', 'print' => 'Print', 'paid_on' => 'paid', 'number' => 'number', 'ship_to' => 'Ship to',
 	'price_drop' => 'Price drop since saving:', 'restocked' => 'Back in stock since you saved it',
+	'cancel_mine' => 'Cancel this order', 'cancel_mine_confirm' => 'Cancel this order?', 'refund_outside' => 'Refunded at the payment gateway',
 
 	// Errors
 	'invalid' => 'Check the submitted values and try again.', 'invalid_amount' => 'Enter amounts like 3.50, using a full stop for pence or cents.',
@@ -77,7 +81,8 @@ $skst_labels = array(
 	'no_shipping' => 'Physical products cannot be bought until the store sets up shipping or collection.',
 	'choose_variant' => 'Choose an option first.', 'cart_full' => 'Your cart can hold up to 20 different items.', 'already_owned' => 'You already have this membergroup permanently.',
 	'group_error' => 'Choose a membergroup that can be sold, and a number of days.', 'review_error' => 'Only buyers can review a product, with a rating from 1 to 5.',
-	'refund_error' => 'That refund amount is not possible for this order.', 'refund_gateway' => 'The payment gateway did not accept the refund. Nothing was changed; try again or refund from the gateway dashboard.',
+	'refund_error' => 'That refund amount is not possible for this order.',
+	'refund_seen' => 'This order has just been refunded, or a refund is being made. Open the order again to see where it stands before refunding more.', 'was_error' => 'The old price must be higher than the price.', 'remove_error' => 'This product has been ordered, so it can only be hidden from the shop.', 'terms_error' => 'Tick the box to agree to the shop\'s terms first.', 'refund_gateway' => 'The payment gateway did not accept the refund. Nothing was changed; try again or refund from the gateway dashboard.',
 	'gateway_wait' => 'The payment gateway could not be reached. Nothing was changed; try again shortly.',
 	'stripe_error' => 'Stripe could not verify this checkout. Return to the order and retry.', 'paypal_error' => 'PayPal could not verify this payment. Return to the order and retry.',
 	'paypal_pending' => 'PayPal is still processing this payment. The order updates when it clears.',
@@ -88,7 +93,8 @@ $skst_labels = array(
 	'admin_settings' => 'Settings', 'admin_categories' => 'Categories', 'admin_coupons' => 'Coupons', 'admin_shipping' => 'Shipping', 'admin_reports' => 'Reports',
 	'admin_desc' => 'Store settings and tools. Products are managed in the shop itself: <a href="%1$s">Manage products</a> &middot; <a href="%2$s">Fulfilment queue</a>.',
 	'settings_shop' => 'Shop', 'settings_tax' => 'Tax', 'settings_files' => 'Files', 'settings_people' => 'Reviews and notifications',
-	'currency' => 'Default currency for new products', 'pickup' => 'Offer free collection on physical orders', 'low' => 'Low-stock threshold',
+	'currency' => 'Default currency for new products',
+	'shop_name' => 'Name of the shop', 'shop_name_sub' => 'Used in the menu and as the title of the shop.', 'manual_sub' => 'Used anyway while no payment gateway is set up.', 'terms' => 'Terms buyers must agree to', 'terms_sub' => 'Shown above the "Place order" button with a box to tick. BBCode works when it is on for descriptions. Leave empty for no terms.', 'pickup' => 'Offer free collection on physical orders', 'low' => 'Low-stock threshold',
 	'expire_days' => 'Cancel unpaid orders after (days)', 'expire_days_sub' => '0 keeps them until staff cancel them. Card orders are checked with the gateway first.',
 	'instructions' => 'Manual payment instructions shown on unpaid orders', 'shop_address' => 'Shop name and address for receipts', 'shop_address_sub' => 'Shown at the top of receipts and invoices.',
 	'tax_enable' => 'Charge tax (VAT)', 'tax_inclusive' => 'Prices already include tax', 'tax_rate' => 'Default tax rate (%)', 'tax_shipping' => 'Charge tax on shipping',
@@ -98,7 +104,8 @@ $skst_labels = array(
 	'reviews' => 'Let buyers review products', 'reviews_approve' => 'Reviews need staff approval', 'email_buyer' => 'Email buyers about their orders',
 	'email_staff' => 'Email store managers when an order is paid', 'alert_staff' => 'Alert store managers about new and paid orders and low stock',
 	'gateways' => 'Payment gateways', 'on' => 'on', 'off' => 'off',
-	'gateways_help' => 'Keys go in Settings.php, never the database: SKULL_STORE_STRIPE_KEY and SKULL_STORE_STRIPE_WEBHOOK for Stripe; SKULL_STORE_PAYPAL_CLIENT, SKULL_STORE_PAYPAL_SECRET and SKULL_STORE_PAYPAL_WEBHOOK (plus SKULL_STORE_PAYPAL_SANDBOX for testing) for PayPal. Add the webhook addresses above in each dashboard.',
+	'test_mode' => 'on, with TEST keys: no real money is taken',
+	'gateways_help' => 'Keys go in Settings.php, never the database: SKULL_STORE_STRIPE_KEY and SKULL_STORE_STRIPE_WEBHOOK for Stripe; SKULL_STORE_PAYPAL_CLIENT, SKULL_STORE_PAYPAL_SECRET and SKULL_STORE_PAYPAL_WEBHOOK (plus SKULL_STORE_PAYPAL_SANDBOX for testing) for PayPal. Add the webhook addresses above in each dashboard, with these events: checkout.session.completed, checkout.session.expired and charge.refunded for Stripe; CHECKOUT.ORDER.APPROVED, PAYMENT.CAPTURE.COMPLETED and PAYMENT.CAPTURE.REFUNDED for PayPal.',
 	'cat_name' => 'Name', 'cat_desc' => 'Description', 'cat_new' => 'New category', 'add_category' => 'Add category', 'products' => 'products',
 	'coupon_new' => 'New coupon', 'coupon_edit' => 'Edit coupon', 'coupon_kind' => 'Discount', 'coupon_percent' => 'Percent', 'coupon_fixed' => 'Fixed amount',
 	'coupon_value' => 'Value', 'min_spend' => 'Minimum spend', 'max_uses' => 'Total uses', 'per_member' => 'Uses per member', 'zero_unlimited' => '0 for unlimited',
@@ -145,13 +152,14 @@ $txt['alert_skst_restock'] = '{skst_link} on your wishlist is back in stock.';
 $txt['alert_skst_low_stock'] = '{skst_link} is low on stock.';
 $txt['alert_skst_group_expired'] = 'Your {skst_link} membergroup from the store has ended.';
 
-// Emails ({forum} {order} {name} {items} {total} {refunded} {tracking} {url})
+// Emails ({forum} {order} {name} {items} {total} {refunded} {tracking} {tracking_line} {url})
 $txt['skst_mail_created_subject'] = '{forum}: order {order} received';
 $txt['skst_mail_created_body'] = "Hi {name},\n\nThanks for your order {order}.\n\n{items}\n\nTotal: {total}\n\nView or pay for it here:\n{url}";
 $txt['skst_mail_paid_subject'] = '{forum}: payment received for order {order}';
 $txt['skst_mail_paid_body'] = "Hi {name},\n\nWe have received payment for order {order} ({total}).\n\n{items}\n\nReceipt and downloads:\n{url}";
 $txt['skst_mail_fulfilled_subject'] = '{forum}: order {order} is on its way';
-$txt['skst_mail_fulfilled_body'] = "Hi {name},\n\nOrder {order} has been fulfilled.\nTracking or collection reference: {tracking}\n\n{url}";
+$txt['skst_mail_fulfilled_body'] = "Hi {name},\n\nOrder {order} has been fulfilled.\n{tracking_line}\n{url}";
+$txt['skst_mail_tracking_line'] = 'Tracking or collection reference: %s';
 $txt['skst_mail_cancelled_subject'] = '{forum}: order {order} cancelled';
 $txt['skst_mail_cancelled_body'] = "Hi {name},\n\nOrder {order} has been cancelled. If you think this is a mistake, reply with your order number.\n\n{url}";
 $txt['skst_mail_refunded_subject'] = '{forum}: refund for order {order}';

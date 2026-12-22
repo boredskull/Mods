@@ -1,0 +1,24 @@
+/* AdPro 1.2.0 - BoredSkull. The ads themselves. Neutral colours that follow the theme's text colour. */
+.adp_place { margin: .8em auto; text-align: center; clear: both; max-width: 100%; }
+.adp_place.adp_style_post { text-align: left; padding: .8em 1em; }
+.adp_label { display: block; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .2em; }
+.adp_ad { display: inline-block; max-width: 100%; margin: .2em; vertical-align: top; }
+.adp_banner img { max-width: 100%; height: auto; display: block; }
+.adp_text { display: inline-flex; flex-direction: column; gap: .15em; text-align: left; padding: .6em .9em; border: 1px solid rgba(127, 127, 127, .3); border-radius: 6px; max-width: 36em; }
+.adp_text_title { font-weight: bold; }
+.adp_text_url { font-size: .8em; opacity: .7; }
+.adp_sponsored { display: block; text-align: left; margin: .3em 0; }
+.adp_sponsored_head { margin-bottom: .4em; }
+.adp_sponsored_img { max-width: 100%; max-height: 16em; border-radius: 6px; }
+.adp_sponsored p { margin: .4em 0 .6em; }
+.adp_linkword { text-decoration: underline dotted; }
+.adp_place_after_post, .adp_place_after_last_post { margin: .5em 0; }
+.adp_towers { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1em; align-items: start; }
+.adp_tower { position: sticky; top: 1em; }
+.adp_tower:empty { display: none; }
+.adp_tower_main { min-width: 0; }
+@media (max-width: 1000px) { .adp_towers { display: block; } .adp_tower { display: none; } }
+.adp_embed { margin: 0; background: transparent; }
+.adp_badge { display: inline-block; padding: .05em .55em; border-radius: 1em; font-size: .78em; border: 1px solid rgba(127, 127, 127, .4); vertical-align: middle; }
+.adp_filler { display: inline-block; padding: .5em 1.4em; border: 1px dashed rgba(127, 127, 127, .55); border-radius: 6px; font-size: .9em; opacity: .75; text-decoration: none; }
+.adp_filler:hover { opacity: 1; }

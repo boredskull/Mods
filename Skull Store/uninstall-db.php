@@ -20,12 +20,12 @@ $smcFunc['db_query']('', 'DELETE FROM {db_prefix}permissions WHERE permission IN
 $smcFunc['db_query']('', 'DELETE FROM {db_prefix}scheduled_tasks WHERE task = {string:task}', array('task' => 'skst_hourly'));
 $smcFunc['db_query']('', 'DELETE FROM {db_prefix}user_alerts WHERE content_type = {string:type}', array('type' => 'skst'));
 
-// Only files the store created: random 32-hex names ending in .bin, plus its two guard files.
+// Only files the store created: random 32-hex names ending in .bin (small copies of images have -s and their type in between), plus its two guard files.
 $skst_dir = !empty($modSettings['skst_storage']) ? $modSettings['skst_storage'] : $boarddir . '/skullstore_files';
 if (is_dir($skst_dir))
 {
 	foreach ((array) glob($skst_dir . '/*.bin') as $skst_file)
-		if (preg_match('~/[a-f0-9]{32}\.bin$~', $skst_file))
+		if (preg_match('~/[a-f0-9]{32}(-s\.(webp|jpg|png))?\.bin$~', $skst_file))
 			@unlink($skst_file);
 	@unlink($skst_dir . '/.htaccess');
 	@unlink($skst_dir . '/index.php');

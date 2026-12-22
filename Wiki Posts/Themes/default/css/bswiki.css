@@ -1,28 +1,57 @@
-/* Wiki Posts 1.1.1 - BoredSkull */
+/* Wiki Posts 1.2.0 - BoredSkull. Loaded only on the wiki pages. */
 .bswiki-wide { width: 100%; box-sizing: border-box; }
+.bswiki-field { margin: 0 0 1em; }
+.bswiki-field > label:first-child { display: block; font-weight: bold; margin-bottom: .3em; }
+.bswiki-bar { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .8em 0; }
+.bswiki-bar .button { float: none; margin: 0; }
+.bswiki-bar form { display: flex; gap: .4em; margin-left: auto; }
+.bswiki-bar .bswiki-end { margin-left: auto; }
 .bswiki-table { width: 100%; }
-.bswiki-table td, .bswiki-table th { padding: .45em .6em; vertical-align: top; }
-.bswiki-hidden { opacity: .6; font-style: italic; }
-.bswiki-diff { width: 100%; border-collapse: collapse; font-family: monospace; font-size: .9em; table-layout: fixed; }
-.bswiki-diff td { padding: .1em .5em; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid rgba(127, 127, 127, .12); }
+.bswiki-table td, .bswiki-table th { padding: .5em .6em; vertical-align: top; text-align: left; }
+.bswiki-table .button { float: none; }
+.bswiki-num { width: 5em; }
+.bswiki-hidden { opacity: .65; font-style: italic; }
+.bswiki-pick { width: 2.6em; }
+.bswiki-table .bswiki-pick { text-align: center; }
+.bswiki-tag { display: inline-block; padding: 0 .5em; border-radius: .7em; font-size: .8em; font-style: normal; border: 1px solid rgba(127, 127, 127, .45); }
+.bswiki-do { display: flex; flex-wrap: wrap; gap: .2em .8em; align-items: center; }
+.bswiki-link { border: 0; padding: 0; background: none; box-shadow: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.bswiki-sum { overflow-wrap: anywhere; }
+
+/* Comparison */
+.bswiki-diff { width: 100%; border-collapse: collapse; font-family: monospace; font-size: .95em; table-layout: fixed; }
+.bswiki-diff th { text-align: left; padding: .3em .5em; }
+.bswiki-diff td { padding: .1em .5em; height: 1.45em; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid rgba(127, 127, 127, .12); }
 .bswiki-diff .del { background: rgba(220, 53, 69, .12); }
 .bswiki-diff .ins { background: rgba(40, 167, 69, .12); }
 .bswiki-diff del { background: rgba(220, 53, 69, .3); text-decoration: line-through; }
 .bswiki-diff ins { background: rgba(40, 167, 69, .3); text-decoration: none; }
-.bswiki-preview { margin: 1em 0; }
-.bswiki-pages, .bswiki-tabs { display: flex; gap: .4em; margin: .8em 0; flex-wrap: wrap; }
-.bswiki-inline { display: inline; }
-.bswiki-checks label { display: inline-block; margin: .15em 1em .15em 0; }
-.bswiki-source { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bswiki-fold td { text-align: center; font-style: italic; opacity: .7; background: rgba(127, 127, 127, .08); font-family: inherit; }
-.bswiki-diff th { text-align: left; padding: .3em .5em; }
-.bswiki-pick { width: 3.2em; text-align: center; }
-.bswiki-right { margin-left: auto; }
-.bswiki-current td { font-weight: bold; }
-.bswiki-tag { display: inline-block; padding: 0 .45em; border-radius: .7em; font-size: .8em; font-weight: normal; border: 1px solid rgba(127, 127, 127, .45); }
-.bswiki-conflict { margin: .6em 0 1em; }
-.bswiki-conflict summary { cursor: pointer; font-weight: bold; margin-bottom: .4em; }
-.bswiki-view-subject { margin: 0 0 .5em; }
 .bswiki-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
-.bswiki-wide + p, .bswiki-wide { margin-bottom: .3em; }
-.bswiki-diff td { height: 1.45em; }
+.bswiki-source { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bswiki-preview { margin: 1em 0; }
+.bswiki-about { border-top: 1px solid rgba(127, 127, 127, .35); }
+.bswiki-view-subject { margin: 0 0 .5em; }
+.bswiki-conflict { margin: .6em 0 1em; }
+.bswiki-conflict summary, .bswiki-checks summary { cursor: pointer; }
+
+/* Settings */
+.bswiki-checks label { display: inline-block; margin: .15em 1em .15em 0; }
+.bswiki-checks p { margin: .5em 0 .1em; }
+
+/* Phones: a row becomes a card, and a comparison goes one under the other. */
+@media (max-width: 720px) {
+	.bswiki-bar form { margin-left: 0; width: 100%; }
+	.bswiki-bar form input[type=search] { flex: 1; min-width: 0; }
+	.bswiki-table thead { display: none; }
+	.bswiki-table tr { display: block; padding: .5em 0; }
+	.bswiki-table td { display: block; width: auto; padding: .15em .8em; }
+	.bswiki-table td[data-label]::before { content: attr(data-label) ": "; opacity: .75; }
+	.bswiki-table td.bswiki-pick { display: inline-block; }
+	.bswiki-table .bswiki-pick input { vertical-align: middle; }
+	.bswiki-diff thead { display: none; }
+	.bswiki-diff tr, .bswiki-diff td { display: block; }
+	.bswiki-diff td { height: auto; }
+	.bswiki-diff td:empty, .bswiki-diff .same + .same { display: none; }
+	.bswiki-grid { grid-template-columns: 1fr; }
+}

@@ -1,4 +1,4 @@
-# Skull Store 1.1.1
+# Skull Store 1.2.0
 
 A shop for SMF 2.1 by [BoredSkull](https://boredskull.net). It sells physical products, digital downloads and membergroups. Payments can be manual, by card (Stripe Checkout) or through PayPal. Hooks only, no core edits. ISC licence.
 
@@ -10,6 +10,7 @@ A shop for SMF 2.1 by [BoredSkull](https://boredskull.net). It sells physical pr
 - **Digital downloads:** files are stored on disk (not in the database), licence keys, a download allowance per order line, and "buyers always get the latest version".
 - **Checkout:** the cart is saved per member, so it survives logging out and switching devices. Buyers can leave a note for the shop (gift message, delivery instructions). Coupons can be a percentage or a fixed amount, with dates, total and per-member limits, a minimum spend, and product or category limits. Shipping zones charge a base fee, a fee per kg and an extra per product, with free shipping over an amount, and collection is optional. VAT can be included in or added to prices, with a rate per product and tax on shipping.
 - **Orders:** alerts and emails to buyers, staff alerts for new and paid orders, a printable receipt or invoice and packing slip, tracking references, private staff notes, full and partial refunds (through Stripe or PayPal) with a choice of which items go back into stock, and search in the fulfilment queue.
+- **Terms:** an optional text that buyers must agree to before they place an order.
 - **Reviews:** verified buyers only, with optional approval and star ratings in the shop.
 - **Wishlist:** alerts when a saved item drops in price or comes back into stock.
 - **Admin › Configuration › Skull Store:** settings, categories, coupons, shipping zones, and sales reports with CSV export.
@@ -33,8 +34,8 @@ define('SKULL_STORE_PAYPAL_WEBHOOK', 'WEBHOOK_ID');
 
 Webhook addresses (also shown on the settings page):
 
-- Stripe: `https://your-forum/skull-store-webhook.php`, with the events `checkout.session.completed` and `checkout.session.expired`.
-- PayPal: `https://your-forum/skull-store-webhook.php?gateway=paypal`, with the events `CHECKOUT.ORDER.APPROVED` and `PAYMENT.CAPTURE.COMPLETED`.
+- Stripe: `https://your-forum/skull-store-webhook.php`, with the events `checkout.session.completed`, `checkout.session.expired` and `charge.refunded`.
+- PayPal: `https://your-forum/skull-store-webhook.php?gateway=paypal`, with the events `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED` and `PAYMENT.CAPTURE.REFUNDED`.
 
 ## Hooks for other mods
 
@@ -43,9 +44,9 @@ Webhook addresses (also shown on the settings page):
 - `integrate_skull_store_order_state ($id, $old, $new)`: the 1.0.0 hook, kept.
 - `integrate_skull_store_product_saved ($id, $wasEdit)` and `integrate_skull_store_review ($productId, $member, $rating)`.
 
-## Upgrading from 1.0.0 or 1.1.0
+## Upgrading from 1.0.0, 1.1.0 or 1.1.1
 
-Use the package manager's upgrade. From 1.1.0 it adds the buyer and staff note columns and the `[product]` BBCode. From 1.0.0 it also:
+Use the package manager's upgrade. To have refunds made in the Stripe or PayPal dashboard recorded, add the refund event to your webhook there (see above). From 1.1.0 it also adds the buyer and staff note columns and the `[product]` BBCode. From 1.0.0 it also:
 
 - moves stored files out of the database onto disk
 - turns free-text categories into managed categories
@@ -53,13 +54,71 @@ Use the package manager's upgrade. From 1.1.0 it adds the buyer and staff note c
 - turns the flat shipping fee into a "Standard" shipping zone
 - fills in buyer names on old orders
 
-Old image and order links keep working. The Stripe webhook address doesn't change.
+Old image and order links keep working. Orders that 1.1.1 wrongly marked as refunded are not changed back. The Stripe webhook address doesn't change.
 
 ## Uninstalling
 
 A normal uninstall keeps all store data and removes the hourly task. Ticking **Remove all data** also drops the store tables, settings, permissions and store alerts, and deletes the stored files. Membergroups that members bought are left as they are.
 
 ## Changelog
+
+### 1.2.0
+
+**Security**
+
+- Store managers who aren't administrators can no longer sell (and so give themselves) a membergroup with power over the forum, or a protected one.
+
+**Fixes: payments and orders**
+
+- On MySQL and MariaDB, refunding half an order or more marked all of it as refunded, which also stopped downloads and took bought membergroups away.
+- Pressing "Refund" twice refunded a partial amount twice.
+- Refunding the second of two purchases of a membergroup also ended the first.
+- Buyers of a protected membergroup paid and didn't get it, and protected groups never ran out.
+- A PayPal order that had lapsed could never be paid again.
+- Free orders couldn't be cancelled by staff.
+- 25 unpaid orders whose gateway didn't answer stopped every later unpaid order from being cancelled.
+- Buyers of downloads were told their order was "on its way", with an empty tracking reference.
+- Per-member coupon limits are checked again as the order is placed, so two checkouts at once can't get round them.
+- Refund requests carry the order's own reference, so a reinstalled forum can't be answered with an older order's refund.
+- New PayPal keys are used at once, instead of when the old access token runs out.
+
+**Fixes: PostgreSQL**
+
+- The first try at installing stopped with an error.
+- Nothing could be put in the cart, and reviews weren't saved.
+
+**Fixes: elsewhere**
+
+- Low-stock lists ignored the stock of options, and alerts didn't name the option.
+- Wishlist alerts only covered the first 2,000 saved items, and reports only the first 20,000 orders. Neither has a limit now.
+- Names with `&` and emoji in titles showed as codes. An emoji in a full-length title caused a database error.
+- Every database index was created twice. The upgrade removes the spare ones.
+- A coupon for many categories could lose some of them. It is now refused with a message.
+- Carts and wishlists of deleted members are removed.
+
+**New**
+
+- Refunds made in the Stripe or PayPal dashboard are recorded on the order.
+- Buyers can cancel an order they haven't paid for.
+- Terms that buyers must agree to. The order shows when they did.
+- The cart keeps what was typed and shows what is wrong in place. It fills in the last address used.
+- Old prices, shown crossed out.
+- Name the shop whatever you like.
+- Manual payment can be switched off when Stripe or PayPal is on.
+- Products nobody has ordered can be deleted.
+- Product pages describe themselves to search engines and link previews.
+- The settings page says when test keys are in use.
+
+**Efficiency**
+
+- An ordinary forum page loads 7 KB of the mod's code instead of 90 KB.
+- Lists use small copies of product images, made the first time they are needed. This needs PHP's GD extension; without it the full images are used.
+- Images skip the forum's theme, and don't count as page views.
+- Fewer database queries in the shop and the cart. Reports are added up by the database, and exports are written out as they are read.
+
+**For developers**
+
+- The shop's own code moved to `SkullStoreCore.php`. `SkullStore.php` holds only the hooks, so load `SkullStoreCore.php` if you call `skst_` functions.
 
 ### 1.1.1
 

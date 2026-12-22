@@ -3,10 +3,17 @@
 if (!defined('SMF'))
 	exit;
 
-/** Top-level paths owned by the mod (same list as BsfUrls::NAMESPACES). */
+/** Folders the mod answers for: the standard ones (as in BsfUrls::FOLDERS), and names chosen in the settings, now or before. */
 function bsfRewriteNamespaces()
 {
-	return array('boards', 'topics', 'members', 'pages', 'extensions');
+	global $modSettings;
+	$names = array('boards', 'topics', 'members', 'pages', 'extensions');
+	$now = json_decode($modSettings['bsf_names'] ?? '', true);
+	$old = json_decode($modSettings['bsf_names_old'] ?? '', true);
+	foreach (array_merge(array_values(is_array($now) ? $now : array()), array_keys(is_array($old) ? $old : array())) as $name)
+		if (is_string($name) && preg_match('~^[a-z][a-z0-9-]{1,31}$~D', $name))
+			$names[] = $name;
+	return array_values(array_unique($names));
 }
 
 function bsfSyncRewrite($remove = false)
@@ -48,8 +55,7 @@ function bsfSyncRewrite($remove = false)
 		$block = '';
 		if (!$remove)
 		{
-			$lines = array($begin, '<IfModule mod_rewrite.c>', 'RewriteEngine On',
-				'RewriteRule ^(?:' . implode('|', bsfRewriteNamespaces()) . ')/ index.php?bsf_route=1 [QSA,L]');
+			$lines = array($begin, '<IfModule mod_rewrite.c>', 'RewriteEngine On');
 			foreach (bsfAliasRules('apache') as $rule)
 				$lines[] = $rule;
 			$lines[] = '</IfModule>';
@@ -82,14 +88,14 @@ function bsfSyncRewrite($remove = false)
 }
 
 /**
- * Rules for imported Pretty URLs addresses: one rule per old board path (which
- * covers its page offsets and old topic paths beneath it), plus optional rules
- * for numeric board paths, old profile paths and old action paths.
+ * Every rule: one for the friendly folders, one per old board path (which covers
+ * its page offsets and old topic paths beneath it), plus optional rules for
+ * numeric board paths, old profile paths and old action paths.
  */
 function bsfAliasRules($server, $prefix = '')
 {
 	global $modSettings;
-	$patterns = array();
+	$patterns = array('(?:' . implode('|', bsfRewriteNamespaces()) . ')/');
 	$aliases = json_decode($modSettings['bsf_aliases'] ?? '{}', true);
 	foreach (array_keys(is_array($aliases) ? array_change_key_case($aliases, CASE_LOWER) : array()) as $alias)
 	{

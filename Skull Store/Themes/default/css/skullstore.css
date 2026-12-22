@@ -1,4 +1,4 @@
-/* Skull Store 1.1.1 - BoredSkull. Uses theme colours where it can, so it follows the active theme. */
+/* Skull Store 1.2.0 - BoredSkull. Uses theme colours where it can, so it follows the active theme. */
 .skst_nav, .skst_toolbar, .skst_pager { display: flex; flex-wrap: wrap; gap: .4em; margin: .8em 0; }
 .skst_nav .amt { margin-left: .3em; }
 .skst_filter { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin: .8em 0; }
@@ -78,3 +78,12 @@
 .skst_restock { display: inline-flex; flex-wrap: wrap; gap: .2em .8em; align-items: center; }
 .skst_staffnote { margin-top: 1em; }
 .skst_body img { max-width: 100%; height: auto; }
+
+/* 1.2.0 */
+.skst_was { opacity: .7; font-weight: normal; font-size: .9em; }
+.skst_sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skst_terms { max-height: 12em; overflow: auto; margin: 1em 0 .4em; padding: .6em .8em; border: 1px solid rgba(127, 127, 127, .35); border-radius: 4px; }
+.skst_ship_only[hidden] { display: none; }
+.skst_checkout p, .skst_editor p, .skst_order > p, .skst_review_page > p { margin: .6em 0; }
+.skst_checkout h3, .skst_review_page h2, .skst_order h2 { margin-bottom: .5em; }
+.skst_review_page .skst_lines { margin: .4em 0; }

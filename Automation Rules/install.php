@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Automation Rules 1.1.0 installer / upgrader. ISC licence. */
+/** BoredSkull Automation Rules 1.2.0 installer / upgrader. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');
@@ -100,6 +100,27 @@ if (empty($modSettings['bsar_schema_110']))
 	}
 	updateSettings(array('bsar_schema_110' => 1));
 }
+
+// 1.2.0: an index for counting a rule's runs today, and scans that go by the last post instead of the topic.
+if (empty($modSettings['bsar_schema_120']))
+{
+	$smcFunc['db_add_index']('{db_prefix}bsar_queue', array('name' => 'rule_state', 'type' => 'index', 'columns' => array('id_rule', 'status', 'started_at')), array(), 'ignore');
+	$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsar_scan WHERE id_rule IN (SELECT id_rule FROM {db_prefix}bsar_rules WHERE trigger_type IN ({array_string:triggers}))', array('triggers' => array('stalled_topic', 'topic_locked')));
+	updateSettings(array('bsar_schema_120' => 1));
+}
+
+// The triggers in use, so that ordinary posts don't have to look. SMF doesn't store a new setting that is empty.
+$r = $smcFunc['db_query']('', 'SELECT DISTINCT trigger_type FROM {db_prefix}bsar_rules WHERE enabled = {int:one}', array('one' => 1));
+$live = array();
+while ($row = $smcFunc['db_fetch_assoc']($r))
+	$live[] = $row['trigger_type'];
+$smcFunc['db_free_result']($r);
+updateSettings(array('bsar_live' => $live ? implode(',', $live) : '-'));
+
+// PostgreSQL: fresh SMF 2.1 installs start scheduled_tasks_seq on an ID that is already taken, so move it past the highest ID first.
+global $db_type, $db_prefix;
+if ($db_type === 'postgresql')
+	$smcFunc['db_query']('', 'SELECT setval({string:seq}, (SELECT COALESCE(MAX(id_task), 1) FROM {db_prefix}scheduled_tasks))', array('seq' => $db_prefix . 'scheduled_tasks_seq'));
 
 $r = $smcFunc['db_query']('', 'SELECT id_task FROM {db_prefix}scheduled_tasks WHERE task = {string:task}', array('task' => 'bsar_run'));
 $exists = $smcFunc['db_num_rows']($r);

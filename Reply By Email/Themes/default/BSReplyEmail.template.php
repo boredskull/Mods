@@ -1,30 +1,30 @@
 <?php
 /**
- * Reply by Email 1.1.1 - BoredSkull
+ * Reply by Email 1.2.0 - BoredSkull
  * @license ISC
  */
 if (!defined('SMF'))
 	die('No direct access');
 
+/** What somebody typed or sent. */
 function bsrbe_h($v)
 {
-	return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+	return htmlspecialchars(BSRBE_emoji($v), ENT_QUOTES, 'UTF-8');
 }
 
 function bsrbe_t($k)
 {
 	global $txt;
-	return bsrbe_h($txt['bsrbe_' . $k] ?? $k);
+	return $txt['bsrbe_' . $k] ?? $k;
 }
 
-function bsrbe_form_open($action, array $hidden = array(), $id = '')
+function bsrbe_form_open($action, array $hidden = array(), $id = '', $class = '')
 {
 	global $context;
-	$out = '<form method="post" action="' . bsrbe_h($context['bsrbe_url']) . '" accept-charset="UTF-8"' . ($id !== '' ? ' id="' . bsrbe_h($id) . '"' : '') . '>'
-		. '<input type="hidden" name="' . bsrbe_h($context['session_var']) . '" value="' . bsrbe_h($context['session_id']) . '">'
-		. '<input type="hidden" name="bsrbe_do" value="' . bsrbe_h($action) . '">';
+	$out = '<form method="post" action="' . $context['bsrbe_url'] . '" accept-charset="UTF-8"' . ($id !== '' ? ' id="' . $id . '"' : '') . ($class !== '' ? ' class="' . $class . '"' : '') . '>'
+		. '<input type="hidden" name="' . $context['session_var'] . '" value="' . $context['session_id'] . '"><input type="hidden" name="bsrbe_do" value="' . $action . '">';
 	foreach ($hidden as $k => $v)
-		$out .= '<input type="hidden" name="' . bsrbe_h($k) . '" value="' . bsrbe_h($v) . '">';
+		$out .= '<input type="hidden" name="' . $k . '" value="' . (int) $v . '">';
 	return $out;
 }
 
@@ -33,227 +33,240 @@ function bsrbe_button($key, $class = '')
 	return '<button class="button' . ($class !== '' ? ' ' . $class : '') . '" type="submit">' . bsrbe_t($key) . '</button>';
 }
 
-function bsrbe_links($r)
+/** Names and subjects are kept escaped. */
+function bsrbe_member_link($r)
 {
 	global $scripturl;
-	$name = isset($r['real_name']) ? bsrbe_h(html_entity_decode($r['real_name'], ENT_QUOTES, 'UTF-8')) : bsrbe_t('deleted_member');
-	$subject = isset($r['topic_subject']) ? bsrbe_h(html_entity_decode($r['topic_subject'], ENT_QUOTES, 'UTF-8')) : bsrbe_t('deleted_topic');
-	return '<a href="' . bsrbe_h($scripturl . '?action=profile;u=' . (int) $r['id_member']) . '">' . $name . '</a> <span class="bsrbe-dim">#' . (int) $r['id_member'] . '</span><br>'
-		. '<a href="' . bsrbe_h($scripturl . '?topic=' . (int) $r['id_topic'] . '.0') . '">' . $subject . '</a> <span class="bsrbe-dim">#' . (int) $r['id_topic'] . '</span>';
+	return isset($r['real_name']) ? '<a href="' . $scripturl . '?action=profile;u=' . (int) $r['id_member'] . '">' . $r['real_name'] . '</a>' : bsrbe_t('deleted_member');
 }
 
-function bsrbe_pages($base, $count)
+function bsrbe_topic_link($r)
+{
+	global $scripturl;
+	return isset($r['topic_subject']) ? '<a href="' . $scripturl . '?topic=' . (int) $r['id_topic'] . '.new#new">' . $r['topic_subject'] . '</a>' : bsrbe_t('deleted_topic');
+}
+
+function bsrbe_page_links($base, $count)
 {
 	global $context;
 	$per = (int) $context['bsrbe_per_page'];
-	$out = '<p class="bsrbe-pages">';
-	if ($context['bsrbe_start'] > 0)
-		$out .= '<a class="button" href="' . bsrbe_h($base . ';start=' . max(0, $context['bsrbe_start'] - $per)) . '">' . bsrbe_t('previous') . '</a> ';
-	if ($count === $per)
-		$out .= '<a class="button" href="' . bsrbe_h($base . ';start=' . ($context['bsrbe_start'] + $per)) . '">' . bsrbe_t('next') . '</a>';
-	return $out . '</p>';
+	if (!$context['bsrbe_start'] && $count < $per)
+		return '';
+	return '<div class="bsrbe-bar">' . ($context['bsrbe_start'] ? '<a class="button" href="' . $base . ';start=' . max(0, $context['bsrbe_start'] - $per) . '">' . bsrbe_t('previous') . '</a>' : '')
+		. ($count === $per ? '<a class="button" href="' . $base . ';start=' . ($context['bsrbe_start'] + $per) . '">' . bsrbe_t('next') . '</a>' : '') . '</div>';
+}
+
+function bsrbe_notice()
+{
+	global $context;
+	if ($context['bsrbe_notice'] !== '')
+		echo '<div class="', $context['bsrbe_good'] ? 'infobox' : 'errorbox', '" role="status">', bsrbe_h($context['bsrbe_notice']), '</div>';
+	if ($context['bsrbe_address'] !== '')
+		echo '<div class="infobox">', bsrbe_t('copy_address'), '<br><code class="bsrbe-address">', bsrbe_h($context['bsrbe_address']), '</code></div>';
+}
+
+function bsrbe_table($heads)
+{
+	echo '<table class="table_grid bsrbe-table"><thead><tr class="title_bar">';
+	foreach ($heads as $head)
+		echo '<th scope="col">', $head === '' ? '' : bsrbe_t($head), '</th>';
+	echo '</tr></thead><tbody>';
 }
 
 function template_bsrbe_main()
 {
 	global $context;
-	echo '<div class="cat_bar"><h3 class="catbg">', bsrbe_t('name'), '</h3></div>';
+	echo '<div class="cat_bar"><h3 class="catbg">', bsrbe_t($context['bsrbe_is_admin'] ? 'name' : 'mod_label'), '</h3></div>';
 	if ($context['bsrbe_is_admin'])
 	{
-		echo '<div class="bsrbe-tabs">';
+		echo '<div class="bsrbe-bar">';
 		foreach (array('queue', 'routes', 'audit', 'settings') as $view)
-			echo '<a class="button', $context['bsrbe_view'] === $view ? ' active' : '', '" href="', bsrbe_h($context['bsrbe_url'] . ';view=' . $view), '">', bsrbe_t('view_' . $view), '</a> ';
+			echo '<a class="button', $context['bsrbe_view'] === $view ? ' active' : '', '" href="', $context['bsrbe_url'], ';view=', $view, '">', bsrbe_t('view_' . $view), '</a>';
 		echo '</div>';
 	}
-	echo '<div class="roundframe bsrbe">';
-	if ($context['bsrbe_notice'] !== '')
-		echo '<p class="noticebox">', bsrbe_h($context['bsrbe_notice']), '</p>';
-	if ($context['bsrbe_address'] !== '')
-		echo '<p class="infobox"><strong>', bsrbe_t('copy_address'), '</strong> <code class="bsrbe-address">', bsrbe_h($context['bsrbe_address']), '</code></p>';
+	bsrbe_notice();
 	('template_bsrbe_' . $context['bsrbe_view'])();
-	echo '</div>';
 }
 
 function template_bsrbe_settings()
 {
-	global $context, $txt;
+	global $context, $boardurl, $boarddir;
 	$c = $context['bsrbe_config'];
-	$check = function ($name, $on) {
-		return '<dt><label for="bsrbe_' . $name . '">' . bsrbe_t('set_' . $name) . '</label></dt><dd><input type="checkbox" id="bsrbe_' . $name . '" name="' . $name . '" value="1"' . ($on ? ' checked' : '') . '></dd>';
+	$label = function ($name, $help = '') {
+		return '<dt><label for="bsrbe_' . $name . '">' . bsrbe_t('set_' . $name) . '</label>' . ($help !== '' ? '<br><span class="smalltext">' . bsrbe_t($help) . '</span>' : '') . '</dt>';
 	};
-	$number = function ($name, $value, $min, $max) {
-		return '<dt><label for="bsrbe_' . $name . '">' . bsrbe_t('set_' . $name) . '</label></dt><dd><input type="number" id="bsrbe_' . $name . '" name="' . $name . '" value="' . (int) $value . '" min="' . $min . '" max="' . $max . '" required></dd>';
+	$check = function ($name, $help = '') use ($c, $label) {
+		return $label($name, $help) . '<dd><input type="checkbox" id="bsrbe_' . $name . '" name="' . $name . '" value="1"' . ($c[$name] ? ' checked' : '') . '></dd>';
 	};
-	echo '<p>', bsrbe_t('intro'), ' <code>YOUR_FORUM/bs-reply-inbound.php</code></p>';
-	echo bsrbe_form_open('settings'), '<dl class="settings bsrbe-settings">',
-		'<dt><strong>', bsrbe_t('section_mailgun'), '</strong></dt><dd></dd>',
-		$check('enabled', $c['enabled']),
-		'<dt><label for="bsrbe_domain">', bsrbe_t('domain'), '</label></dt><dd><input id="bsrbe_domain" name="domain" value="', bsrbe_h($c['domain']), '" placeholder="reply.example.com" size="36"></dd>',
-		'<dt><label for="bsrbe_key">', bsrbe_t('key'), '</label><br><span class="smalltext">', $context['bsrbe_has_key'] ? bsrbe_t('key_stored') : bsrbe_t('key_missing'), '</span></dt>',
-		'<dd><input type="password" id="bsrbe_key" name="signing_key" autocomplete="new-password" size="46" placeholder="', bsrbe_t('retain_key'), '"></dd>',
-		$number('lifetime', $c['lifetime'], 1, 365),
-		$number('rate', $c['rate'], 1, 200),
-		'<dt><strong>', bsrbe_t('section_auto'), '</strong></dt><dd></dd>',
-		$check('auto', $c['auto']),
-		$check('reject_spam', $c['reject_spam']),
-		$check('require_auth', $c['require_auth']),
-		$check('reject_autoreply', $c['reject_autoreply']),
+	$number = function ($name, $min, $max) use ($c, $label) {
+		return $label($name) . '<dd><input type="number" id="bsrbe_' . $name . '" name="' . $name . '" value="' . (int) $c[$name] . '" min="' . $min . '" max="' . $max . '" required></dd>';
+	};
+	$choice = function ($name, $options, $value, $help = '') use ($label) {
+		$out = $label($name, $help) . '<dd><select id="bsrbe_' . $name . '" name="' . $name . '">';
+		foreach ($options as $key => $text)
+			$out .= '<option value="' . $key . '"' . ((string) $key === (string) $value ? ' selected' : '') . '>' . bsrbe_t($text) . '</option>';
+		return $out . '</select></dd>';
+	};
+	$last = $context['bsrbe_last'];
+	echo '<div class="roundframe bsrbe"><p><strong>', bsrbe_t(BSRBE_ready($c + array('signing_key' => $context['bsrbe_has_key'] ? str_repeat('x', 32) : '')) ? 'ready' : 'not_ready'), '</strong> ',
+		(int) $last[0] ? bsrbe_t('last') . ': ' . timeformat((int) $last[0]) . ', ' . bsrbe_h($last[1] ?? '') . '.' : bsrbe_t('last_never'), '</p>',
+		bsrbe_form_open('settings'), '<h4>', bsrbe_t('section_mailgun'), '</h4><dl class="settings">',
+		$check('enabled'),
+		$choice('source', array('mailgun' => 'source_mailgun', 'pipe' => 'source_pipe'), $c['source']),
+		'<dt><label for="bsrbe_domain">', bsrbe_t('domain'), '</label></dt><dd><input type="text" id="bsrbe_domain" name="domain" value="', bsrbe_h($c['domain']), '" placeholder="reply.example.com"></dd>',
+		$label('local', 'help_local'), '<dd><input type="text" id="bsrbe_local" name="local" value="', bsrbe_h($c['local']), '" maxlength="15" required></dd></dl>',
+		'<div data-source="mailgun"><p>', bsrbe_t('help_mailgun'), '<br><code class="bsrbe-address">', $boardurl, '/bs-reply-inbound.php</code></p><dl class="settings"><dt><label for="bsrbe_key">', bsrbe_t('key'), '</label><br><span class="smalltext">', bsrbe_t($context['bsrbe_has_key'] ? 'key_stored' : 'key_missing'), '</span></dt>',
+		'<dd><input type="password" id="bsrbe_key" name="signing_key" autocomplete="new-password"', $context['bsrbe_has_key'] ? ' placeholder="' . bsrbe_t('retain_key') . '"' : '', '></dd></dl></div>',
+		'<div data-source="pipe"><p>', bsrbe_t('help_pipe'), '<br><code class="bsrbe-address">|', PHP_BINDIR, '/php -q ', bsrbe_h($boarddir), '/bs-reply-inbound.php</code></p><dl class="settings">',
+		$label('authserv', 'help_authserv'), '<dd><input type="text" id="bsrbe_authserv" name="authserv" value="', bsrbe_h($c['authserv']), '" placeholder="mail.example.com"></dd></dl></div>',
+		'<h4>', bsrbe_t('section_auto'), '</h4><dl class="settings">', $check('auto', 'help_auto'), $choice('boards', array(0 => 'boards_0', 1 => 'boards_1'), $c['boards'], 'help_boards'), $number('lifetime', 1, 365), $number('rate', 1, 200), '</dl>',
+		'<h4>', bsrbe_t('section_checks'), '</h4><dl class="settings">', $check('reject_spam'), $check('reject_autoreply'), $check('require_auth'),
 		'<dt>', bsrbe_t('set_autopublish_groups'), '<br><span class="smalltext">', bsrbe_t('set_autopublish_help'), '</span></dt><dd>';
 	foreach ($context['bsrbe_groups'] as $g)
-		echo '<label class="bsrbe-group"><input type="checkbox" name="autopublish_groups[]" value="', (int) $g['id_group'], '"', in_array((int) $g['id_group'], $c['autopublish_groups'], true) ? ' checked' : '', '> ', bsrbe_h(html_entity_decode($g['group_name'], ENT_QUOTES, 'UTF-8')), '</label> ';
-	echo '</dd>',
-		'<dt><strong>', bsrbe_t('section_publish'), '</strong></dt><dd></dd>',
-		$check('alert', $c['alert']),
-		$check('count_posts', $c['count_posts']),
-		$check('notify', $c['notify']),
-		$number('retention', $c['retention'], 0, 3650),
-		'</dl>', bsrbe_button('save'), '</form>';
+		echo '<label class="bsrbe-group"><input type="checkbox" name="autopublish_groups[]" value="', (int) $g['id_group'], '"', in_array((int) $g['id_group'], $c['autopublish_groups'], true) ? ' checked' : '', '> ', $g['group_name'], '</label> ';
+	echo '</dd></dl><h4>', bsrbe_t('section_publish'), '</h4><dl class="settings">', $check('count_posts'), $check('notify'), $number('retention', 0, 3650), '</dl>',
+		'<h4>', bsrbe_t('section_people'), '</h4><dl class="settings">', $check('alert_staff'), $check('alert'), $check('tell', 'help_tell'), '</dl>', bsrbe_button('save', 'active'), '</form></div>',
+		'<script>(function () { var s = document.getElementById("bsrbe_source"); function show() { document.querySelectorAll("[data-source]").forEach(function (e) { e.hidden = e.dataset.source !== s.value; }); } s.addEventListener("change", show); show(); })();</script>';
 }
 
 function template_bsrbe_routes()
 {
 	global $context;
-	echo '<h4 class="bsrbe-h">', bsrbe_t('create_title'), '</h4><p class="smalltext">', bsrbe_t('route_help'), '</p>',
-		bsrbe_form_open('newroute'),
-		'<label>', bsrbe_t('member_input'), ' <input name="member" required size="20"></label> ',
-		'<label>', bsrbe_t('topic_input'), ' <input name="topic" required size="30"></label> ',
-		bsrbe_button('create'), '</form>';
-
-	$base = $context['bsrbe_url'] . ';view=routes' . ($context['bsrbe_show_all'] ? ';all=1' : '');
-	echo '<h4 class="bsrbe-h">', bsrbe_t('routes'), '</h4><p>',
-		$context['bsrbe_show_all']
-			? '<a href="' . bsrbe_h($context['bsrbe_url'] . ';view=routes') . '">' . bsrbe_t('show_live') . '</a>'
-			: '<a href="' . bsrbe_h($context['bsrbe_url'] . ';view=routes;all=1') . '">' . bsrbe_t('show_all') . '</a>',
-		'</p><table class="table_grid bsrbe-table"><thead><tr class="title_bar"><th>', bsrbe_t('id'), '</th><th>', bsrbe_t('member_topic'), '</th><th>', bsrbe_t('sender'), '</th><th>', bsrbe_t('origin'), '</th><th>', bsrbe_t('usage'), '</th><th>', bsrbe_t('expires'), '</th><th>', bsrbe_t('state'), '</th></tr></thead><tbody>';
+	echo '<div class="roundframe bsrbe"><h4>', bsrbe_t('create_title'), '</h4><p class="smalltext">', bsrbe_t('route_help'), '</p>', bsrbe_form_open('newroute', array(), '', 'bsrbe-bar'),
+		'<input type="text" name="member" required placeholder="', bsrbe_t('member_input'), '" aria-label="', bsrbe_t('member_input'), '"><input type="text" name="for_topic" required placeholder="', bsrbe_t('topic_input'), '" aria-label="', bsrbe_t('topic_input'), '">',
+		bsrbe_button('create', 'active'), '</form></div>';
+	$all = $context['bsrbe_show_all'];
+	bsrbe_table(array('member_input_short', 'topic', 'origin', 'usage', 'expires', 'state'));
 	if (!$context['bsrbe_routes'])
-		echo '<tr class="windowbg"><td colspan="7">', bsrbe_t('none'), '</td></tr>';
+		echo '<tr class="windowbg"><td colspan="6">', bsrbe_t('none'), '</td></tr>';
 	foreach ($context['bsrbe_routes'] as $r)
 	{
 		$live = (int) $r['active'] === 1 && (int) $r['expires_at'] > time();
-		$state = (int) $r['active'] !== 1 ? 'revoked' : ($live ? 'active' : 'expired');
-		echo '<tr class="windowbg"><td>', (int) $r['id_route'], '</td><td>', bsrbe_links($r), '</td><td>', bsrbe_h($r['sender_email']), '</td>',
-			'<td>', bsrbe_t('origin_' . ($r['origin'] === 'auto' ? 'auto' : 'manual')), '</td>',
-			'<td>', (int) $r['uses'], (int) $r['last_used'] ? '<br><span class="smalltext">' . timeformat((int) $r['last_used']) . '</span>' : '', '</td>',
-			'<td>', timeformat((int) $r['expires_at']), '</td><td><span class="bsrbe-state bsrbe-', $state, '">', bsrbe_t($state), '</span>';
-		if ($live)
-			echo bsrbe_form_open('revoke', array('route' => (int) $r['id_route'])), bsrbe_button('revoke', 'bsrbe-small'), '</form>';
-		echo '</td></tr>';
+		echo '<tr class="windowbg"><td>', bsrbe_member_link($r), '<br><span class="smalltext">', bsrbe_h($r['sender_email']), '</span></td><td>', bsrbe_topic_link($r), '</td>';
+		bsrbe_route_cells($r);
+		echo '<td>', $live ? bsrbe_form_open('revoke', array('route' => $r['id_route'])) . bsrbe_button('revoke') . '</form>' : bsrbe_t((int) $r['active'] === 1 ? 'expired' : 'revoked'), '</td></tr>';
 	}
-	echo '</tbody></table>', bsrbe_pages($base, count($context['bsrbe_routes']));
+	echo '</tbody></table>', bsrbe_page_links($context['bsrbe_url'] . ';view=routes' . ($all ? ';all=1' : ''), count($context['bsrbe_routes'])),
+		'<p><a href="', $context['bsrbe_url'], ';view=routes', $all ? '' : ';all=1', '">', bsrbe_t($all ? 'show_live' : 'show_all'), '</a></p>',
+		'<div class="roundframe bsrbe"><h4>', bsrbe_t('bulk_revoke'), '</h4>',
+		bsrbe_form_open('revoke_member', array(), '', 'bsrbe-bar'), '<input type="text" name="member" required placeholder="', bsrbe_t('member_input'), '" aria-label="', bsrbe_t('member_input'), '">', bsrbe_button('revoke_member'), '</form>',
+		bsrbe_form_open('revoke_auto', array(), '', 'bsrbe-bar'), '<label><input type="checkbox" required> ', bsrbe_t('confirm_revoke_auto'), '</label>', bsrbe_button('revoke_auto'), '</form></div>';
+}
 
-	echo '<h4 class="bsrbe-h">', bsrbe_t('bulk_revoke'), '</h4><div class="bsrbe-row">',
-		bsrbe_form_open('revoke_member'), '<label>', bsrbe_t('member_input'), ' <input name="member" required size="20"></label> ', bsrbe_button('revoke_member'), '</form> ',
-		bsrbe_form_open('revoke_auto'), '<label><input type="checkbox" required> ', bsrbe_t('confirm_revoke_auto'), '</label> ', bsrbe_button('revoke_auto'), '</form></div>';
+function bsrbe_route_cells($r)
+{
+	echo '<td data-label="', bsrbe_t('origin'), '">', bsrbe_t('origin_' . ($r['origin'] === 'auto' ? 'auto' : 'manual')), '</td>',
+		'<td data-label="', bsrbe_t('usage'), '">', (int) $r['uses'], (int) $r['last_used'] ? ' <span class="smalltext">(' . timeformat((int) $r['last_used']) . ')</span>' : '', '</td><td data-label="', bsrbe_t('expires'), '">', timeformat((int) $r['expires_at']), '</td>';
 }
 
 function template_bsrbe_audit()
 {
-	global $context, $scripturl;
-	echo '<table class="table_grid bsrbe-table"><thead><tr class="title_bar"><th>', bsrbe_t('time'), '</th><th>', bsrbe_t('event'), '</th><th>', bsrbe_t('details'), '</th><th>', bsrbe_t('submission'), '</th><th>', bsrbe_t('actor'), '</th></tr></thead><tbody>';
+	global $context, $txt;
+	bsrbe_table(array('time', 'event', 'details', 'actor'));
 	if (!$context['bsrbe_audit'])
-		echo '<tr class="windowbg"><td colspan="5">', bsrbe_t('none'), '</td></tr>';
+		echo '<tr class="windowbg"><td colspan="4">', bsrbe_t('none'), '</td></tr>';
 	foreach ($context['bsrbe_audit'] as $a)
-	{
-		$actor = (int) $a['id_actor'] === 0 ? bsrbe_t('system') : '<a href="' . bsrbe_h($scripturl . '?action=profile;u=' . (int) $a['id_actor']) . '">' . (isset($a['real_name']) ? bsrbe_h(html_entity_decode($a['real_name'], ENT_QUOTES, 'UTF-8')) : '#' . (int) $a['id_actor']) . '</a>';
-		echo '<tr class="windowbg"><td>', timeformat((int) $a['created_at']), '</td><td><code>', bsrbe_h($a['event']), '</code></td><td>', bsrbe_h($a['details']), '</td><td>', (int) $a['id_submission'] ?: '', '</td><td>', $actor, '</td></tr>';
-	}
-	echo '</tbody></table>', bsrbe_pages($context['bsrbe_url'] . ';view=audit', count($context['bsrbe_audit']));
+		echo '<tr class="windowbg"><td>', timeformat((int) $a['created_at']), '</td><td><strong>', $txt['bsrbe_event_' . $a['event']] ?? bsrbe_h($a['event']), '</strong>', (int) $a['id_submission'] ? ' #' . (int) $a['id_submission'] : '', '</td>',
+			'<td>', isset($txt[$a['details']]) ? $txt[$a['details']] : bsrbe_h($a['details']), '</td><td>', (int) $a['id_actor'] ? bsrbe_member_link(array('id_member' => $a['id_actor'], 'real_name' => $a['real_name'])) : bsrbe_t('system'), '</td></tr>';
+	echo '</tbody></table>', bsrbe_page_links($context['bsrbe_url'] . ';view=audit', count($context['bsrbe_audit']));
 }
 
 function bsrbe_auth_badges(array $a)
 {
 	$out = '';
-	foreach (array('spf', 'dkim') as $k)
-		$out .= '<span class="bsrbe-badge bsrbe-' . ($a[$k] === 'pass' ? 'good' : ($a[$k] === 'none' ? 'unknown' : 'bad')) . '">' . strtoupper($k) . ' ' . bsrbe_h($a[$k]) . '</span> ';
-	if ($a['spam'] !== 'none')
-		$out .= '<span class="bsrbe-badge bsrbe-' . ($a['spam'] === 'no' ? 'good' : 'bad') . '">' . bsrbe_t('spam') . ' ' . bsrbe_h($a['spam']) . '</span>';
+	foreach (array('spf', 'dkim', 'dmarc') as $k)
+		if (isset($a[$k]))
+			$out .= '<span class="bsrbe-badge bsrbe-' . ($a[$k] === 'pass' ? 'good' : ($a[$k] === 'none' ? 'unknown' : 'bad')) . '">' . ($a[$k] === 'pass' ? '✓ ' : ($a[$k] === 'none' ? '? ' : '✗ ')) . strtoupper($k) . '</span> ';
+	if ($a['spam'] === 'yes')
+		$out .= '<span class="bsrbe-badge bsrbe-bad">✗ ' . bsrbe_t('spam') . '</span>';
 	return $out;
 }
 
 function template_bsrbe_queue()
 {
-	global $context, $txt, $scripturl;
+	global $context, $scripturl;
 	$base = $context['bsrbe_url'] . ($context['bsrbe_is_admin'] ? ';view=queue' : '');
-	echo '<div class="bsrbe-tabs bsrbe-status">';
+	echo '<div class="bsrbe-bar">';
 	foreach (array_merge(array_keys($context['bsrbe_counts']), array('all')) as $s)
-		echo '<a class="', $context['bsrbe_status'] === $s ? 'active' : '', '" href="', bsrbe_h($base . ';status=' . $s), '">', bsrbe_t($s === 'all' ? 'all' : 'status_' . $s), $s !== 'all' ? ' (' . (int) $context['bsrbe_counts'][$s] . ')' : '', '</a> ';
-	echo '</div><p class="noticebox">', bsrbe_t('security'), '</p>';
+		if ($s === 'all' || $s === 'pending' || $context['bsrbe_counts'][$s] || $context['bsrbe_status'] === $s)
+			echo '<a class="button', $context['bsrbe_status'] === $s ? ' active' : '', '" href="', $base, ';status=', $s, '">', bsrbe_t($s === 'all' ? 'all' : 'status_' . $s), $s !== 'all' ? ' (' . comma_format($context['bsrbe_counts'][$s]) . ')' : '', '</a>';
+	echo '</div>';
 	if ($context['bsrbe_counts']['publishing'] > 0)
-		echo '<p class="errorbox">', bsrbe_t('recovery_help'), '</p>';
-
-	$pending = array_filter($context['bsrbe_submissions'], function ($r) { return $r['status'] === 'pending'; });
-	if ($pending)
-		echo bsrbe_form_open('bulk_reject', array(), 'bsrbe_bulk'), '</form>';
-	echo '<table class="table_grid bsrbe-table"><thead><tr class="title_bar"><th></th><th>', bsrbe_t('id_member_topic'), '</th><th>', bsrbe_t('content'), '</th><th>', bsrbe_t('state'), '</th><th>', bsrbe_t('review'), '</th></tr></thead><tbody>';
+		echo '<div class="errorbox">', bsrbe_t('recovery_help'), '</div>';
 	if (!$context['bsrbe_submissions'])
-		echo '<tr class="windowbg"><td colspan="5">', bsrbe_t('none'), '</td></tr>';
+		echo '<p class="windowbg">', bsrbe_t('none'), '</p>';
+	$pending = false;
 	foreach ($context['bsrbe_submissions'] as $r)
 	{
 		$id = (int) $r['id_submission'];
-		echo '<tr class="windowbg"><td>', $r['status'] === 'pending' ? '<input type="checkbox" form="bsrbe_bulk" name="ids[]" value="' . $id . '" aria-label="#' . $id . '">' : '', '</td>',
-			'<td>#', $id, '<br>', bsrbe_links($r), '<br><span class="smalltext">', timeformat((int) $r['created_at']), ' &middot; ', bsrbe_t('origin_' . ($r['origin'] === 'auto' ? 'auto' : 'manual')), '</span><br>', bsrbe_auth_badges($r['auth_parts']), '</td>',
-			'<td><strong>', bsrbe_h($r['subject']), '</strong>';
-		if ($r['status'] === 'pending')
-			echo '<textarea class="bsrbe-body" form="bsrbe_pub_', $id, '" name="body" rows="6">', bsrbe_h($r['body']), '</textarea><span class="smalltext">', bsrbe_t('edit_help'), '</span>';
-		elseif ($r['body'] === '')
-			echo '<p class="bsrbe-dim">', bsrbe_t('body_purged'), '</p>';
+		$waits = $r['status'] === 'pending';
+		$pending = $pending || $waits;
+		$safe = BSRBE_auth_trusted($r['auth_parts']);
+		echo '<div class="windowbg bsrbe bsrbe-reply"><div class="bsrbe-bar">', $waits ? '<input type="checkbox" form="bsrbe_bulk" name="ids[]" value="' . $id . '" aria-label="' . sprintf(bsrbe_t('select'), $id) . '">' : '',
+			'<span class="bsrbe-grow"><strong>', bsrbe_member_link($r), '</strong> &rarr; <strong>', bsrbe_topic_link($r), '</strong><br><span class="smalltext">', timeformat((int) $r['created_at']), '</span> ', bsrbe_auth_badges($r['auth_parts']),
+			(int) $r['attachments'] ? ' <span class="bsrbe-badge">📎 ' . sprintf(bsrbe_t((int) $r['attachments'] === 1 ? 'left_out_1' : 'left_out'), (int) $r['attachments']) . '</span>' : '', '</span>';
+		if (!$waits)
+			echo '<span class="bsrbe-badge bsrbe-', $r['status'] === 'published' ? 'good' : 'bad', '">', bsrbe_t('status_' . $r['status']), '</span>';
+		echo '</div>';
+		if ($waits)
+			echo bsrbe_form_open('approve', array('submission' => $id)),
+				'<textarea class="bsrbe-body" name="body" rows="', min(14, max(3, 1 + substr_count($r['body'], "\n") + (int) (strlen($r['body']) / 110))), '" aria-label="', bsrbe_t('edit_help'), '">', bsrbe_h($r['body']), '</textarea><div class="bsrbe-bar">',
+				// Nothing to confirm when the sender checks out.
+				$safe ? '' : '<label><input type="checkbox" name="confirm_sender_risk" value="1" required> ' . bsrbe_t('verify_sender') . '</label>', bsrbe_button('publish', 'active'), '</div></form>',
+				bsrbe_form_open('reject', array('submission' => $id), '', 'bsrbe-bar bsrbe-no'), '<input type="text" name="reason" maxlength="200" placeholder="', bsrbe_t('reason_optional'), '" aria-label="', bsrbe_t('reason_optional'), '">', bsrbe_button('reject'), '</form>';
 		else
-			echo '<pre class="bsrbe-pre">', bsrbe_h($r['body']), '</pre>';
-		echo '</td><td><span class="bsrbe-state bsrbe-', bsrbe_h($r['status']), '">', bsrbe_h($txt['bsrbe_status_' . $r['status']] ?? $r['status']), '</span>';
-		if (!empty($r['id_message']))
-			echo '<br><a href="', bsrbe_h($scripturl . '?msg=' . (int) $r['id_message']), '">', bsrbe_t('message_id'), ' ', (int) $r['id_message'], '</a>';
-		if ((int) $r['reviewed_at'] > 0)
-			echo '<br><span class="smalltext">', isset($r['reviewer_name']) ? bsrbe_h(html_entity_decode($r['reviewer_name'], ENT_QUOTES, 'UTF-8')) : bsrbe_t('system'), ', ', timeformat((int) $r['reviewed_at']), '</span>';
-		if ($r['note'] !== '')
-			echo '<br><span class="smalltext">', bsrbe_h($r['note']), '</span>';
-		echo '</td><td>';
-		if ($r['status'] === 'pending')
-			echo bsrbe_form_open('approve', array('submission' => $id), 'bsrbe_pub_' . $id),
-				'<label class="bsrbe-block"><input type="checkbox" name="confirm_sender_risk" value="1" required> ', bsrbe_t('verify_sender'), '</label>', bsrbe_button('publish'), '</form>',
-				bsrbe_form_open('reject', array('submission' => $id)),
-				'<input name="reason" maxlength="200" placeholder="', bsrbe_t('reason_optional'), '" class="bsrbe-reason"> ', bsrbe_button('reject'), '</form>';
-		elseif ($r['status'] === 'publishing' && $context['bsrbe_is_admin'])
-			foreach (array('mark_published', 'mark_failed') as $action)
-				echo bsrbe_form_open($action, array('submission' => $id)),
-					$action === 'mark_published' ? '<label>' . bsrbe_t('message_id') . ' <input type="number" min="1" name="message" required></label> ' : '',
-					'<label class="bsrbe-block"><input type="checkbox" name="confirm_recovery" value="1" required> ', bsrbe_t('confirm_recovery'), '</label>', bsrbe_button($action), '</form>';
-		echo '</td></tr>';
+		{
+			echo $r['body'] === '' ? '<p class="smalltext">' . bsrbe_t('body_purged') . '</p>' : '<div class="bsrbe-text">' . bsrbe_h($r['body']) . '</div>', '<p class="smalltext">';
+			if ((int) $r['reviewed_at'] > 0)
+				echo timeformat((int) $r['reviewed_at']), ', ', $r['reviewer_name'] ?? bsrbe_t('system');
+			if (!empty($r['id_message']))
+				echo ' &middot; <a href="', $scripturl, '?msg=', (int) $r['id_message'], '">', bsrbe_t('view_post'), '</a>';
+			echo $r['note'] !== '' ? '<br>' . bsrbe_h($r['note']) : '', '</p>';
+			if ($r['status'] === 'publishing' && $context['bsrbe_is_admin'])
+				foreach (array('mark_published', 'mark_failed') as $action)
+					echo bsrbe_form_open($action, array('submission' => $id), '', 'bsrbe-bar'), '<label><input type="checkbox" name="confirm_recovery" value="1" required> ', bsrbe_t('confirm_recovery'), '</label>',
+						$action === 'mark_published' ? '<label>' . bsrbe_t('message_id') . ' <input type="number" min="1" name="message" required></label>' : '', bsrbe_button($action), '</form>';
+		}
+		echo '</div>';
 	}
-	echo '</tbody></table>';
 	if ($pending)
-		echo '<div class="bsrbe-row"><input form="bsrbe_bulk" name="reason" maxlength="200" placeholder="', bsrbe_t('reason_optional'), '" class="bsrbe-reason"> <button class="button" type="submit" form="bsrbe_bulk">', bsrbe_t('bulk_reject'), '</button></div>';
-	echo bsrbe_pages($base . ';status=' . $context['bsrbe_status'], count($context['bsrbe_submissions']));
+		echo '<div class="roundframe bsrbe"><form method="post" action="', $context['bsrbe_url'], '" id="bsrbe_bulk" class="bsrbe-bar"><input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">',
+			'<button class="button" type="submit" name="bsrbe_do" value="bulk_approve">', bsrbe_t('bulk_approve'), '</button><button class="button" type="submit" name="bsrbe_do" value="bulk_reject">', bsrbe_t('bulk_reject'), '</button>',
+			'<input type="text" name="reason" maxlength="200" placeholder="', bsrbe_t('reason_optional'), '" aria-label="', bsrbe_t('reason_optional'), '"></form><p class="smalltext">', bsrbe_t('help_bulk'), ' ', bsrbe_t('security'), '</p></div>';
+	echo bsrbe_page_links($base . ';status=' . $context['bsrbe_status'], count($context['bsrbe_submissions']));
 }
 
 /** Profile › Modify Profile › Reply by Email */
 function template_bsrbe_profile()
 {
-	global $context, $scripturl, $txt;
-	echo '<div class="cat_bar"><h3 class="catbg">', bsrbe_t('name'), '</h3></div><div class="roundframe bsrbe">';
-	if ($context['bsrbe_notice'] !== '')
-		echo '<p class="infobox">', bsrbe_h($context['bsrbe_notice']), '</p>';
-	echo '<p>', bsrbe_t('profile_intro'), '</p><table class="table_grid bsrbe-table"><thead><tr class="title_bar"><th>', bsrbe_t('topic'), '</th><th>', bsrbe_t('origin'), '</th><th>', bsrbe_t('usage'), '</th><th>', bsrbe_t('expires'), '</th><th></th></tr></thead><tbody>';
-	if (!$context['bsrbe_routes'])
-		echo '<tr class="windowbg"><td colspan="5">', bsrbe_t('profile_none'), '</td></tr>';
-	foreach ($context['bsrbe_routes'] as $r)
-		echo '<tr class="windowbg"><td><a href="', bsrbe_h($scripturl . '?topic=' . (int) $r['id_topic'] . '.0'), '">', isset($r['topic_subject']) ? bsrbe_h(html_entity_decode($r['topic_subject'], ENT_QUOTES, 'UTF-8')) : bsrbe_t('deleted_topic'), '</a></td>',
-			'<td>', bsrbe_t('origin_' . ($r['origin'] === 'auto' ? 'auto' : 'manual')), '</td><td>', (int) $r['uses'], (int) $r['last_used'] ? '<br><span class="smalltext">' . timeformat((int) $r['last_used']) . '</span>' : '', '</td>',
-			'<td>', timeformat((int) $r['expires_at']), '</td><td>', bsrbe_form_open('revoke', array('route' => (int) $r['id_route'])), bsrbe_button('revoke', 'bsrbe-small'), '</form></td></tr>';
-	echo '</tbody></table>';
-	if (count($context['bsrbe_routes']) > 1)
-		echo '<div class="bsrbe-row">', bsrbe_form_open('revoke_all'), bsrbe_button('revoke_all_mine'), '</form></div>';
+	global $context, $scripturl;
+	echo '<div class="cat_bar"><h3 class="catbg">', bsrbe_t('name'), '</h3></div>';
+	bsrbe_notice();
+	echo '<div class="roundframe bsrbe"><p>', bsrbe_t($context['bsrbe_routes'] ? 'profile_intro' : 'profile_none'), '</p>';
 	if (!empty($context['bsrbe_cfg']['auto']))
-		echo '<h4 class="bsrbe-h">', bsrbe_t('optout_title'), '</h4>', bsrbe_form_open('optout'),
-			'<label><input type="checkbox" name="optout" value="1"', $context['bsrbe_optout'] ? ' checked' : '', '> ', bsrbe_t('optout_label'), '</label><br><span class="smalltext">', bsrbe_t('optout_help'), '</span><p>', bsrbe_button('save_pref'), '</p></form>';
+		echo bsrbe_form_open('optout'), '<label><input type="checkbox" name="optout" value="1"', $context['bsrbe_optout'] ? ' checked' : '', '> ', bsrbe_t('optout_label'), '</label><br><span class="smalltext">', bsrbe_t('optout_help'), '</span><p>', bsrbe_button('save_pref'), '</p></form>';
+	echo '</div>';
+	if ($context['bsrbe_routes'])
+	{
+		bsrbe_table(array('topic', 'origin', 'usage', 'expires', ''));
+		foreach ($context['bsrbe_routes'] as $r)
+		{
+			echo '<tr class="windowbg"><td>', bsrbe_topic_link($r), '</td>';
+			bsrbe_route_cells($r);
+			echo '<td>', bsrbe_form_open('revoke', array('route' => $r['id_route'])), bsrbe_button('revoke'), '</form></td></tr>';
+		}
+		echo '</tbody></table>';
+		if (count($context['bsrbe_routes']) > 1)
+			echo bsrbe_form_open('revoke_all', array(), '', 'bsrbe-bar'), bsrbe_button('revoke_all_mine'), '</form>';
+	}
 	if ($context['bsrbe_recent'])
 	{
-		echo '<h4 class="bsrbe-h">', bsrbe_t('recent_title'), '</h4><table class="table_grid bsrbe-table"><thead><tr class="title_bar"><th>', bsrbe_t('topic'), '</th><th>', bsrbe_t('received'), '</th><th>', bsrbe_t('state'), '</th></tr></thead><tbody>';
+		echo '<div class="title_bar"><h3 class="titlebg">', bsrbe_t('recent_title'), '</h3></div>';
+		bsrbe_table(array('topic', 'received', 'state'));
 		foreach ($context['bsrbe_recent'] as $s)
-			echo '<tr class="windowbg"><td><a href="', bsrbe_h($scripturl . '?topic=' . (int) $s['id_topic'] . '.0'), '">', isset($s['topic_subject']) ? bsrbe_h(html_entity_decode($s['topic_subject'], ENT_QUOTES, 'UTF-8')) : bsrbe_t('deleted_topic'), '</a></td>',
-				'<td>', timeformat((int) $s['created_at']), '</td><td><span class="bsrbe-state bsrbe-', bsrbe_h($s['status']), '">', bsrbe_h($txt['bsrbe_status_' . $s['status']] ?? $s['status']), '</span>',
-				!empty($s['id_message']) ? ' &middot; <a href="' . bsrbe_h($scripturl . '?msg=' . (int) $s['id_message']) . '">' . bsrbe_t('view_post') . '</a>' : '',
+			echo '<tr class="windowbg"><td>', bsrbe_topic_link($s), '</td><td data-label="', bsrbe_t('received'), '">', timeformat((int) $s['created_at']), '</td><td><strong>', bsrbe_t('status_' . $s['status']), '</strong>',
+				!empty($s['id_message']) ? ' &middot; <a href="' . $scripturl . '?msg=' . (int) $s['id_message'] . '">' . bsrbe_t('view_post') . '</a>' : '',
 				$s['status'] === 'rejected' && $s['note'] !== '' ? '<br><span class="smalltext">' . bsrbe_h($s['note']) . '</span>' : '', '</td></tr>';
 		echo '</tbody></table>';
 	}
-	echo '</div>';
 }

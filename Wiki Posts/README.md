@@ -1,35 +1,57 @@
-# BoredSkull Wiki Posts 1.1.1
+# BoredSkull Wiki Posts 1.2.0
 
-SMF 2.1.x, ISC licence. Standalone, hooks-first (no edits to core files or theme templates).
+SMF 2.1.x, ISC licence. Hooks only: no edits to core files or theme templates.
 
 ## Features
-- Convert your own approved posts into collaborative Wiki posts; board moderators can manage them too.
-- Separate Wiki editor for authorised membergroups with optimistic revision checks and transaction locking.
-- Revision history, view any old version, compare any two versions, and restore.
-- Optional personal-message notification to the original post author when another member edits.
-- Admin → Configuration → Modification Settings → Wiki Posts.
-- Extension hooks `integrate_bswiki_can_edit` (can veto editing) and `integrate_bswiki_edited` (after save). These provide optional integration points. No settings or UI for uninstalled mods.
-- The original post author remains attributed to the post; revisions attribute their contributors individually.
+- Turn a post into a community wiki that several members keep up to date. Tick a box while posting, or use "Make this a wiki" in a post's More menu later.
+- SMF's own editor with toolbar and smileys, a preview, an edit summary and a "small edit" tick that notifies nobody.
+- Full history: view, compare any two versions, restore, and hide versions that had personal details in them.
+- Edits that cross each other never overwrite: the second editor sees what changed and merges. A notice says when somebody else has the wiki open.
+- Protect a wiki for a while, so that only its author and moderators can edit it.
+- Contributors page per wiki; All wikis, Recent wiki changes and Wikis you watch, with a search box.
+- Watching: an alert, an email, both or neither, chosen by each member in their alert preferences.
+- Admin: Configuration, Modification Settings, Wiki Posts.
 
-## Important restrictions
-- The default creator/editor group is administrator (ID 1); board moderators can also manage and edit eligible posts. All writers must have normal reply-any or modify-any permission in the current board, and posting bans and mutes are respected. Configure group IDs before enabling broader collaboration.
-- Wiki history displays BBCode source and may contain content removed by editors. Anyone able to read the wiki post, including guests, can view its history, so do not enable wiki mode for confidential material.
-- The editor is a plain BBCode text box with a subject field and Preview, not SMF's rich-text editor.
-- Optional integrations with Trust Levels, Topic Tags and Knowledge Base require those mods to implement the documented hooks. No direct integration is claimed.
-- Wiki history of permanently deleted posts is purged by the daily maintenance task (recycled posts keep theirs). Moderators can hide a revision's content at any time.
+## Good to know
+- Everybody who can read the topic, guests included, can read the history. Don't use wiki mode for anything private.
+- While a post is a wiki, its attachments and poll can't be changed. Stop it being a wiki first; the history is kept.
+- Editors need permission to reply on the board. Posting bans and mutes apply.
+- 1.1.1 and older could turn emoji in a wiki into codes such as `&#127838;` when it was edited, on databases without utf8mb4. 1.2.0 no longer does, but codes already saved in a post stay until you restore an older version or retype them.
 
-## Test checklist
-1. Back up files and database, then install to staging with SMF Package Manager.
-2. Enable Wiki mode on a post, check regular and Wiki edit buttons.
-3. Edit as a permitted member, ensure revision increments, original poster attribution is unchanged, and notification arrives.
-4. Attempt edit as unauthorised member and by direct `?action=post2`/quick-edit route.
-5. Open two edit tabs and confirm stale version is blocked.
-6. Compare and restore a revision. Verify restored state generates a new revision.
-7. Disable and re-enable Wiki mode; verify history persists.
-8. Uninstall and verify normal SMF editing remains operational.
+## For developers
+- `integrate_bswiki_can_edit` (`&$can`, `$post`): refuse an edit.
+- `integrate_bswiki_edited` (`$id_msg`, `$id_member`, `$version`): after a save.
+- Automation Rules trigger `bswiki_edited`; REST API webhook event `wiki.edited`.
+- `Sources/BoredSkullWiki.php` holds the hooks. `BoredSkullWikiPages.php` is loaded only for the wiki's own pages and saving.
 
 ## Upgrade and uninstall
-Direct Package Manager upgrade from 1.0.1 through 1.1.0; revisions, watchers and settings are kept. Back up first. Normal uninstall retains settings and revisions. Selecting SMF’s optional database removal can delete the Wiki tables; back up first.
+Upgrades from 1.0.1 to 1.1.1 with the Package Manager; wikis, history, watchers and settings are kept. Back up first. A normal uninstall keeps the data; ticking "Remove all data" deletes it. Post texts are never removed.
+
+## 1.2.0 changelog
+**Fixes**
+- Emoji in a wiki turned into codes such as `&#127838;` when the wiki was next edited, on MySQL and MariaDB databases without utf8mb4. Comparisons and alerts showed the codes too.
+- Opening a wiki alert led to the board index instead of the post.
+- Authors who weren't in an editor group could make a wiki but not edit it.
+- A post changed by anything else (another mod, or while this one was off) could not be edited until the wiki was turned off and on. The change is now recorded as a version of its own.
+- A wiki with only a picture could not be saved.
+- A subject with many emoji gave a database error.
+- The message to the author showed `&amp;` and `&#91;` codes, and a copy was left among the editor's sent messages on every edit.
+- Forums that allow messages over 65,534 characters could not save long wikis.
+- "Modify" from other places opened the normal editor and then refused to save. It now opens the wiki editor.
+- Group names with `&` were shown as `&amp;` in the settings; "1 contributors" is now "1 contributor".
+
+**Lighter**
+- No queries of its own on topic pages (was 4 with wikis, 1 without): what it needs comes with SMF's own query.
+- 20 KB of code instead of 51 KB on topic pages, and none at all on the board index. The stylesheet loads only on the wiki's own pages.
+- Fewer queries for the history and for comparing.
+
+**New**
+- SMF's editor; "make this post a wiki" while posting; protected wikis; small edits; notice when somebody else is editing.
+- Contributors page, wiki edits per member, wikis you watch, search.
+- Alert preferences with email. Several edits before you look are one alert, with the summary.
+- "Wiki" mark in topic lists.
+- Choose the boards where wikis can be made, and post count groups as makers or editors.
+- Tables become cards on phones, and comparisons go one under the other.
 
 ## 1.1.1 changelog
 **Fixes**

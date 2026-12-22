@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullStore</id>
 	<name>Skull Store</name>
-	<version>1.1.1</version>
+	<version>1.2.0</version>
 	<type>modification</type>
 
 	<install for="2.1 - 2.1.99">
@@ -11,6 +11,7 @@
 		<license type="file" parsebbc="false">license.txt</license>
 		<require-file name="skull-store-webhook.php" destination="$boarddir" />
 		<require-file name="Sources/SkullStore.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreCore.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStorePayments.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStoreAdmin.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStoreTasks.php" destination="$sourcedir" />
@@ -28,13 +29,17 @@
 		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" />
 		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" />
 		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_simple_actions" function="skst_simple_actions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_pre_log_stats" function="skst_pre_log_stats" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_delete_members" function="skst_delete_members" file="$sourcedir/SkullStore.php" />
 		<redirect url="?action=admin;area=skullstore;sa=settings" />
 	</install>
 
-	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+	<upgrade from="1.0.0 - 1.1.1" for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="false">README.md</readme>
 		<require-file name="skull-store-webhook.php" destination="$boarddir" />
 		<require-file name="Sources/SkullStore.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullStoreCore.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStorePayments.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStoreAdmin.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullStoreTasks.php" destination="$sourcedir" />
@@ -53,6 +58,9 @@
 		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" />
 		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" />
 		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_simple_actions" function="skst_simple_actions" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_pre_log_stats" function="skst_pre_log_stats" file="$sourcedir/SkullStore.php" />
+		<hook hook="integrate_delete_members" function="skst_delete_members" file="$sourcedir/SkullStore.php" />
 		<redirect url="?action=admin;area=skullstore;sa=settings" />
 	</upgrade>
 
@@ -66,10 +74,14 @@
 		<hook hook="integrate_fetch_alerts" function="skst_fetch_alerts" file="$sourcedir/SkullStore.php" reverse="true" />
 		<hook hook="integrate_bsar_triggers" function="skst_bsar_triggers" file="$sourcedir/SkullStore.php" reverse="true" />
 		<hook hook="integrate_bbc_codes" function="skst_bbc_codes" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_simple_actions" function="skst_simple_actions" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_pre_log_stats" function="skst_pre_log_stats" file="$sourcedir/SkullStore.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="skst_delete_members" file="$sourcedir/SkullStore.php" reverse="true" />
 		<code>uninstall-code.php</code>
 		<database>uninstall-db.php</database>
 		<remove-file name="$boarddir/skull-store-webhook.php" />
 		<remove-file name="$sourcedir/SkullStore.php" />
+		<remove-file name="$sourcedir/SkullStoreCore.php" />
 		<remove-file name="$sourcedir/SkullStorePayments.php" />
 		<remove-file name="$sourcedir/SkullStoreAdmin.php" />
 		<remove-file name="$sourcedir/SkullStoreTasks.php" />

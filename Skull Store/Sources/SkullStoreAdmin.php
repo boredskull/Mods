@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Store 1.1.1 - Admin > Configuration > Skull Store.
+ * Skull Store 1.2.0 - Admin > Configuration > Skull Store.
  * Settings, categories, coupons, shipping zones and sales reports with CSV export.
  *
  * @package Skull Store
@@ -12,8 +12,8 @@ if (!defined('SMF'))
 
 function skst_admin()
 {
-	global $context, $txt, $sourcedir, $scripturl;
-	require_once $sourcedir . '/SkullStore.php';
+	global $context, $txt, $scripturl;
+	require_once __DIR__ . '/SkullStoreCore.php';
 	skst_load_common();
 	loadTemplate('SkullStoreAdmin');
 	loadCSSFile('skullstore.css', array('minimize' => true), 'skst_css');
@@ -43,11 +43,14 @@ function skst_admin_settings_page($return_config = false)
 	$currencies = array_combine(skst_currencies(), skst_currencies());
 	$config_vars = array(
 		array('title', 'skst_settings_shop'),
+		array('text', 'skst_shop_name', 'size' => 30, 'subtext' => $txt['skst_shop_name_sub']),
 		array('select', 'skst_currency', $currencies),
 		array('check', 'skst_pickup'),
 		array('int', 'skst_low', 'min' => 0, 'max' => 9999),
 		array('int', 'skst_expire_days', 'min' => 0, 'max' => 365, 'subtext' => $txt['skst_expire_days_sub']),
+		array('check', 'skst_manual', 'subtext' => $txt['skst_manual_sub']),
 		array('large_text', 'skst_instructions'),
+		array('large_text', 'skst_terms', 'subtext' => $txt['skst_terms_sub']),
 		array('check', 'skst_bbc'),
 		array('large_text', 'skst_shop_address', 'subtext' => $txt['skst_shop_address_sub']),
 		array('title', 'skst_settings_tax'),
@@ -71,7 +74,6 @@ function skst_admin_settings_page($return_config = false)
 		return $config_vars;
 	$context['post_url'] = $scripturl . '?action=admin;area=skullstore;sa=settings;save';
 	$context['settings_title'] = $txt['skst_admin_settings'];
-	$context['skst_gateways'] = array('stripe' => skst_stripe_enabled(), 'paypal' => skst_paypal_enabled());
 	$context['settings_insert_above'] = skst_admin_gateway_note();
 	if (isset($_GET['save']))
 	{
@@ -92,8 +94,8 @@ function skst_admin_gateway_note()
 	$s = skst_stripe_enabled();
 	$p = skst_paypal_enabled();
 	return '<div class="information"><strong>' . $txt['skst_gateways'] . '</strong><br>'
-		. 'Stripe: ' . ($s ? $txt['skst_on'] : $txt['skst_off']) . ' &middot; <code>' . skst_h($boardurl . '/skull-store-webhook.php') . '</code><br>'
-		. 'PayPal: ' . ($p ? $txt['skst_on'] : $txt['skst_off']) . ' &middot; <code>' . skst_h($boardurl . '/skull-store-webhook.php?gateway=paypal') . '</code><br>'
+		. 'Stripe: ' . ($s ? $txt['skst_' . (skst_test_mode('stripe') ? 'test_mode' : 'on')] : $txt['skst_off']) . ' &middot; <code>' . skst_h($boardurl . '/skull-store-webhook.php') . '</code><br>'
+		. 'PayPal: ' . ($p ? $txt['skst_' . (skst_test_mode('paypal') ? 'test_mode' : 'on')] : $txt['skst_off']) . ' &middot; <code>' . skst_h($boardurl . '/skull-store-webhook.php?gateway=paypal') . '</code><br>'
 		. '<span class="smalltext">' . $txt['skst_gateways_help'] . '</span></div>';
 }
 
@@ -165,12 +167,13 @@ function skst_admin_coupons()
 			foreach ((array) ($_POST['categories'] ?? array()) as $c)
 				if (is_scalar($c))
 					$cats[] = (int) $c;
-			if (strlen($products) > 255)
+			$cats = implode(',', array_filter(array_unique($cats)));
+			if (strlen($products) > 255 || strlen($cats) > 255)
 				skst_error('invalid');
 			$data = array('code' => $code, 'kind' => $kind, 'value' => $value, 'min_spend' => skst_amount(skst_input($_POST, 'min_spend'), 0),
 				'max_uses' => max(0, (int) skst_input($_POST, 'max_uses')), 'per_member' => max(0, (int) skst_input($_POST, 'per_member')),
 				'starts' => skst_admin_date(skst_input($_POST, 'starts'), false), 'expires' => skst_admin_date(skst_input($_POST, 'expires'), true),
-				'products' => $products, 'categories' => substr(implode(',', array_filter(array_unique($cats))), 0, 255), 'active' => (int) isset($_POST['active']));
+				'products' => $products, 'categories' => $cats, 'active' => (int) isset($_POST['active']));
 			$clash = skst_row('SELECT id FROM {db_prefix}skst_coupons WHERE code = {string:code} AND id != {int:id}', array('code' => $code, 'id' => $id));
 			if ($clash)
 				skst_error('coupon_exists');
@@ -261,24 +264,21 @@ function skst_admin_reports()
 	if ($export === 'orders' || $export === 'lines')
 		skst_admin_csv($export, $params);
 
-	$orders = skst_rows('SELECT id, currency, subtotal, discount, shipping, tax, tax_inclusive, total, refunded, paid_at, state FROM {db_prefix}skst_orders
-		WHERE state IN ({array_string:states}) AND paid_at BETWEEN {int:from} AND {int:to} ORDER BY paid_at LIMIT 20000', $params);
+	// Added up by the database, a day at a time, so there is no limit on how many orders a report can cover.
 	$sum = array();
 	$months = array();
-	foreach ($orders as $o)
+	foreach (skst_rows('SELECT currency, FLOOR(paid_at / 86400) AS day, COUNT(*) AS orders, SUM(total) AS gross, SUM(discount) AS discount, SUM(shipping) AS shipping, SUM(tax) AS tax, SUM(refunded) AS refunded
+		FROM {db_prefix}skst_orders WHERE state IN ({array_string:states}) AND paid_at BETWEEN {int:from} AND {int:to} GROUP BY currency, FLOOR(paid_at / 86400) ORDER BY currency, FLOOR(paid_at / 86400)', $params) as $r)
 	{
-		$c = $o['currency'];
+		$c = $r['currency'];
 		if (!isset($sum[$c]))
 			$sum[$c] = array('orders' => 0, 'gross' => 0, 'discount' => 0, 'shipping' => 0, 'tax' => 0, 'refunded' => 0, 'net' => 0);
-		$sum[$c]['orders']++;
-		$sum[$c]['gross'] += (int) $o['total'];
-		$sum[$c]['discount'] += (int) $o['discount'];
-		$sum[$c]['shipping'] += (int) $o['shipping'];
-		$sum[$c]['tax'] += (int) $o['tax'];
-		$sum[$c]['refunded'] += (int) $o['refunded'];
-		$sum[$c]['net'] += (int) $o['total'] - (int) $o['refunded'];
-		$m = gmdate('Y-m', (int) $o['paid_at']);
-		$months[$c][$m] = ($months[$c][$m] ?? 0) + (int) $o['total'] - (int) $o['refunded'];
+		foreach (array('orders', 'gross', 'discount', 'shipping', 'tax', 'refunded') as $k)
+			$sum[$c][$k] += (int) $r[$k];
+		$net = (int) $r['gross'] - (int) $r['refunded'];
+		$sum[$c]['net'] += $net;
+		$m = gmdate('Y-m', (int) $r['day'] * 86400);
+		$months[$c][$m] = ($months[$c][$m] ?? 0) + $net;
 	}
 	$context['skst_summary'] = $sum;
 	$context['skst_months'] = $months;
@@ -286,8 +286,10 @@ function skst_admin_reports()
 		FROM {db_prefix}skst_lines AS l INNER JOIN {db_prefix}skst_orders AS o ON (o.id = l.order_id)
 		WHERE o.state IN ({array_string:states}) AND o.paid_at BETWEEN {int:from} AND {int:to}
 		GROUP BY l.product_id, o.currency ORDER BY revenue DESC LIMIT 15', $params);
-	$context['skst_low'] = skst_rows('SELECT id, title, stock FROM {db_prefix}skst_products WHERE active = 1 AND stock >= 0 AND stock <= {int:low} ORDER BY stock, title LIMIT 30',
-		array('low' => max(0, (int) ($GLOBALS['modSettings']['skst_low'] ?? 3))));
+	$low = skst_low_products();
+	$context['skst_low'] = $low ? skst_rows('SELECT id, title, stock FROM {db_prefix}skst_products WHERE id IN ({array_int:ids}) ORDER BY title LIMIT 30', array('ids' => array_keys($low))) : array();
+	foreach ($context['skst_low'] as $i => $p)
+		$context['skst_low'][$i]['options'] = array_filter($low[(int) $p['id']]);
 	$context['skst_from'] = gmdate('Y-m-d', $fromTs);
 	$context['skst_to'] = gmdate('Y-m-d', $toTs);
 	$context['sub_template'] = 'skst_admin_reports';
@@ -307,6 +309,7 @@ function skst_fputcsv($out, $row)
 
 function skst_admin_csv($kind, $params)
 {
+	global $smcFunc;
 	while (ob_get_level())
 		ob_end_clean();
 	header('Content-Type: text/csv; charset=UTF-8');
@@ -316,17 +319,19 @@ function skst_admin_csv($kind, $params)
 	if ($kind === 'orders')
 	{
 		skst_fputcsv($out, array('order', 'paid_at_utc', 'state', 'buyer_id', 'buyer', 'currency', 'subtotal', 'discount', 'coupon', 'shipping', 'zone', 'tax', 'tax_included', 'total', 'refunded', 'method', 'delivery', 'buyer_note'));
-		foreach (skst_rows('SELECT * FROM {db_prefix}skst_orders WHERE state IN ({array_string:states}) AND paid_at BETWEEN {int:from} AND {int:to} ORDER BY paid_at LIMIT 50000', $params) as $o)
-			skst_fputcsv($out, array_map('skst_csv_cell', array($o['id'], gmdate('Y-m-d H:i', (int) $o['paid_at']), $o['state'], $o['buyer'], $o['buyer_name'], $o['currency'],
+		$r = skst_query('SELECT * FROM {db_prefix}skst_orders WHERE state IN ({array_string:states}) AND paid_at BETWEEN {int:from} AND {int:to} ORDER BY paid_at', $params);
+		while ($o = $smcFunc['db_fetch_assoc']($r))
+			skst_fputcsv($out, array_map('skst_csv_cell', array($o['id'], gmdate('Y-m-d H:i', (int) $o['paid_at']), $o['state'], $o['buyer'], skst_plain($o['buyer_name']), $o['currency'],
 				skst_decimal((int) $o['subtotal']), skst_decimal((int) $o['discount']), $o['promo'], skst_decimal((int) $o['shipping']), $o['zone_name'],
-				skst_decimal((int) $o['tax']), $o['tax_inclusive'] ? 'yes' : 'no', skst_decimal((int) $o['total']), skst_decimal((int) $o['refunded']), $o['pay_method'], $o['delivery'], (string) $o['buyer_note'])));
+				skst_decimal((int) $o['tax']), $o['tax_inclusive'] ? 'yes' : 'no', skst_decimal((int) $o['total']), skst_decimal((int) $o['refunded']), $o['pay_method'], $o['delivery'], skst_plain($o['buyer_note']))));
 	}
 	else
 	{
 		skst_fputcsv($out, array('order', 'paid_at_utc', 'product_id', 'product', 'variant', 'kind', 'qty', 'unit_price', 'discount', 'tax', 'currency'));
-		foreach (skst_rows('SELECT l.*, o.paid_at, o.currency FROM {db_prefix}skst_lines AS l INNER JOIN {db_prefix}skst_orders AS o ON (o.id = l.order_id)
-			WHERE o.state IN ({array_string:states}) AND o.paid_at BETWEEN {int:from} AND {int:to} ORDER BY o.paid_at, l.id LIMIT 100000', $params) as $l)
-			skst_fputcsv($out, array_map('skst_csv_cell', array($l['order_id'], gmdate('Y-m-d H:i', (int) $l['paid_at']), $l['product_id'], $l['title'], $l['variant_label'], $l['kind'],
+		$r = skst_query('SELECT l.*, o.paid_at, o.currency FROM {db_prefix}skst_lines AS l INNER JOIN {db_prefix}skst_orders AS o ON (o.id = l.order_id)
+			WHERE o.state IN ({array_string:states}) AND o.paid_at BETWEEN {int:from} AND {int:to} ORDER BY o.paid_at, l.id', $params);
+		while ($l = $smcFunc['db_fetch_assoc']($r))
+			skst_fputcsv($out, array_map('skst_csv_cell', array($l['order_id'], gmdate('Y-m-d H:i', (int) $l['paid_at']), $l['product_id'], skst_plain($l['title']), skst_plain($l['variant_label']), $l['kind'],
 				$l['qty'], skst_decimal((int) $l['price']), skst_decimal((int) $l['discount']), skst_decimal((int) $l['tax']), $l['currency'])));
 	}
 	fclose($out);

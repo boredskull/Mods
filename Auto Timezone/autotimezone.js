@@ -1,70 +1,92 @@
 /**
- * Auto Timezone 1.0.0 - BoredSkull - ISC
- * Reports the browser time zone to the forum in a first-party cookie and
- * keeps the clocks on the Auto Timezone profile page ticking.
+ * Auto Timezone 1.1.0 - BoredSkull - ISC
+ * Tells the forum the browser's time zone in a first-party cookie, and keeps the clocks on the profile page ticking.
  */
 (function () {
 	'use strict';
 
-	var zone = '';
-
+	var data = window.atz_data, zone = '';
 	try {
 		zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-	} catch (e) {
-		zone = '';
+	} catch (e) { /* Too old to know. */ }
+	if (!data || zone.length > 64 || !/^[A-Za-z][A-Za-z0-9_+\-]*(?:\/[A-Za-z0-9_+\-]+){0,2}$/.test(zone))
+		return;
+
+	function setCookie(name, days) {
+		document.cookie = name + '=' + encodeURIComponent(zone) + '; Path=' + data.path + '; Max-Age=' + days * 86400 + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+	}
+	// The clock in a zone on a given day, to see whether two zones agree.
+	function wall(tz, when) {
+		return new Date(when).toLocaleString('en-GB', { timeZone: tz });
+	}
+	function same(a, b, days) {
+		try {
+			return days.every(function (d) { return wall(a, d) === wall(b, d); });
+		} catch (e) {
+			return false;
+		}
+	}
+	var now = Date.now(), year = new Date().getFullYear();
+
+	// Written on every page, so it doesn't run out while somebody keeps visiting.
+	setCookie(data.cookie, 60);
+
+	// Automatic mode is on, but the forum didn't know this device's zone yet: load the page again, once.
+	if (data.shown && data.shown !== zone && !same(data.shown, zone, [now]) && document.cookie.indexOf(data.cookie + '=') !== -1) {
+		try {
+			if (sessionStorage.getItem('atz_reload') !== zone) {
+				sessionStorage.setItem('atz_reload', zone);
+				location.reload();
+				return;
+			}
+		} catch (e) { /* No storage: the next page is right. */ }
 	}
 
-	var valid = /^[A-Za-z][A-Za-z0-9_+\-]*(?:\/[A-Za-z0-9_+\-]+){0,2}$/.test(zone) && zone.length <= 64;
-	var name = typeof atz_cookie === 'string' && atz_cookie ? atz_cookie : 'SMFCookie_atz';
-	var path = typeof atz_path === 'string' && atz_path ? atz_path : '/';
+	function ready() {
+		// Registration form: choose the right zone, unless somebody already did.
+		var select = data.signup && document.querySelector('select[name="timezone"]');
+		if (select && select.value === data.signup && zone !== data.signup) {
+			var days = [now, Date.UTC(year, 0, 15), Date.UTC(year, 6, 15), Date.UTC(year + 1, 0, 15)], best = '';
+			Array.prototype.forEach.call(select.options, function (o) {
+				if (o.disabled || !o.value || best === zone)
+					return;
+				if (o.value === zone || (o.value.indexOf('/') !== -1 && (!best || (best.split('/')[0] !== zone.split('/')[0] && o.value.split('/')[0] === zone.split('/')[0])) && same(o.value, zone, days)))
+					best = o.value;
+			});
+			if (best)
+				select.value = best;
+		}
 
-	if (valid) {
-		var current = null;
-		document.cookie.split(';').forEach(function (c) {
-			c = c.replace(/^\s+/, '');
-			if (c.indexOf(name + '=') === 0)
-				current = decodeURIComponent(c.substring(name.length + 1));
-		});
+		var dismiss = document.getElementById('atz_dismiss');
+		if (dismiss)
+			dismiss.addEventListener('click', function (e) {
+				e.preventDefault();
+				setCookie(data.cookie + 'd', 30);
+				document.getElementById('atz_notice').hidden = true;
+			});
 
-		// Refresh only when it changed (travel, OS change) or is missing.
-		if (current !== zone)
-			document.cookie = name + '=' + encodeURIComponent(zone) + '; Path=' + path + '; Max-Age=2592000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
-	}
-
-	function ready(fn) {
-		if (document.readyState !== 'loading')
-			fn();
-		else
-			document.addEventListener('DOMContentLoaded', fn);
-	}
-
-	ready(function () {
-		// Profile page: fill in the detected zone if the server had not seen it yet.
-		var label = document.getElementById('atz_detected_name');
+		// Profile page: fill in the zone if the server had not seen it yet.
 		var clock = document.getElementById('atz_detected_clock');
-		if (label && clock && valid && !clock.getAttribute('data-atz-clock')) {
-			label.textContent = zone;
+		if (clock && !clock.getAttribute('data-atz-clock')) {
+			document.getElementById('atz_detected_name').textContent = zone.replace(/_/g, ' ');
 			clock.setAttribute('data-atz-clock', zone);
 		}
-
 		var clocks = document.querySelectorAll('[data-atz-clock]');
-		if (!clocks.length || typeof Intl === 'undefined')
+		if (!clocks.length)
 			return;
-
 		function tick() {
-			var now = new Date();
-			for (var i = 0; i < clocks.length; i++) {
+			var d = new Date();
+			Array.prototype.forEach.call(clocks, function (c) {
 				try {
-					clocks[i].textContent = now.toLocaleString(undefined, {
-						timeZone: clocks[i].getAttribute('data-atz-clock'),
-						weekday: 'short', day: 'numeric', month: 'short',
-						hour: '2-digit', minute: '2-digit', second: '2-digit'
-					});
+					c.textContent = d.toLocaleString(document.documentElement.lang || undefined, { timeZone: c.getAttribute('data-atz-clock'), weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 				} catch (e) { /* Unknown to this browser: keep the server's text. */ }
-			}
+			});
 		}
-
 		tick();
 		setInterval(tick, 1000);
-	});
+	}
+	if (document.readyState === 'loading')
+		document.addEventListener('DOMContentLoaded', ready);
+	else
+		ready();
 }());

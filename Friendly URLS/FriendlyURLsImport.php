@@ -217,7 +217,7 @@ class BsfImport
 	public static function aliasStatus($path, $id, $boards, $known, $idCount = 1)
 	{
 		global $boarddir;
-		if (!preg_match(BsfUrls::ALIAS, $path) || in_array($path, array_merge(BsfUrls::NAMESPACES, array('profile', 'index.php')), true)
+		if (!preg_match(BsfUrls::ALIAS, $path) || isset(BsfUrls::names()[$path]) || in_array($path, array('profile', 'index.php'), true)
 			|| isset(BsfUrls::legacyActions()[$path]) || file_exists($boarddir . '/' . $path))
 			return 'reserved';
 		if ($idCount !== 1 || (isset($known[$path]) && (int) $known[$path] !== (int) $id))
@@ -250,7 +250,7 @@ class BsfImport
 			if (count($parts) === 2 && strtolower($parts[0]) === 'action')
 			{
 				$action = strtolower(trim(parse_url($parts[1], PHP_URL_PATH) ?? $parts[1], '/'));
-				if (preg_match(self::ACTION, $action) && !in_array($action, BsfUrls::NAMESPACES, true) && !isset($known[$action]))
+				if (preg_match(self::ACTION, $action) && !isset(BsfUrls::names()[$action]) && !isset($known[$action]))
 					$actions[$action] = true;
 				else
 					$rejected[] = $n + 1;
@@ -381,7 +381,7 @@ class BsfImport
 		$list = is_string($raw) && substr($raw, 0, 2) === 'a:' && strlen($raw) <= 1048576 ? @unserialize($raw, array('allowed_classes' => false)) : json_decode((string) $raw, true);
 		$actions = array();
 		foreach ((array) $list as $action)
-			if (is_string($action) && preg_match(self::ACTION, strtolower($action)) && !in_array(strtolower($action), BsfUrls::NAMESPACES, true))
+			if (is_string($action) && preg_match(self::ACTION, strtolower($action)) && !isset(BsfUrls::names()[strtolower($action)]))
 				$actions[strtolower($action)] = true;
 		return array_keys($actions);
 	}
@@ -407,9 +407,27 @@ class BsfImport
 	{
 		$clean = array();
 		foreach ($actions as $action)
-			if (is_string($action) && preg_match(self::ACTION, $action) && !in_array($action, BsfUrls::NAMESPACES, true))
+			if (is_string($action) && preg_match(self::ACTION, $action) && !isset(BsfUrls::names()[$action]))
 				$clean[$action] = true;
 		updateSettings(array('bsf_legacy_actions' => json_encode(array_keys($clean))));
+	}
+
+	/** Addresses that led nowhere, most visited first. */
+	public static function missing()
+	{
+		global $smcFunc;
+		$request = $smcFunc['db_query']('', 'SELECT path, hits, last_hit, referer FROM {db_prefix}bsf_missing ORDER BY hits DESC, last_hit DESC LIMIT 50', array());
+		$rows = array();
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$rows[] = $row;
+		$smcFunc['db_free_result']($request);
+		return $rows;
+	}
+
+	public static function forgetMissing(array $paths = array())
+	{
+		global $smcFunc;
+		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsf_missing' . ($paths ? ' WHERE path IN ({array_string:paths})' : ''), array('paths' => $paths));
 	}
 
 	/** Every old address, in the manual mapping format, so it can be kept or re-imported. */
@@ -418,7 +436,7 @@ class BsfImport
 		global $smcFunc;
 		$aliases = BsfUrls::aliases();
 		$boardAlias = array();
-		$out = array('# Friendly URLs Pro ' . BsfUrls::VERSION . ' old address export, ' . gmdate('Y-m-d H:i') . ' UTC');
+		$out = array('# Friendly URLs ' . BsfUrls::VERSION . ' old address export, ' . gmdate('Y-m-d H:i') . ' UTC');
 		foreach ($aliases as $path => $id)
 		{
 			$out[] = 'board, ' . $path . ', ' . (int) $id;

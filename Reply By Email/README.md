@@ -1,15 +1,68 @@
-# Reply by Email 1.1.1
+# Reply by Email 1.2.0
 
-SMF 2.1.x · PHP 7.1+ with OpenSSL (AES-256-GCM) · Mailgun · ISC licence · by BoredSkull
+SMF 2.1.x, PHP 7.1+, by BoredSkull, ISC licence. Hooks only: no edits to core files.
 
-Members reply to forum topics straight from their inbox. Each reply goes into a staff review queue before it is posted, unless you turn on trusted auto-publish (off by default). The mod uses hooks only and makes no SMF core edits.
+Members answer forum topics straight from their email. Their replies wait for review, or go straight into the topic for the groups you trust.
 
 ## How it works
-1. Mailgun receives mail for a dedicated reply subdomain and forwards it to `https://YOUR_FORUM/bs-reply-inbound.php`.
-2. Every request must carry a valid Mailgun webhook signature that is less than 5 minutes old.
-3. The `reply-<secret>@your-reply-domain` address identifies one member and one topic. The sender address must match both that address and the member's current account email.
-4. The reply text is pulled out of the email (quotes, attributions and signatures are removed), then queued.
-5. Staff publish or reject it from the admin page or the Moderation Center. Publishing re-checks the member's permissions, bans, warnings, activation and board visibility at that moment.
+1. Notification emails carry a private reply address for that member and that topic. The member just presses Reply.
+2. The reply reaches your forum through Mailgun, or through your own mail server.
+3. The mod checks that it came from the member's own email address, takes out the quoted text and the signature, and puts the reply up for review.
+4. Your staff publish or reject it. Bans, warnings and permissions are checked at that moment.
+
+## Setting it up
+Go to Admin, Configuration, Modification Settings, Reply by Email, Settings.
+
+**With Mailgun:** point the MX records of a subdomain such as reply.example.com at Mailgun, make a route for it that forwards to `https://YOUR_FORUM/bs-reply-inbound.php`, and fill in the domain and your webhook signing key.
+
+**With your own mail server:** have it pipe the email for a subdomain, or for one mailbox that supports plus addresses, to `php -q /path/to/forum/bs-reply-inbound.php`. In cPanel that is a forwarder or default address with "Pipe to a Program". The settings page shows the command. If your server adds an Authentication-Results header, fill in its name so that SPF, DKIM and DMARC results count.
+
+Then tick "Add a private reply address to notification emails", and give your moderators the "Review replies by email" permission.
+
+## Good to know
+- The checks say where an email was sent from, not who typed it. A reply address works a little like a password, so keep "publish straight away" for groups you trust.
+- Files are left out; the text still comes through. New topics and personal messages can't be sent by email.
+- Topics take replies only where guests can read, unless you change that in the settings.
+- If you ticked "Don't add a Message-ID header" somewhere in your mail setup, no addresses are added: the mod recognises notifications by it.
+- If the server stops halfway through publishing, the reply is kept under "Interrupted" and never tried again by itself.
+
+## Upgrade and uninstall
+Upgrades from 1.0.0 to 1.1.1 with the Package Manager; addresses, replies and settings are kept, and addresses that members already have keep working. A normal uninstall keeps the data; ticking "Remove all data" deletes it. Posts stay.
+
+## For developers
+- `integrate_bsrbe_received` (id_submission, id_topic) and `integrate_bsrbe_published` (id_submission, id_topic, id_msg, id_member, auto).
+- Automation Rules trigger `bsrbe_published`; API events `reply_email.received` and `reply_email.published`.
+- `BSReplyEmail.php` holds the hooks. `BSReplyEmailMail.php` and `BSReplyEmailPages.php` are loaded only for mail and for the mod's own pages.
+
+## New in 1.2.0
+**Fixes**
+- On PostgreSQL no reply was ever accepted: each one ended in a database error.
+- Emoji in a reply were published as codes such as `&#127881;` on databases without utf8mb4.
+- Opening an alert about a reply led to the board index instead of the post.
+- A reply with a picture in the signature was refused without a word. Files are now left out and the text is kept.
+- Replies that only came as HTML were refused.
+- A long reason with accents for a rejection gave a blank page, and the member wasn't told.
+- A reply that was waiting could not be published any more once its address had expired.
+- Reloading the page after publishing or rejecting sent the action again.
+- Making an address for a topic that doesn't exist gave a "missing or off limits" page.
+- Family and other combined emoji were taken apart.
+
+**Lighter**
+- 6 KB of code on every page instead of 62 KB.
+- Adding reply addresses to six notifications takes 13 queries instead of 36, and 7 instead of 24 when they already have one. Members are now looked up by index.
+- The number of waiting replies comes with the settings instead of a query in every Moderation Center page.
+
+**New**
+- Your own mail server instead of Mailgun, and plus addresses for a single mailbox.
+- Topics in boards that only members can read (off until you choose it).
+- Quote and mention emails get a reply address too.
+- Members get an email when their reply could not be accepted, and why. Refused emails are in the log, and the settings page shows the last email that came in.
+- Alerts for reviewers when a reply is waiting. Publish several at once; nothing to tick when the sender checks out.
+- Regular members and post count groups can be allowed to publish straight away.
+- Staff can publish replies from members whose posts need approval.
+- Long lines that mail programs break are put back together. More languages of quote headers and phone signatures.
+- Deleted accounts leave no address or email text behind, and the log keeps one year.
+- New settings pages and review queue that work on phones.
 
 ## New in 1.1.1
 **Fixes**
@@ -62,7 +115,7 @@ Members reply to forum topics straight from their inbox. Each reply goes into a 
 - New `integrate_bsrbe_published` hook.
 - When the other BoredSkull mods are installed: an Auto Reactions trigger (`bsrbe_published`) and API events (`reply_email.received`, `reply_email.published`).
 
-## Fixes in 1.1.0
+### Fixes in 1.1.0
 - Expired addresses were listed as "Active". They now show Active, Expired or Revoked.
 - Revoking could be sent an invalid ID and reported success without checking anything. It now validates the ID and reports how many addresses it revoked.
 - When Mailgun's `stripped-text` was present but empty, a good `body-plain` was ignored and the email rejected.
@@ -74,32 +127,3 @@ Members reply to forum topics straight from their inbox. Each reply goes into a 
 - Inline styles have moved to `bsreplyemail.css`.
 - Credits now use the standard BoredSkull line.
 - Uninstalling with "Remove all data" now drops the tables, settings, alerts and permission. A normal uninstall still keeps everything.
-
-## Setup
-1. Install the package and check that `bs-reply-inbound.php` is in your forum root.
-2. Go to **Admin › Configuration › Modification Settings › Reply by Email › Settings**. Enter the reply domain and your Mailgun **Webhook Signing Key** (not your API key), then enable the queue.
-3. In Mailgun, point the MX records of a dedicated reply subdomain at Mailgun. Create a Route that matches that domain and forwards to `https://YOUR_FORUM/bs-reply-inbound.php`.
-4. Either tick **Add a private reply address to topic notification emails**, or create addresses by hand under **Reply addresses**.
-5. Give moderators the **Review emailed replies** permission if they should work the queue.
-
-## Things to know
-- A Mailgun signature proves that Mailgun delivered the request. It does not prove who wrote the email. A reply address works like a password: anyone holding it, who can also send from the member's address, can queue a reply. Keep auto-publish for groups you trust.
-- Automatic addresses rely on SMF adding its `Message-ID` header (`-m…` or `-t…`) to topic notifications, through `integrate_outgoing_email`. If you have ticked *Don't add a Message-ID header* in mail settings, no reply addresses are added. Digests and any email that links more than one topic are left alone.
-- Only replies to existing, approved, unlocked topics on boards that guests can see are accepted. The mod never creates topics, accepts attachments or handles PMs.
-- If the server stops halfway through publishing, the reply stays in **Publishing** and is never retried automatically. After 15 minutes, check the topic, then use *Mark published* (with the message ID) or *Mark failed*.
-- A normal uninstall keeps all data. Revoke active addresses first if you are removing the mod for good.
-
-## Verification status (1.1.0)
-- 136 assertions pass on the SQLite SMF stand-in.
-- They cover:
-  - the upgrade from 1.0.2, including the key migration
-  - webhook signature, freshness, duplicates and rate limits
-  - quote trimming
-  - SPF, DKIM and spam handling, including forged headers
-  - staff and moderator review, edits, bulk reject, alerts and bans
-  - reconciling uncertain publications
-  - trusted auto-publish
-  - automatic `Reply-To` addresses
-  - route admin, settings validation, every admin view rendering, daily purge and the remove-data uninstall
-- Not yet tested on a live SMF forum, with real Mailgun delivery, or on PostgreSQL.
-- 1.1.1: 23 further checks against a real SQLite database cover retry and replay handling, auto-reply detection, PostgreSQL-style email matching, opt-out, the member page, reviewer access and the daily prune. Still not tested with real Mailgun delivery.

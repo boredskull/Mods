@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Store 1.1.1 - Stripe Checkout, PayPal Orders v2, refunds and webhooks.
+ * Skull Store 1.2.0 - Stripe Checkout, PayPal Orders v2, refunds and webhooks.
  *
  * Secrets live in Settings.php (or environment variables), never in the database:
  *   define('SKULL_STORE_STRIPE_KEY', 'sk_live_...');      define('SKULL_STORE_STRIPE_WEBHOOK', 'whsec_...');
@@ -38,7 +38,9 @@ function skst_http($method, $url, $headers, $body = null)
 		curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
 	$raw = curl_exec($ch);
 	$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-	curl_close($ch);
+	// Not needed since PHP 8.0, and deprecated in 8.5.
+	if (PHP_VERSION_ID < 80000)
+		curl_close($ch);
 	$json = is_string($raw) ? json_decode($raw, true) : null;
 	return array(is_string($raw) ? $status : 0, is_array($json) ? $json : array());
 }
@@ -165,7 +167,7 @@ function skst_gateway_sync($o, $cancel)
 /** Sends money back. Returns the gateway's refund id ('' for manual orders) or false. */
 function skst_gateway_refund($o, $amount, $sequence)
 {
-	$key = 'skst-rf-' . (int) $o['id'] . '-' . $sequence . '-' . $amount;
+	$key = 'skst-rf-' . $o['ticket'] . '-' . $sequence . '-' . $amount;
 	if ($o['pay_method'] === 'stripe')
 	{
 		if (!skst_stripe_enabled())
@@ -186,7 +188,7 @@ function skst_gateway_refund($o, $amount, $sequence)
 		if (!skst_paypal_enabled() || !preg_match('/^[A-Z0-9]{5,40}$/D', $o['capture_ref']))
 			return false;
 		list($status, $r) = skst_paypal('POST', 'v2/payments/captures/' . $o['capture_ref'] . '/refund',
-			array('amount' => array('value' => skst_decimal($amount), 'currency_code' => $o['currency'])), $key);
+			array('amount' => array('value' => skst_decimal($amount), 'currency_code' => $o['currency']), 'custom_id' => 'skst-refund-' . (int) $o['id']), $key);
 		return in_array($status, array(200, 201), true) && in_array($r['status'] ?? '', array('COMPLETED', 'PENDING'), true) ? (string) $r['id'] : false;
 	}
 	return '';
@@ -331,9 +333,11 @@ function skst_stripe_webhook($body)
 	if (!skst_stripe_signature_valid($body, $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '', skst_secret('SKULL_STORE_STRIPE_WEBHOOK'), time()))
 		return 400;
 	$event = json_decode($body, true);
+	$s = $event['data']['object'] ?? array();
+	if (($event['type'] ?? '') === 'charge.refunded')
+		return skst_stripe_refunded((string) (is_string($s['payment_intent'] ?? null) ? $s['payment_intent'] : ''));
 	if (!in_array($event['type'] ?? '', array('checkout.session.completed', 'checkout.session.expired'), true))
 		return 204;
-	$s = $event['data']['object'] ?? array();
 	$o = skst_row('SELECT * FROM {db_prefix}skst_orders WHERE ticket = {string:t}', array('t' => (string) ($s['metadata']['skst_ticket'] ?? '')));
 	if (!$o || $o['state'] !== 'pending')
 		return 204;
@@ -345,6 +349,37 @@ function skst_stripe_webhook($body)
 	// A transition lost to a simultaneous "Check payment status" is fine: re-read and report success.
 	skst_stripe_apply(skst_order_raw((int) $o['id']), $s, true);
 	return 204;
+}
+
+/** A refund at Stripe, from the store or from Stripe's own dashboard: write down the ones the store doesn't have. */
+function skst_stripe_refunded($intent)
+{
+	if (!preg_match('/^pi_[A-Za-z0-9_]+$/D', $intent))
+		return 204;
+	$o = skst_row('SELECT * FROM {db_prefix}skst_orders WHERE capture_ref = {string:ref} AND pay_method = {string:m}', array('ref' => $intent, 'm' => 'stripe'));
+	if (!$o)
+		return 204;
+	// The store is making one right now. Stripe sends this again later, when it has been written down.
+	if ((int) $o['refund_lock'] > time() - 120)
+		return 503;
+	list($status, $list) = skst_stripe('GET', 'refunds?limit=100&payment_intent=' . rawurlencode($intent));
+	if ($status !== 200)
+		return 503;
+	foreach (array_reverse((array) ($list['data'] ?? array())) as $r)
+		if (is_array($r) && in_array($r['status'] ?? '', array('succeeded', 'pending'), true) && ($r['payment_intent'] ?? '') === $intent)
+			skst_outside_refund($o, (int) ($r['amount'] ?? 0), (string) ($r['id'] ?? ''));
+	return 204;
+}
+
+/** A refund the store hears about from the gateway. */
+function skst_outside_refund($o, $amount, $ref)
+{
+	global $txt;
+	$o = skst_order_raw((int) $o['id']);
+	if ($amount < 1 || $ref === '' || strlen($ref) > 160)
+		return;
+	if (!skst_record_refund($o, $amount, $ref, $txt['skst_refund_outside'], 0, array()) && $o['state'] !== 'refunded')
+		log_error('Skull Store: a refund of ' . skst_decimal($amount) . ' (' . $ref . ') does not fit order #' . (int) $o['id'], 'general');
 }
 
 /* =========================================================================
@@ -359,12 +394,20 @@ function skst_paypal_base()
 {
 	return skst_secret('SKULL_STORE_PAYPAL_SANDBOX') !== '' && skst_secret('SKULL_STORE_PAYPAL_SANDBOX') !== '0' ? 'https://api-m.sandbox.paypal.com/' : 'https://api-m.paypal.com/';
 }
-function skst_paypal_token()
+function skst_paypal_token($forget = false)
 {
 	static $token = '';
+	// Named after the keys, so that new keys (or leaving the sandbox) take effect at once.
+	$key = 'skst_pp_' . substr(hash('sha256', skst_paypal_base() . skst_secret('SKULL_STORE_PAYPAL_CLIENT') . skst_secret('SKULL_STORE_PAYPAL_SECRET')), 0, 20);
+	if ($forget)
+	{
+		$token = '';
+		if (function_exists('cache_put_data'))
+			cache_put_data($key, null, 0);
+	}
 	if ($token !== '')
 		return $token;
-	$cached = function_exists('cache_get_data') ? cache_get_data('skst_pp_token', 3600) : null;
+	$cached = !$forget && function_exists('cache_get_data') ? cache_get_data($key, 3600) : null;
 	if (is_string($cached) && $cached !== '')
 		return $token = $cached;
 	list($status, $r) = skst_http('POST', skst_paypal_base() . 'v1/oauth2/token',
@@ -374,7 +417,7 @@ function skst_paypal_token()
 		return '';
 	$token = (string) $r['access_token'];
 	if (function_exists('cache_put_data'))
-		cache_put_data('skst_pp_token', $token, max(60, (int) ($r['expires_in'] ?? 600) - 120));
+		cache_put_data($key, $token, max(60, (int) ($r['expires_in'] ?? 600) - 120));
 	return $token;
 }
 function skst_paypal($method, $path, $body = null, $requestId = '')
@@ -385,7 +428,15 @@ function skst_paypal($method, $path, $body = null, $requestId = '')
 	$headers = array('Authorization: Bearer ' . $token, 'Content-Type: application/json', 'Prefer: return=representation');
 	if ($requestId !== '')
 		$headers[] = 'PayPal-Request-Id: ' . $requestId;
-	return skst_http($method, skst_paypal_base() . $path, $headers, $body !== null ? json_encode($body, JSON_UNESCAPED_SLASHES) : null);
+	$body = $body !== null ? json_encode($body, JSON_UNESCAPED_SLASHES) : null;
+	$answer = skst_http($method, skst_paypal_base() . $path, $headers, $body);
+	// PayPal can end a token early. Ask for another, once.
+	if ($answer[0] === 401 && ($token = skst_paypal_token(true)) !== '')
+	{
+		$headers[0] = 'Authorization: Bearer ' . $token;
+		$answer = skst_http($method, skst_paypal_base() . $path, $headers, $body);
+	}
+	return $answer;
 }
 function skst_paypal_link($order, $rel)
 {
@@ -425,8 +476,17 @@ function skst_paypal_pay($o)
 			skst_paypal_sync($o, false);
 			skst_go('order', $o['id']);
 		}
+		// PayPal forgets an order that nobody approved after a few hours. Start another one.
+		if ($status === 404 || ($pp['status'] ?? '') === 'VOIDED')
+		{
+			skst_query('UPDATE {db_prefix}skst_orders SET pay_ref = {string:blank}, pay_attempt = pay_attempt + 1 WHERE id = {int:id} AND pay_ref = {string:ref} AND state = {string:pending}',
+				array('blank' => '', 'id' => (int) $o['id'], 'ref' => $o['pay_ref'], 'pending' => 'pending'));
+			$o = skst_order_raw((int) $o['id']);
+			if ($o['state'] !== 'pending')
+				skst_error('changed');
+		}
 	}
-	else
+	if ($o['pay_ref'] === '')
 	{
 		$back = $scripturl . '?action=skullstore;sa=paypal_return;id=' . (int) $o['id'];
 		list($status, $pp) = skst_paypal('POST', 'v2/checkout/orders', array(
@@ -480,7 +540,7 @@ function skst_paypal_sync($o, $quiet)
 	}
 	if (($pp['status'] ?? '') === 'APPROVED')
 	{
-		list($status, $cap) = skst_paypal('POST', 'v2/checkout/orders/' . $o['pay_ref'] . '/capture', new stdClass(), 'skst-cap-' . $o['ticket']);
+		list($status, $cap) = skst_paypal('POST', 'v2/checkout/orders/' . $o['pay_ref'] . '/capture', new stdClass(), 'skst-cap-' . $o['pay_ref']);
 		if (in_array($status, array(200, 201), true))
 			$pp = $cap;
 		else
@@ -539,6 +599,8 @@ function skst_paypal_webhook($body)
 	$event = json_decode($body, true);
 	$type = $event['event_type'] ?? '';
 	$res = $event['resource'] ?? array();
+	if ($type === 'PAYMENT.CAPTURE.REFUNDED')
+		return skst_paypal_refunded($res);
 	if ($type === 'CHECKOUT.ORDER.APPROVED')
 		$ref = (string) ($res['id'] ?? '');
 	elseif ($type === 'PAYMENT.CAPTURE.COMPLETED')
@@ -551,6 +613,25 @@ function skst_paypal_webhook($body)
 	if (!$o || $o['state'] !== 'pending')
 		return 204;
 	return skst_paypal_sync($o, true) === 'wait' ? 503 : 204;
+}
+
+/** The same for PayPal. A refund names its payment only in a link. */
+function skst_paypal_refunded($res)
+{
+	$capture = preg_match('~/captures/([A-Z0-9]{5,40})$~D', skst_paypal_link(is_array($res) ? $res : array(), 'up'), $m) ? $m[1] : '';
+	$o = $capture !== '' ? skst_row('SELECT * FROM {db_prefix}skst_orders WHERE capture_ref = {string:ref} AND pay_method = {string:m}', array('ref' => $capture, 'm' => 'paypal')) : array();
+	if (!$o || ($res['amount']['currency_code'] ?? '') !== $o['currency'] || !preg_match('/^(\d{1,6})\.(\d{2})$/D', (string) ($res['amount']['value'] ?? ''), $a))
+		return 204;
+	if ((int) $o['refund_lock'] > time() - 120)
+		return 503;
+	skst_outside_refund($o, (int) $a[1] * 100 + (int) $a[2], (string) ($res['id'] ?? ''));
+	return 204;
+}
+
+/** Are the gateway keys test keys? */
+function skst_test_mode($gateway)
+{
+	return $gateway === 'stripe' ? strpos(skst_secret('SKULL_STORE_STRIPE_KEY'), '_test_') !== false : strpos(skst_paypal_base(), 'sandbox') !== false;
 }
 
 /** Entry from skull-store-webhook.php. */

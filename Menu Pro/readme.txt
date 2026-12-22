@@ -1,47 +1,57 @@
-[b]MenuPro 1.2.1 by BoredSkull — SMF 2.1.x[/b]
+[b]MenuPro 1.3.0 by BoredSkull, for SMF 2.1[/b]
 
-Upload the ZIP through Admin > Package Manager > Download Packages, then install it. Open Admin > Configuration > Modification Settings > General. Only forum administrators with the admin_forum permission can manage menus.
+Arrange your forum's menu by dragging it into shape. Add links of your own, rename or hide what is there, and publish when you are happy with it.
 
-[b]Build your first menu[/b]
-Create a top-level link named Community with ?action=recent as its destination. Save to draft. Add another link named Calendar with ?action=calendar, selecting Community as its parent. Publish the draft and check the menu as a visitor. You can nest links up to three levels, including a native parent. Each label links to its own destination. When editing a link, Save as new link copies it into a fresh draft link and leaves the original unchanged.
+After installing, go to Admin > Configuration > Modification Settings > MenuPro. You need the "Administrate forum" permission.
 
-[b]Placement and visibility[/b]
-Use display order to sort siblings. For a top-level link, choose a native button or a visible button provided by another mod to insert it before. If that button is absent the link appears at the end. A child of an absent or hidden parent stays hidden. New-tab behaviour and icon rendering depend on the theme. Choose No icon for a text-only tab. Destinations can be a forum link (?action=recent), a path on this site (/gallery/) or a full http(s) address. Audience rules control navigation only. Set access permissions separately at the destination.
-
-Dates use UTC. Start is inclusive and end is exclusive. Both are optional. Select a membergroup audience for links intended for one or more primary, additional or post-count groups. A disabled link and its descendants stay hidden when published.
-
-[b]Publishing and recovery[/b]
-Save builds a draft. Publish replaces the whole live menu in one operation. Reset draft discards unpublished changes. After publishing, copy the previous publication to the draft to review it and publish again to roll back. One previous publication is retained. Concurrent saves are checked by revision. Each configuration can hold up to 60,000 bytes of JSON.
-
-[b]Preview, export and import[/b]
-Preview draft on the forum shows you the draft menu on every page, with a "Draft preview — exit" tab first so you can get back. Only you see it; visitors keep the published menu. Export draft downloads the draft (links and changes to existing items) as a JSON file. Import into draft replaces the draft with an export, checking every link exactly as the editor does; nothing goes live until you publish.
-
-[b]Uninstall[/b]
-Uninstall through Package Manager. Leave database removal unchecked to keep the menus for reinstallation. Selecting database removal deletes the draft, published menu and previous publication.
-
-[b]Existing menu items[/b]
-In General Mod Settings, tick one or more checkboxes under Main menu tabs, or expand Submenu items. MenuPro lists buttons registered by SMF and add-ons, including buttons registered later in the menu-buttons hook. Hide keeps its placement for a later Show. Delete from menu removes the entry from navigation and from the normal item selector. Restore original item and position clears its MenuPro changes. SMF and other packages still own the underlying feature and its permissions.
-
-Choose Before, After or Inside and a destination to move a button with its children. Use the Parent button field in the link editor to add a child to an existing button or submenu. MenuPro uses the buttons that SMF has already made available to each visitor. If the destination of a move is unavailable for that visitor, the source keeps its original position. The theme supports up to three levels.
-
-All these changes go into the draft. Publish to apply them. If you remove Admin from the menu, open index.php?action=admin;area=modsettings;sa=general directly. Package Manager can upgrade any version from 1.0.0 to 1.2.0 (including the 1.2.0 beta) in place, retaining drafts, live menus and rollback history.
-
-[b]New in 1.2.0[/b]
+[b]Arranging[/b]
 [list]
-[li]The published menu is cached between publications, so visitors no longer cost a database query on every page.[/li]
-[li]When a visitor opens a forum link from MenuPro (for example ?action=recent) and SMF has no tab of its own for that page, the tab holding the link is highlighted.[/li]
-[li]Save as new link, more top-level icons and a No icon option.[/li]
-[li]The parent list no longer offers a link's own children, which would form a loop.[/li]
-[li]Menus saved by older versions are completed with default values, which stops PHP notices on every page.[/li]
-[li]ISC licence and a credits-page entry.[/li]
+[li]Drag an entry before or after another one, or drop it on the middle of one to put it inside. The arrow buttons do the same on a phone or with a keyboard. Menus have three levels.[/li]
+[li]Tick several entries to hide, show or move them together.[/li]
+[li]Entries from SMF and other mods can be renamed, given another icon, limited to some members, or hidden. That never gives anybody access to something they didn't have.[/li]
+[li]Visitors who don't have part of your menu get the rest in the same order.[/li]
 [/list]
 
-[b]New in 1.2.1[/b]
+[b]Your own links[/b]
 [list]
-[li]Preview the draft on the forum before publishing (only you see it).[/li]
-[li]Export the draft as JSON and import it into a draft, for backups or moving a menu to another forum.[/li]
-[li]Links can point to a path on your own site, such as /gallery/.[/li]
-[li]Fixed: a forum link with an #anchor now highlights its tab.[/li]
-[li]The membergroup list only appears when "Selected membergroups" is chosen.[/li]
-[li]Package: direct upgrade from the 1.2.0 beta, the licence shows at install, and the credits line follows the usual BoredSkull format.[/li]
+[li]A destination is a full https:// address, a forum link such as ?action=recent or ?board=6.0, or a path on your site such as /gallery/. Without one, the link is a heading that opens the first link inside it.[/li]
+[li]Choose who sees it: everyone, guests, members, or the membergroups you pick.[/li]
+[li]Show it from or until a date, in your own time zone.[/li]
+[li]If your forum has more than one language, give each its own label.[/li]
+[/list]
+
+[b]Draft, preview and publish[/b]
+Everything you change goes into a draft. Preview it on the forum (only you see it), then publish. The last ten published menus are kept, and any of them can be copied back to the draft. You can also download the draft, and upload it here or on another forum.
+
+If you hide Admin, you can still open index.php?action=admin;area=modsettings;sa=menupro yourself.
+
+[b]Upgrading and uninstalling[/b]
+Install over any version from 1.0.0. Drafts, the published menu and the previous publication are kept. Uninstalling keeps your menus unless you tick the box to remove all data.
+
+[b]For developers[/b]
+MenuPro.php runs on every page. MenuProMenu.php is loaded only when a menu has been published, and the rest only for the editor. Buttons are found through SMF's integrate_menu_buttons hook, so mods need nothing special.
+
+[b]New in 1.3.0[/b]
+[list]
+[li]The menu editor: your whole menu in one list, with dragging, arrows and a button for everything.[/li]
+[li]Rename SMF's and other mods' entries, change their icons and choose who sees them.[/li]
+[li]Headings, emoji icons, more icons, labels per language, and dates in your own time zone.[/li]
+[li]The last ten published menus, with who published them and when.[/li]
+[li]A tab of its own instead of a place at the bottom of the General settings.[/li]
+[/list]
+
+[b]Lighter in 1.3.0[/b]
+[list]
+[li]The published menu no longer costs a query. On forums without a cache it used to be one on every page.[/li]
+[li]3 KB of code on every page until you publish a menu, and 15 KB after that. It was always 16 KB.[/li]
+[/list]
+
+[b]Fixed in 1.3.0[/b]
+[list]
+[li]Emoji in a label showed as codes such as &amp;#127922; on databases without utf8mb4. Labels saved like that are repaired.[/li]
+[li]Moving an entry that you had put others next to could change the place of those others.[/li]
+[li]New links with the same display order came out in a random order. Upgraded menus keep the order they have now.[/li]
+[li]A link with this forum's full address didn't light up its tab.[/li]
+[li]Links you had just added weren't offered in the list of entries to move until you published them.[/li]
+[li]A draft that couldn't be read blocked the General settings page.[/li]
 [/list]

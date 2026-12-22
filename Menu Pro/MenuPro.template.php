@@ -4,223 +4,232 @@ if (!defined('SMF'))
 
 function template_menupro()
 {
-	global $context, $txt;
-	if (!empty($context['mp_settings_template']) && (empty($context['settings_save_dont_show']) || !empty($context['config_vars'])))
-		loadSubTemplate($context['mp_settings_template']);
-	$item = $context['mp_item'];
-	$base = MenuPro::escape($context['mp_base']);
-	echo '<div class="cat_bar"><h3 class="catbg">', $txt['mp_name'], '</h3></div>
-	<div class="windowbg"><p>', $txt['mp_intro'], '</p><p><strong>',
-		$txt[$context['mp_changed'] ? 'mp_pending' : 'mp_synced'], '</strong></p>';
-	echo '<form method="post" action="', $base, '">';
+	global $context, $txt, $scripturl;
+	$base = $context['mp_base'];
+	$menu = $context['mp_menu'];
+	echo '<div class="cat_bar"><h3 class="catbg">', $txt['mp_name'], '</h3></div><div class="windowbg mp">';
+	if ($context['mp_broken'])
+		echo '<div class="errorbox">', $txt['mp_broken'], '</div>';
+	echo '<form method="post" action="', $base, '" class="mp-bar">';
 	template_mp_hidden();
+	echo '<strong class="mp-grow">', $txt[$context['mp_changed'] ? 'mp_pending' : 'mp_synced'], '</strong>',
+		'<a class="button" href="', $base, ';mp_preview=', $context['mp_previewing'] ? '0' : '1', ';', $context['mp_session'], '">', $txt[$context['mp_previewing'] ? 'mp_preview_stop' : 'mp_preview_start'], '</a>';
 	if ($context['mp_changed'])
-	{
-		template_mp_button('publish');
-		template_mp_button('discard');
-	}
-	if ($context['mp_previous'])
-		template_mp_button('restore');
+		echo '<button class="button you_sure" type="submit" name="do" value="discard">', $txt['mp_discard'], '</button><button class="button active" type="submit" name="do" value="publish">', $txt['mp_publish'], '</button>';
 	echo '</form>';
-	// Preview, export and import all act on the draft; nothing reaches visitors until Publish.
-	echo '<div class="mp-tools"><a class="button" href="', $base, ';mp_preview=', $context['mp_previewing'] ? '0' : '1', ';', MenuPro::escape($context['mp_session']), '">',
-		$txt[$context['mp_previewing'] ? 'mp_preview_stop' : 'mp_preview_start'], '</a>',
-		' <a class="button" href="', $base, ';mp_export;', MenuPro::escape($context['mp_session']), '">', $txt['mp_export'], '</a>',
-		'<form method="post" action="', $base, '" enctype="multipart/form-data" class="mp-import">';
-	template_mp_hidden();
-	echo '<label>', $txt['mp_import_label'], ' <input type="file" name="mp_file" accept=".json,application/json" required></label>';
-	template_mp_button('import');
-	echo '</form></div>';
 	if ($context['mp_previewing'])
-		echo '<p class="mp-note">', $txt['mp_preview_on'], '</p>';
-	echo '<p class="mp-note"><small>', $txt['mp_tools_help'], '</small></p></div>';
-	$parents = array('' => $txt['mp_top']);
-	$anchors = array('' => $txt['mp_append']);
-	foreach (MenuPro::NATIVE as $key)
-		$anchors[$key] = $parents[$key] = $txt['mp_native_' . $key];
-	// Include other mods' buttons when present and keep saved placements editable if a mod is disabled.
-	foreach ($context['mp_items'] as $id => $row)
-	{
-		$parents[$id] = $row['title'];
-		if (MenuPro::externalKey($row['parent']))
-			$parents[$row['parent']] = substr($row['parent'], 9);
-		if (MenuPro::externalKey($row['before']))
-			$anchors[$row['before']] = substr($row['before'], 9);
-	}
-	$existing = isset($context['mp_catalogue']) ? $context['mp_catalogue'] : MenuProLayout::catalogue(isset($context['menu_buttons']) ? $context['menu_buttons'] : array());
-	foreach (MenuPro::NATIVE as $key)
-		if (!isset($existing[$key]))
-			$existing[$key] = $txt['mp_native_' . $key];
-	$_SESSION['mp_existing_paths'] = array_fill_keys(array_keys($existing), true);
-	foreach ($existing as $key => $label)
-	{
-		$position = in_array($key, MenuPro::NATIVE, true) ? $key : 'external:' . $key;
-		if (substr_count($key, '/') < 2)
-			$parents[$position] = $label;
-		if (strpos($key, '/') === false)
-			$anchors[$position] = $label;
-	}
-	template_mp_existing($existing, $base);
-	echo '<div class="title_bar"><h3 class="titlebg">', $txt['mp_draft'], '</h3></div><div class="windowbg">';
-	if (!$context['mp_items'])
-		echo '<p>', $txt['mp_empty'], '</p>';
-	else
-	{
-		echo '<div style="overflow-x:auto"><table class="table_grid"><thead><tr>';
-		foreach (array('title','parent','rank','audience','status') as $field)
-			echo '<th scope="col">', $txt['mp_' . $field], '</th>';
-		echo '</tr></thead><tbody>';
-		foreach ($context['mp_items'] as $id => $row)
-		{
-			$audience = $txt['mp_' . $row['audience']];
-			if ($row['audience'] === 'groups')
-				$audience .= ' (' . implode(', ', array_intersect_key($context['mp_groups'], array_flip($row['groups']))) . ')';
-			echo '<tr><td><a href="', $base, ';edit=', MenuPro::escape(rawurlencode($id)), '#mp-editor">', MenuPro::escape($row['title']), '</a></td><td>',
-				MenuPro::escape(isset($parents[$row['parent']]) ? $parents[$row['parent']] : $row['parent']), '</td><td>', $row['rank'], '</td><td>', MenuPro::escape($audience),
-				'</td><td>', $txt[$row['enabled'] ? 'mp_enabled' : 'mp_disabled'], '</td></tr>';
-		}
-		echo '</tbody></table></div>';
-	}
+		echo '<p class="noticebox">', $txt['mp_preview_on'], '</p>';
+	if (!empty($context['mp_rules']['admin']['hidden']) || isset($context['mp_rules']['admin']['audience']))
+		echo '<p class="noticebox">', sprintf($txt['mp_admin_hidden'], $scripturl . '?action=admin'), '</p>';
 	echo '</div>';
-	echo '<div class="title_bar" id="mp-editor"><h3 class="titlebg">',
-		$txt[$context['mp_edit'] ? 'mp_edit' : 'mp_add'], '</h3></div><div class="windowbg"><form method="post" action="', $base, '">';
+
+	echo '<form method="post" action="', $base, '" id="mp-form" class="mp">';
 	template_mp_hidden();
-	echo '<dl class="settings">';
-	foreach (array('title' => 'text','url' => 'text','rank' => 'number','start' => 'datetime-local','end' => 'datetime-local') as $key => $type)
-	{
-		echo '<dt><label for="mp-', $key, '">', $txt['mp_' . $key], '</label></dt><dd><input id="mp-', $key,
-			'" type="', $type, '" name="', $key, '" value="', MenuPro::escape($item[$key]), '"',
-			$key === 'rank' ? ' min="0" max="9999" required' : '', in_array($key, array('title','url')) ? ' required' : '', '>',
-			isset($txt['mp_hint_' . $key]) ? '<br><small>' . $txt['mp_hint_' . $key] . '</small>' : '', '</dd>';
-	}
-	$parents = array_diff_key($parents, $context['mp_descendants']);
-	template_mp_select('parent', $parents);
-	template_mp_select('before', $anchors);
-	$audiences = array();
-	foreach (array('all','guests','members','groups') as $key)
-		$audiences[$key] = $txt['mp_' . $key];
-	template_mp_select('audience', $audiences);
-	template_mp_select('groups', $context['mp_groups'], true);
-	$icons = array();
-	foreach (MenuPro::ICONS as $key)
-		$icons[$key] = $txt['mp_icon_' . $key];
-	template_mp_select('icon', $icons);
-	foreach (array('enabled','newtab') as $key)
-		echo '<dt><label for="mp-', $key, '">', $txt['mp_' . $key], '</label></dt><dd><input type="checkbox" id="mp-',
-			$key, '" name="', $key, '"', $item[$key] ? ' checked' : '', '></dd>';
-	echo '</dl>';
-	template_mp_button('save');
-	if ($context['mp_edit'])
-		template_mp_button('saveas');
-	echo '</form>';
-	if ($context['mp_edit'])
+	echo '<div class="title_bar"><h3 class="titlebg">', $txt['mp_draft'], '</h3></div><div class="windowbg"><div class="mp-bar"><span class="mp-grow smalltext">', $txt['mp_tree_help'], '</span><a class="button active" href="', $base, ';add">', $txt['mp_add'], '</a></div>',
+		'<ol class="mp-tree">';
+	template_mp_rows($menu, '', 1);
+	echo '</ol><fieldset class="mp-bar mp-bulk"><legend>', $txt['mp_selection_actions'], '</legend>',
+		'<button class="button" type="submit" name="do" value="hide">', $txt['mp_hide'], '</button><button class="button" type="submit" name="do" value="show">', $txt['mp_show'], '</button>',
+		'<label for="mp-target">', $txt['mp_move_selected'], '</label> <select id="mp-target" name="target">';
+	foreach (template_mp_choices($menu, MenuProMenu::DEPTH) as $id => $label)
+		echo '<option value="', $id, '">', $label, '</option>';
+	echo '</select>';
+	foreach (array('before', 'after', 'inside') as $where)
+		echo '<button class="button" type="submit" name="do" value="', $where, '">', $txt['mp_move_' . $where], '</button>';
+	if (isset($context['mp_draft']['_layout']) || isset($context['mp_draft']['_moves']))
+		echo '<button class="button you_sure mp-end" type="submit" name="do" value="original">', $txt['mp_original'], '</button>';
+	echo '</fieldset></div></form>';
+
+	echo '<div class="title_bar"><h3 class="titlebg">', $txt['mp_backups'], '</h3></div><div class="windowbg mp"><p class="smalltext">', $txt['mp_tools_help'], '</p><div class="mp-bar">',
+		'<a class="button" href="', $base, ';mp_export;', $context['mp_session'], '">', $txt['mp_export'], '</a><form method="post" action="', $base, '" enctype="multipart/form-data" class="mp-bar mp-end">';
+	template_mp_hidden();
+	echo '<label>', $txt['mp_import_label'], ' <input type="file" name="mp_file" accept=".json,application/json" required></label><button class="button" type="submit" name="do" value="import">', $txt['mp_import'], '</button></form></div>';
+	if ($context['mp_history'])
 	{
 		echo '<form method="post" action="', $base, '">';
 		template_mp_hidden();
-		template_mp_button('delete');
-		echo ' <a href="', $base, '#mp-editor">', $txt['mp_add'], '</a></form>';
+		echo '<h4>', $txt['mp_history'], '</h4><ul class="mp-history">';
+		foreach ($context['mp_history'] as $i => $row)
+			echo '<li class="mp-bar"><span class="mp-grow">', $row['published_at'] ? timeformat((int) $row['published_at']) . ($row['real_name'] !== null ? ', ' . $row['real_name'] : '') : $txt['mp_history_old'], $i === 0 ? ' <em>(' . $txt['mp_history_now'] . ')</em>' : '',
+				'</span><button class="button" type="submit" name="do" value="restore ', (int) $row['id_history'], '">', $txt['mp_restore'], '</button></li>';
+		echo '</ul></form>';
 	}
 	echo '</div>';
 }
 
-function template_mp_select($key, $choices, $multiple = false)
+/** The entries under one parent, each with its own buttons. Everything works without JavaScript; that adds dragging. */
+function template_mp_rows($menu, $parent, $depth)
 {
 	global $context, $txt;
-	$value = $context['mp_item'][$key];
-	echo '<dt><label for="mp-', $key, '">', $txt['mp_' . $key], '</label></dt><dd><select id="mp-', $key,
-		'" name="', $key, $multiple ? '[]" multiple size="' . min(8, max(4, count($choices))) . '"' : '"', '>';
-	foreach ($choices as $id => $label)
-		echo '<option value="', MenuPro::escape($id), '"',
-			($multiple ? in_array($id, $value, true) : $id === $value) ? ' selected' : '', '>', MenuPro::escape($label), '</option>';
-	echo '</select></dd>';
+	$kids = $menu->kids[$parent] ?? array();
+	foreach ($kids as $i => $id)
+	{
+		$id = (string) $id;
+		$own = isset($context['mp_items'][$id]);
+		$item = $own ? $context['mp_items'][$id] : ($context['mp_rules'][$id] ?? array());
+		$hidden = $own ? !$item['enabled'] : !empty($item['hidden']);
+		$node = $menu->nodes[$id];
+		$tags = array();
+		if ($hidden)
+			$tags[] = $txt['mp_hidden'];
+		if (($item['audience'] ?? 'all') !== 'all')
+			$tags[] = $item['audience'] === 'groups' ? MenuProMenu::escape(implode(', ', array_intersect_key($context['mp_groups'], array_flip($item['groups'])))) : $txt['mp_' . $item['audience']];
+		if (!empty($item['start']) || !empty($item['end']))
+			$tags[] = $txt[!empty($item['end']) && $item['end'] <= gmdate('Y-m-d\TH:i') ? 'mp_over' : (!empty($item['start']) && $item['start'] > gmdate('Y-m-d\TH:i') ? 'mp_later' : 'mp_scheduled')];
+		if ($own && $item['url'] === '')
+			$tags[] = $txt['mp_heading'];
+		if (!$own && !$hidden && !isset($context['mp_seen'][$id]))
+			$tags[] = $txt['mp_not_you'];
+		$changed = !$own && (isset($item['title']) || isset($item['icon']));
+		$title = $changed && isset($item['title']) ? MenuProMenu::escape($item['title']) . ' <span class="smalltext">(' . $node['title'] . ')</span>' : $node['title'];
+		$icon = $depth > 1 ? '' : (isset($item['icon']) ? MenuProMenu::icon($item['icon']) : ($own ? $node['icon'] : ''));
+		$do = function ($op, $sign, $on = true) use ($id, $txt) {
+			echo '<button type="submit" name="do" value="', $op, ' ', $id, '" title="', $txt['mp_do_' . $op], '" aria-label="', $txt['mp_do_' . $op], '"', $on ? '' : ' disabled', '>', $sign, '</button>';
+		};
+		$has = !empty($menu->kids[$id]);
+		echo '<li><div class="mp-row', $hidden ? ' mp-off' : '', $own ? ' mp-own' : '', $context['mp_last'] === $id ? ' mp-last' : '', '" id="mp-', strtr($id, '/%', '__'), '" data-id="', $id, '" draggable="true">',
+			'<input type="checkbox" name="source[]" value="', $id, '" aria-label="', strip_tags($node['title']), '">', '<span class="mp-grow">', $icon, '<strong>', $title, '</strong>';
+		foreach ($tags as $tag)
+			echo ' <span class="mp-tag">', $tag, '</span>';
+		echo '</span><span class="mp-do">';
+		$do('up', '↑', $i > 0);
+		$do('down', '↓', $i < count($kids) - 1);
+		$do('out', '←', $depth > 1);
+		$do('in', '→', $i > 0 && $depth < MenuProMenu::DEPTH);
+		echo '</span><span class="mp-do">';
+		if ($depth < MenuProMenu::DEPTH)
+			echo '<a href="', $context['mp_base'], ';add=', $id, '" title="', $txt['mp_do_add'], '" aria-label="', $txt['mp_do_add'], '">+</a>';
+		echo '<a href="', $context['mp_base'], ';edit=', $id, '">', $txt['mp_do_edit'], '</a>';
+		echo '<button type="submit" name="do" value="', $hidden ? 'show' : 'hide', ' ', $id, '">', $txt[$hidden ? 'mp_show' : 'mp_hide'], '</button></span></div>';
+		if ($has)
+		{
+			// Admin alone has dozens of entries, so branches start closed unless something in them is yours.
+			$open = $context['mp_last'] !== '' && $context['mp_last'] !== $id && $menu->within($context['mp_last'], $id);
+			foreach ($context['mp_items'] as $key => $unused)
+				$open = $open || ((string) $key !== $id && $menu->within($key, $id));
+			echo '<details', $open ? ' open' : '', '><summary>', sprintf($txt['mp_entries'], count($menu->kids[$id])), '</summary><ol>';
+			template_mp_rows($menu, $id, $depth + 1);
+			echo '</ol></details>';
+		}
+		echo '</li>';
+	}
+}
+
+/** id => indented label, for the select boxes. */
+function template_mp_choices($menu, $depth, $without = null, $parent = '', $level = 1)
+{
+	$list = array();
+	foreach ($menu->kids[$parent] ?? array() as $id)
+	{
+		if ($without !== null && (string) $id === $without)
+			continue;
+		$list[$id] = str_repeat('&nbsp;&nbsp;&nbsp;', $level - 1) . $menu->nodes[$id]['title'];
+		if ($level < $depth)
+			$list += template_mp_choices($menu, $depth, $without, $id, $level + 1);
+	}
+	return $list;
+}
+
+function template_menupro_link()
+{
+	global $context, $txt;
+	$item = $context['mp_item'];
+	$id = $context['mp_edit'];
+	$menu = $context['mp_menu'];
+	$parent = $id !== '' && isset($menu->nodes[$id]) ? $menu->parentOf($id) : $item['parent'];
+	template_mp_open($txt[$id !== '' ? 'mp_edit' : 'mp_add']);
+	template_mp_text('title', $item['title'], ' maxlength="80" required');
+	template_mp_titles($item['titles']);
+	template_mp_text('url', $item['url'], ' maxlength="1500"');
+	echo '<dt><label for="mp-parent">', $txt['mp_parent'], '</label></dt><dd><select id="mp-parent" name="parent"><option value="">', $txt['mp_top'], '</option>';
+	$choices = template_mp_choices($menu, MenuProMenu::DEPTH - 1, $id === '' ? null : $id);
+	// A parent whose mod is switched off for now.
+	if ($parent !== '' && !isset($choices[$parent]))
+		$choices[$parent] = $parent;
+	foreach ($choices as $key => $label)
+		echo '<option value="', $key, '"', (string) $key === $parent ? ' selected' : '', '>', $label, '</option>';
+	echo '</select><br><span class="smalltext">', $txt['mp_hint_parent'], '</span></dd>';
+	template_mp_icon($item['icon'], false);
+	template_mp_audience($item);
+	foreach (array('start', 'end') as $key)
+		template_mp_text($key, $item[$key], '', 'datetime-local');
+	foreach (array('enabled', 'newtab') as $key)
+		echo '<dt><label for="mp-', $key, '">', $txt['mp_' . $key], '</label></dt><dd><input type="checkbox" id="mp-', $key, '" name="', $key, '"', $item[$key] ? ' checked' : '', '></dd>';
+	echo '</dl><div class="mp-bar"><button class="button active" type="submit" name="do" value="save ', $id, '">', $txt['mp_save'], '</button>';
+	if ($id !== '')
+		echo '<button class="button" type="submit" name="do" value="saveas ', $id, '">', $txt['mp_saveas'], '</button>';
+	echo '<a class="button" href="', $context['mp_base'], '">', $txt['mp_cancel'], '</a>';
+	if ($id !== '')
+		echo '<button class="button you_sure mp-end" type="submit" name="do" value="delete ', $id, '" formnovalidate>', $txt['mp_delete'], '</button>';
+	echo '</div></form></div>';
+}
+
+/** An entry that belongs to SMF or a mod: what it is called, how it looks and who sees it. */
+function template_menupro_existing()
+{
+	global $context, $txt;
+	$rule = $context['mp_item'];
+	$id = $context['mp_edit'];
+	$name = isset($context['mp_menu']->nodes[$id]) ? $context['mp_menu']->nodes[$id]['title'] : $id;
+	template_mp_open(sprintf($txt['mp_edit_existing'], $name), $txt['mp_existing_help']);
+	template_mp_text('title', $rule['title'] ?? '', ' maxlength="80" placeholder="' . strip_tags($name) . '"', 'text', 'mp_hint_rename');
+	template_mp_titles($rule['titles'] ?? array());
+	template_mp_icon($rule['icon'] ?? '', true);
+	template_mp_audience($rule + array('audience' => 'all', 'groups' => array()), 'mp_hint_audience');
+	echo '</dl><div class="mp-bar"><button class="button active" type="submit" name="do" value="change ', $id, '">', $txt['mp_save'], '</button><a class="button" href="', $context['mp_base'], '">', $txt['mp_cancel'], '</a>',
+		'<button class="button mp-end" type="submit" name="do" value="reset ', $id, '">', $txt['mp_reset'], '</button></div></form></div>';
+}
+
+function template_mp_open($title, $about = '')
+{
+	global $context;
+	echo '<div class="cat_bar"><h3 class="catbg">', $title, '</h3></div><div class="windowbg mp">', $about !== '' ? '<p>' . $about . '</p>' : '', '<form method="post" action="', $context['mp_base'], '">';
+	template_mp_hidden();
+	echo '<dl class="settings">';
+}
+
+function template_mp_text($key, $value, $more = '', $type = 'text', $hint = null)
+{
+	global $txt;
+	$hint = $hint === null ? 'mp_hint_' . $key : $hint;
+	echo '<dt><label for="mp-', $key, '">', $txt['mp_' . $key], '</label></dt><dd><input id="mp-', $key, '" type="', $type, '" name="', $key, '" value="', MenuProMenu::escape($value), '"', $more, '>',
+		isset($txt[$hint]) ? '<br><span class="smalltext">' . sprintf($txt[$hint], getUserTimezone()) . '</span>' : '', '</dd>';
+}
+
+function template_mp_titles($titles)
+{
+	global $context, $txt;
+	foreach ($context['mp_languages'] as $key => $name)
+		echo '<dt><label for="mp-title-', $key, '">', sprintf($txt['mp_title_in'], $name), '</label></dt><dd><input type="text" id="mp-title-', $key, '" name="titles[', $key, ']" maxlength="80" value="', MenuProMenu::escape($titles[$key] ?? ''), '"></dd>';
+}
+
+function template_mp_icon($icon, $optional)
+{
+	global $txt;
+	$emoji = strpos($icon, 'e:') === 0 ? substr($icon, 2) : '';
+	echo '<dt><label for="mp-icon">', $txt['mp_icon'], '</label></dt><dd><span id="mp-icon-now"></span> <select id="mp-icon" name="icon">';
+	if ($optional)
+		echo '<option value="">', $txt['mp_icon_keep'], '</option>';
+	foreach (MENUPRO_ICONS as $key)
+		echo '<option value="', $key, '"', $icon === $key || ($key === 'regcenter' && $icon === 'signup') ? ' selected' : '', '>', $txt['mp_icon_' . $key], '</option>';
+	echo '</select> <label>', $txt['mp_icon_emoji'], ' <input type="text" name="emoji" size="4" maxlength="12" value="', MenuProMenu::escape($emoji), '"></label></dd>';
+}
+
+function template_mp_audience($item, $hint = '')
+{
+	global $context, $txt;
+	echo '<dt><label for="mp-audience">', $txt['mp_audience'], '</label></dt><dd><select id="mp-audience" name="audience">';
+	foreach (array('all', 'guests', 'members', 'groups') as $key)
+		echo '<option value="', $key, '"', $item['audience'] === $key ? ' selected' : '', '>', $txt['mp_' . $key], '</option>';
+	echo '</select>', $hint !== '' ? '<br><span class="smalltext">' . $txt[$hint] . '</span>' : '', '</dd><dt>', $txt['mp_groups'], '</dt><dd id="mp-groups" class="mp-groups">';
+	foreach ($context['mp_groups'] as $id => $name)
+		echo '<label><input type="checkbox" name="groups[]" value="', $id, '"', in_array($id, $item['groups'], true) ? ' checked' : '', '> ', MenuProMenu::escape($name), '</label>';
+	echo '</dd>';
 }
 
 function template_mp_hidden()
 {
 	global $context;
-	foreach (array($context['session_var'] => $context['session_id'], $context['mp-edit_token_var'] => $context['mp-edit_token'],
-		'mp_write' => '1', 'revision' => $context['mp_revision'], 'item_id' => $context['mp_edit']) as $key => $value)
-		echo '<input type="hidden" name="', MenuPro::escape($key), '" value="', MenuPro::escape($value), '">';
-}
-
-function template_mp_button($operation)
-{
-	global $txt;
-	echo ' <button class="button" type="submit" name="operation" value="', $operation, '">', $txt['mp_' . $operation], '</button> ';
-}
-
-function template_mp_existing($existing, $base)
-{
-	global $context, $txt;
-	$rules = $context['mp_rules'];
-	$editable = $existing;
-	foreach ($rules as $source => $rule)
-	{
-		if (empty($rule['state']) || $rule['state'] !== 'deleted')
-		{
-			if (!isset($editable[$source]))
-				$editable[$source] = $source;
-			continue;
-		}
-		unset($editable[$source]);
-	}
-	echo '<div class="title_bar"><h3 class="titlebg">', $txt['mp_existing'], '</h3></div><div class="windowbg"><p>',
-		$txt['mp_bulk_help'], '</p><form class="mp-workspace" method="post" action="', $base, '">';
-	template_mp_hidden();
-	echo '<div><fieldset><legend>', $txt['mp_tabs'], '</legend><div class="mp-options">';
-	foreach ($editable as $id => $label)
-		if (strpos($id, '/') === false)
-			template_mp_checkbox($id, $label, isset($rules[$id]['state']) ? $txt['mp_' . $rules[$id]['state']] : '');
-	echo '</div></fieldset>';
-	$submenus = array_filter(array_keys($editable), function ($path) { return strpos($path, '/') !== false; });
-	if ($submenus)
-	{
-		echo '<details class="mp-details"><summary>', $txt['mp_submenu_items'], '</summary><div class="mp-options">';
-		foreach ($submenus as $id)
-			template_mp_checkbox($id, $editable[$id], isset($rules[$id]['state']) ? $txt['mp_' . $rules[$id]['state']] : '');
-		echo '</div></details>';
-	}
-	echo '</div><div class="mp-controls"><fieldset><legend>', $txt['mp_selection_actions'], '</legend><div class="mp-buttons">';
-	template_mp_button('hide');
-	template_mp_button('show');
-	template_mp_button('remove');
-	echo '</div></fieldset><fieldset><legend>', $txt['mp_move_selected'], '</legend>';
-	template_mp_path_select('placement', array('before' => $txt['mp_move_before'], 'after' => $txt['mp_move_after'], 'inside' => $txt['mp_move_inside']));
-	template_mp_path_select('target', $editable);
-	template_mp_button('move');
-	echo '</fieldset></div></form>';
-	if ($rules)
-	{
-		echo '<details class="mp-details"><summary>', $txt['mp_overrides'], '</summary><form method="post" action="', $base, '">';
-		template_mp_hidden();
-		echo '<div class="mp-options">';
-		foreach ($rules as $source => $rule)
-		{
-			$status = array();
-			if (!empty($rule['state']))
-				$status[] = $txt['mp_' . $rule['state']];
-			if (isset($rule['move']))
-				$status[] = $txt['mp_move_' . $rule['move']] . ' ' . (isset($existing[$rule['target']]) ? $existing[$rule['target']] : $rule['target']);
-			template_mp_checkbox($source, isset($existing[$source]) ? $existing[$source] : $source, implode(' · ', $status));
-		}
-		echo '</div>';
-		template_mp_button('reset');
-		echo '</form></details>';
-	}
-	echo '</div>';
-}
-
-function template_mp_checkbox($id, $label, $status)
-{
-	echo '<label class="mp-choice"><input type="checkbox" name="source[]" value="', MenuPro::escape($id), '"><span>',
-		MenuPro::escape($label), $status !== '' ? '<small>' . MenuPro::escape($status) . '</small>' : '', '</span></label>';
-}
-
-function template_mp_path_select($key, $choices)
-{
-	global $txt;
-	echo ' <label>', $txt['mp_' . $key], ' <select name="', $key, '" required>';
-	foreach ($choices as $id => $label)
-		echo '<option value="', MenuPro::escape($id), '">', MenuPro::escape($label), '</option>';
-	echo '</select></label> ';
+	foreach (array($context['session_var'] => $context['session_id'], $context['mp-edit_token_var'] => $context['mp-edit_token'], 'mp_write' => '1', 'revision' => $context['mp_revision']) as $key => $value)
+		echo '<input type="hidden" name="', $key, '" value="', $value, '">';
 }

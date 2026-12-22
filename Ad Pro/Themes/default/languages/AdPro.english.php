@@ -1,12 +1,12 @@
 <?php
-// AdPro 1.1.1 - English. BoredSkull, ISC licence.
+// AdPro 1.2.0 - English. BoredSkull, ISC licence.
 if (!defined('SMF'))
 	die('No direct access');
 
 $adp_labels = array(
 	// General
-	'name' => 'AdPro', 'advertise' => 'Advertise', 'packages' => 'Ad packages', 'my_campaigns' => 'My campaigns', 'share' => 'Revenue sharing', 'admin_link' => 'AdPro admin',
-	'label_text' => 'Advertisement', 'sponsored' => 'Sponsored', 'learn_more' => 'Learn more', 'who' => 'Looking at <a href="%1$s">advertising</a>.',
+	'name' => 'AdPro', 'packages' => 'Ad packages', 'my_campaigns' => 'My campaigns', 'share' => 'Revenue sharing', 'admin_link' => 'AdPro admin',
+	'who' => 'Looking at <a href="%1$s">advertising</a>.',
 	'all' => 'All', 'save' => 'Save', 'delete' => 'Delete', 'remove' => 'Remove', 'approve' => 'Approve', 'reject' => 'Reject', 'pause' => 'Pause', 'resume' => 'Resume',
 	'end' => 'End now', 'cancel' => 'Cancel order', 'show' => 'Show', 'preview' => 'Preview', 'csv' => 'Download CSV', 'none_yet' => 'Nothing yet.', 'approved' => 'Approved', 'note' => 'Note',
 	'impressions' => 'impressions', 'clicks' => 'clicks', 'until' => 'until', 'no_end' => 'no end date', 'day' => 'Day', 'from' => 'From', 'to' => 'To',
@@ -69,7 +69,7 @@ $adp_labels = array(
 	'enabled' => 'Show ads', 'menu' => 'Add an "Advertise" button to the menu', 'label' => 'Label ads "Advertisement"', 'hide_admins' => 'Hide ads from administrators',
 	'intro' => 'Text at the top of the Advertise page', 'intro_sub' => 'Audience, rules, contact details…', 'currency' => 'Currency',
 	'expire_days' => 'Cancel unpaid orders after (days, 0 = never)', 'remind_days' => 'Remind advertisers this many days before a campaign ends',
-	'instructions' => 'Manual payment instructions', 'link_max' => 'Link words per post', 'max_image_kb' => 'Largest banner image',
+	'instructions' => 'Manual payment instructions', 'link_max' => 'Link words per page', 'max_image_kb' => 'Largest banner image',
 	'storage' => 'Folder for banner images', 'storage_sub' => 'Must exist and be writable.', 'share_enable' => 'Let members share revenue with their own ad code',
 	'share_percent' => 'Share of ads on their topics', 'email_advertiser' => 'Email advertisers about orders and campaigns', 'alert_staff' => 'Alert staff about new orders and ads to review',
 
@@ -158,6 +158,15 @@ $adp_labels = array(
 	'coupon_error' => 'That coupon code is not valid for this package, has expired or has been used up.', 'coupon_admin_error' => 'Check the code (3–40 letters, numbers, - or _) and the discount (1–100% or an amount).',
 	'coupon_dupe' => 'Another coupon already uses that code.', 'no_invoice' => 'Invoices are only available for paid orders.',
 
+	// 1.2.0
+	'copy' => 'Duplicate', 'copy_of' => 'Copy of #%d', 'copy_word' => 'copy', 'by_staff' => 'by staff', 'place_desc' => 'Description on the Advertise page (optional)',
+	'staff_paused_note' => 'Staff have paused this ad. Contact the forum team if you have questions.', 'staff_paused_error' => 'Staff paused this ad, so only staff can resume it.',
+	'recheck_note' => 'You changed this ad after it finished. Staff will check the new version if you renew it.',
+	'waiting_again' => 'Your changes are waiting for staff approval. Days that pass meanwhile are added back.',
+	'approve_seen' => 'This was changed after you opened the page. Look at the new version, then approve it.', 'refund_seen' => 'This order has just been refunded or changed. Check it before refunding more.',
+	'refund_outside' => 'Refunded at the payment gateway', 'full_staff' => 'As staff you can still run a complimentary campaign.', 'earlier' => 'Start from an earlier ad:',
+	'skip_boards' => 'No ads in these boards', 'filler' => 'Show "Your ad here" in empty places', 'filler_sub' => 'Only where a package is for sale, and only to guests and members who can buy ads.',
+
 	// Automation Rules
 	'bsar_adp_order_paid' => 'AdPro: ad order paid', 'bsar_adp_campaign_approved' => 'AdPro: campaign went live', 'bsar_adp_campaign_expired' => 'AdPro: campaign finished',
 );
@@ -177,16 +186,16 @@ $txt['permissionhelp_adpro_hide'] = 'Members of these groups browse ad-free (for
 $txt['scheduled_task_adp_hourly'] = 'AdPro upkeep';
 $txt['scheduled_task_desc_adp_hourly'] = 'Ends finished campaigns, sends reminders and cancels unpaid ad orders.';
 
-$txt['alert_adpro_order_paid'] = 'Payment received for {content_link}.';
-$txt['alert_adpro_order_cancelled'] = '{content_link} was cancelled.';
-$txt['alert_adpro_order_refunded'] = 'A refund was issued for {content_link}.';
-$txt['alert_adpro_campaign_live'] = 'Your ad {content_link} is now live.';
-$txt['alert_adpro_campaign_rejected'] = 'Your ad {content_link} was not approved.';
-$txt['alert_adpro_campaign_expiring'] = 'Your ad {content_link} ends soon.';
-$txt['alert_adpro_campaign_expired'] = 'Your ad {content_link} has finished.';
-$txt['alert_adpro_staff_new_order'] = 'New ad order: {content_link}.';
-$txt['alert_adpro_staff_paid'] = 'Ad order paid: {content_link}.';
-$txt['alert_adpro_staff_review'] = 'Ad waiting for review: {content_link}.';
+$txt['alert_adpro_order_paid'] = 'Payment received for {adp_link}.';
+$txt['alert_adpro_order_cancelled'] = '{adp_link} was cancelled.';
+$txt['alert_adpro_order_refunded'] = 'A refund was issued for {adp_link}.';
+$txt['alert_adpro_campaign_live'] = 'Your ad {adp_link} is now live.';
+$txt['alert_adpro_campaign_rejected'] = 'Your ad {adp_link} was not approved.';
+$txt['alert_adpro_campaign_expiring'] = 'Your ad {adp_link} ends soon.';
+$txt['alert_adpro_campaign_expired'] = 'Your ad {adp_link} has finished.';
+$txt['alert_adpro_staff_new_order'] = 'New ad order: {adp_link}.';
+$txt['alert_adpro_staff_paid'] = 'Ad order paid: {adp_link}.';
+$txt['alert_adpro_staff_review'] = 'Ad waiting for review: {adp_link}.';
 $txt['alert_adpro_staff_share'] = 'Revenue sharing code waiting for review.';
 
 // Emails: {forum} {name} {campaign} {order} {amount} {reason} {order_url} {campaign_url}
@@ -206,9 +215,15 @@ $txt['adp_mail_campaign_expiring_subject'] = '{forum}: your ad ends soon';
 $txt['adp_mail_campaign_expiring_body'] = "Hi {name},\n\n\"{campaign}\" is nearly finished. Renew it to keep it running:\n{campaign_url}";
 $txt['adp_mail_campaign_expired_subject'] = '{forum}: your ad has finished';
 $txt['adp_mail_campaign_expired_body'] = "Hi {name},\n\n\"{campaign}\" has finished. See its results or renew it here:\n{campaign_url}";
-$txt['alert_adpro_waitlist_open'] = 'There\'s room in {content_link} now. Buy within a week to keep your place.';
+$txt['alert_adpro_waitlist_open'] = 'There\'s room in {adp_link} now. Buy within a week to keep your place.';
 $txt['adp_mail_waitlist_open_subject'] = '{forum}: an ad place is free';
 $txt['adp_mail_waitlist_open_body'] = "Hi {name},\n\nThere's room in the ad package \"{package}\" now. You're next on the waiting list and have a week to buy it:\n{buy_url}";
 $txt['adp_mail_weekly_subject'] = '{forum}: your weekly ad report';
 $txt['adp_mail_weekly_body'] = "Hi {name},\n\nHere's how your ads did over the last 7 days: {impressions} impressions and {clicks} clicks.\n\n{report}\n\nAll your campaigns:\n{campaigns_url}\n\nYou can turn these emails off on that page.";
 $txt['adp_days_after_approval'] = '%d days, starting when the ad is approved';
+
+// Profile > Notifications
+$txt['alert_group_adpro'] = 'Advertising';
+$txt['alert_adp_order'] = 'My ad orders are paid, cancelled or refunded';
+$txt['alert_adp_campaign'] = 'My ads go live, are turned down, end soon or finish, or a place I am waiting for is free';
+$txt['alert_adp_staff'] = 'Staff: new ad orders, payments and ads to review';

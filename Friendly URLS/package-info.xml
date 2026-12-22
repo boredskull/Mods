@@ -2,13 +2,15 @@
 <!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
   <id>BoredSkull:FriendlyURLs</id>
-  <name>Friendly URLs Pro</name>
-  <version>1.2.0</version>
+  <name>Friendly URLs</name>
+  <version>1.3.0</version>
   <type>modification</type>
   <install for="2.1 - 2.1.99">
     <readme>README.txt</readme>
     <license>LICENSE.txt</license>
     <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsLinks.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRoutes.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
@@ -33,6 +35,8 @@
     <readme>README.txt</readme>
     <license>LICENSE.txt</license>
     <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsLinks.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRoutes.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
@@ -54,10 +58,12 @@
     <code>setup.php</code>
     <redirect url="?action=admin;area=modsettings;sa=bsfurls" timeout="3000" />
   </upgrade>
-  <upgrade from="1.0.0, 1.0.2 - 1.1.99" for="2.1 - 2.1.99">
+  <upgrade from="1.0.0, 1.0.2 - 1.2.1" for="2.1 - 2.1.99">
     <readme>README.txt</readme>
     <license>LICENSE.txt</license>
     <require-file name="FriendlyURLs.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsLinks.php" destination="$sourcedir" />
+    <require-file name="FriendlyURLsRoutes.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsRewrite.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsAdmin.php" destination="$sourcedir" />
     <require-file name="FriendlyURLsImport.php" destination="$sourcedir" />
@@ -94,6 +100,8 @@
     <hook hook="integrate_admin_areas" function="bsfAdminAreas" file="$sourcedir/FriendlyURLsAdmin.php" reverse="true" />
     <hook hook="integrate_modify_modifications" function="bsfAdminTabs" file="$sourcedir/FriendlyURLsAdmin.php" reverse="true" />
     <remove-file name="$sourcedir/FriendlyURLs.php" />
+    <remove-file name="$sourcedir/FriendlyURLsLinks.php" />
+    <remove-file name="$sourcedir/FriendlyURLsRoutes.php" />
     <remove-file name="$sourcedir/FriendlyURLsRewrite.php" />
     <remove-file name="$sourcedir/FriendlyURLsAdmin.php" />
     <remove-file name="$sourcedir/FriendlyURLsImport.php" />

@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Store 1.1.1 - install and upgrade (runs for both).
+ * Skull Store 1.2.0 - install and upgrade (runs for both).
  * Creates missing tables and columns, migrates 1.0.0 data once, and registers the hourly task.
  *
  * @package Skull Store
@@ -10,7 +10,7 @@
 if (!defined('SMF'))
 	die('No direct access');
 
-global $smcFunc, $modSettings, $boarddir;
+global $smcFunc, $modSettings, $boarddir, $db_type, $db_prefix;
 db_extend('packages');
 
 /* Short schema notation: an integer is a varchar length, 'auto' an auto-increment id. Amounts are minor units. */
@@ -18,7 +18,7 @@ $skst_schema = array(
 	'products' => array(
 		'cols' => array('id' => 'auto', 'title' => 120, 'category' => 80, 'category_id' => 'int', 'body' => 'text', 'kind' => 12, 'currency' => 3, 'price' => 'int', 'stock' => 'int',
 			'active' => 'int', 'featured' => 'int', 'revision' => 'int', 'photo_id' => 'int', 'file_id' => 'int', 'file_updates' => 'int', 'licensing' => 'int', 'download_cap' => 'int',
-			'weight' => 'int', 'ship_extra' => 'int', 'tax_rate' => 'int', 'group_id' => 'int', 'group_days' => 'int', 'allowed_groups' => 255, 'created' => 'int', 'low_alerted' => 'int'),
+			'weight' => 'int', 'ship_extra' => 'int', 'tax_rate' => 'int', 'group_id' => 'int', 'group_days' => 'int', 'allowed_groups' => 255, 'created' => 'int', 'low_alerted' => 'int', 'was_price' => 'int'),
 		'idx' => array(array('type' => 'index', 'columns' => array('active', 'category_id'))),
 	),
 	'variants' => array(
@@ -42,8 +42,9 @@ $skst_schema = array(
 		'cols' => array('id' => 'auto', 'buyer' => 'int', 'stamp' => 'int', 'ticket' => 40, 'currency' => 3, 'subtotal' => 'int', 'discount' => 'int', 'shipping' => 'int', 'total' => 'int',
 			'delivery' => 12, 'destination' => 'text', 'pay_method' => 12, 'state' => 16, 'stripe_session' => 160, 'pay_started' => 'int', 'tracking' => 160, 'promo' => 40,
 			'tax' => 'int', 'tax_inclusive' => 'int', 'refunded' => 'int', 'coupon_id' => 'int', 'zone_id' => 'int', 'zone_name' => 80, 'buyer_name' => 80, 'email' => 255,
-			'pay_ref' => 160, 'capture_ref' => 160, 'pay_attempt' => 'int', 'paid_at' => 'int', 'buyer_note' => 'text', 'staff_note' => 'text'),
-		'idx' => array(array('type' => 'unique', 'columns' => array('ticket')), array('type' => 'index', 'columns' => array('buyer', 'id')), array('type' => 'index', 'columns' => array('state', 'id'))),
+			'pay_ref' => 160, 'capture_ref' => 160, 'pay_attempt' => 'int', 'paid_at' => 'int', 'buyer_note' => 'text', 'staff_note' => 'text',
+			'checked' => 'int', 'refund_lock' => 'int', 'terms_at' => 'int'),
+		'idx' => array(array('type' => 'unique', 'columns' => array('ticket')), array('type' => 'index', 'columns' => array('buyer', 'id')), array('type' => 'index', 'columns' => array('state', 'id')), array('type' => 'index', 'columns' => array('capture_ref'))),
 	),
 	'lines' => array(
 		'cols' => array('id' => 'auto', 'order_id' => 'int', 'product_id' => 'int', 'title' => 120, 'kind' => 12, 'price' => 'int', 'qty' => 'int', 'file_id' => 'int', 'license_key' => 40,
@@ -100,11 +101,27 @@ foreach ($skst_schema as $skst_name => $skst_def)
 	$skst_indexes = array_merge(array(array('type' => 'primary', 'columns' => array('id'))), $skst_def['idx']);
 	$smcFunc['db_create_table']('{db_prefix}skst_' . $skst_name, $skst_columns, $skst_indexes, array(), 'ignore');
 	// Upgrades: db_create_table skips tables that exist, so add any column or index a 1.0.0 table is missing.
+	$skst_had = $smcFunc['db_list_columns']('{db_prefix}skst_' . $skst_name);
 	foreach ($skst_columns as $skst_col)
-		if (empty($skst_col['auto']))
+		if (!in_array($skst_col['name'], $skst_had, true))
+		{
 			$smcFunc['db_add_column']('{db_prefix}skst_' . $skst_name, $skst_col, array(), 'ignore');
+			// PostgreSQL leaves a new column empty (NULL) in the rows that are there already.
+			if (isset($skst_col['default']))
+				$smcFunc['db_query']('', 'UPDATE {db_prefix}skst_' . $skst_name . ' SET ' . $skst_col['name'] . ' = ' . ($skst_col['type'] === 'int' ? '{int:value}' : '{string:value}') . ' WHERE ' . $skst_col['name'] . ' IS NULL', array('value' => $skst_col['default']));
+		}
+	// Until 1.2.0 this added every index a second time under another name. Keep one of each.
+	$skst_seen = array();
+	foreach ($smcFunc['db_list_indexes']('{db_prefix}skst_' . $skst_name, true) as $skst_have)
+	{
+		$skst_key = implode(',', $skst_have['columns']);
+		if ($skst_have['type'] !== 'primary' && isset($skst_seen[$skst_key]))
+			$smcFunc['db_remove_index']('{db_prefix}skst_' . $skst_name, $skst_have['name']);
+		$skst_seen[$skst_key] = true;
+	}
 	foreach ($skst_def['idx'] as $skst_ix)
-		$smcFunc['db_add_index']('{db_prefix}skst_' . $skst_name, $skst_ix + array('name' => 'skst_' . implode('_', $skst_ix['columns'])), array(), 'ignore');
+		if (!isset($skst_seen[implode(',', $skst_ix['columns'])]))
+			$smcFunc['db_add_index']('{db_prefix}skst_' . $skst_name, $skst_ix + array('name' => 'skst_' . implode('_', $skst_ix['columns'])), array(), 'ignore');
 }
 
 /* Storage folder for downloads and images (outside the database from 1.1.0). */
@@ -127,9 +144,9 @@ if (empty($modSettings['skst_installed']))
 	updateSettings(array('skst_installed' => 1, 'skst_currency' => 'GBP', 'skst_low' => 3, 'skst_pickup' => 1));
 }
 
-/* Defaults for settings new in 1.1.0. */
+/* Defaults for settings that aren't there yet. */
 $skst_defaults = array('skst_expire_days' => 3, 'skst_bbc' => 1, 'skst_max_upload' => 50, 'skst_tax_rate' => '20', 'skst_tax_label' => 'VAT', 'skst_reviews' => 1,
-	'skst_email_buyer' => 1, 'skst_alert_staff' => 1, 'skst_storage' => $skst_dir);
+	'skst_email_buyer' => 1, 'skst_alert_staff' => 1, 'skst_storage' => $skst_dir, 'skst_shop_name' => 'Skull Store', 'skst_manual' => 1);
 $skst_new = array();
 foreach ($skst_defaults as $skst_k => $skst_v)
 	if (!isset($modSettings[$skst_k]))
@@ -192,7 +209,7 @@ if (empty($modSettings['skst_migrated_110']))
 	if (!empty($modSettings['skst_promo']) && !empty($modSettings['skst_percent']))
 		$smcFunc['db_insert']('ignore', '{db_prefix}skst_coupons',
 			array('code' => 'string', 'kind' => 'string', 'value' => 'int', 'min_spend' => 'int', 'max_uses' => 'int', 'uses' => 'int', 'per_member' => 'int', 'starts' => 'int', 'expires' => 'int', 'products' => 'string', 'categories' => 'string', 'active' => 'int'),
-			array(strtoupper(trim($modSettings['skst_promo'])), 'percent', min(100, max(1, (int) $modSettings['skst_percent'])), 0, 0, 0, 0, 0, 0, '', '', 1), array('id'));
+			array(strtoupper(trim($modSettings['skst_promo'])), 'percent', min(100, max(1, (int) $modSettings['skst_percent'])), 0, 0, 0, 0, 0, 0, '', '', 1), array('code'));
 	$skst_r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS n FROM {db_prefix}skst_zones', array());
 	$skst_row = $smcFunc['db_fetch_assoc']($skst_r);
 	$smcFunc['db_free_result']($skst_r);
@@ -221,8 +238,13 @@ $skst_r = $smcFunc['db_query']('', 'SELECT id_task FROM {db_prefix}scheduled_tas
 $skst_has_task = $smcFunc['db_num_rows']($skst_r) > 0;
 $smcFunc['db_free_result']($skst_r);
 if (!$skst_has_task)
+{
+	// A new forum on PostgreSQL has not used its task counter yet, and would hand out a number that is taken.
+	if ($db_type === 'postgresql')
+		$smcFunc['db_query']('', 'SELECT setval({string:seq}, (SELECT COALESCE(MAX(id_task), 1) FROM {db_prefix}scheduled_tasks))', array('seq' => $db_prefix . 'scheduled_tasks_seq'));
 	$smcFunc['db_insert']('insert', '{db_prefix}scheduled_tasks',
 		array('next_time' => 'int', 'time_offset' => 'int', 'time_regularity' => 'int', 'time_unit' => 'string', 'disabled' => 'int', 'task' => 'string', 'callable' => 'string'),
 		array(time() + 600, 0, 1, 'h', 0, 'skst_hourly', '$sourcedir/SkullStoreTasks.php|skst_task_hourly'), array('id_task'));
+}
 
-updateSettings(array('skst_version' => '1.1.1'));
+updateSettings(array('skst_version' => '1.2.0'));

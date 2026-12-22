@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Store 1.1.1 - admin templates (categories, coupons, shipping, reports).
+ * Skull Store 1.2.0 - admin templates (categories, coupons, shipping, reports).
  * The settings page uses SMF's own show_settings template.
  *
  * @package Skull Store
@@ -142,7 +142,7 @@ function template_skst_admin_reports()
 	{
 		echo '<div class="title_bar"><h4 class="titlebg">', skst_a('low_queue'), '</h4></div><ul class="windowbg">';
 		foreach ($context['skst_low'] as $p)
-			echo '<li><a href="', skst_h($scripturl . '?action=skullstore;sa=edit;id=' . (int) $p['id']), '">', skst_h($p['title']), '</a> &ndash; ', (int) $p['stock'], '</li>';
+			echo '<li><a href="', skst_h($scripturl . '?action=skullstore;sa=edit;id=' . (int) $p['id']), '">', skst_h($p['title']), '</a> &ndash; ', $p['options'] ? skst_h(implode(', ', $p['options'])) : (int) $p['stock'], '</li>';
 		echo '</ul>';
 	}
 }

@@ -1,4 +1,4 @@
-Friendly URLs Pro 1.2.0 | SMF 2.1.x | BoredSkull
+Friendly URLs 1.3.0 | SMF 2.1.x | BoredSkull
 ISC licence. SMF integration uses hooks only, no core file edits.
 On Apache and LiteSpeed the package keeps a marked rewrite block in the forum
 .htaccess up to date. Nginx rules are printed for you to copy.
@@ -20,8 +20,27 @@ renamed topics never break:
 Old Pretty URLs addresses keep working: they are redirected permanently
 (301) to the new address, after SMF has checked the visitor may see the page.
 
-What's new in 1.2.0
-- Renamed to Friendly URLs Pro.
+What's new in 1.3.0
+- Names used in links: call the folders what you like, such as /foren/ and
+  /themen/. Names used before keep working and redirect.
+- Not found: a list of addresses that led nowhere, with where the visitor
+  came from. Type a topic or board number to send one somewhere.
+- "Redirect standard links" also moves SMF's own old search engine friendly
+  addresses, such as index.php/topic,12.0.html.
+- The settings page has tabs: Settings, Import, Old addresses, Not found.
+- Fixed: with friendly page links on, the Log in popup showed an error.
+- Fixed: choosing a language on a friendly address did nothing.
+- Fixed: link checkers and other HEAD requests weren't redirected.
+- Fixed: link previews (og:url) were given the standard address.
+- Fixed: some "new posts" links on the board index stayed as they were.
+- Fixed: real files in a folder of yours called boards, topics, members,
+  pages or extensions were taken over by the rewrite rules.
+- Lighter: a forum page needs 0 or 1 extra queries instead of 1 to 3, and
+  the code for reading addresses is only loaded for friendly addresses.
+- For other mods: BsfUrls::link(), url() and slug() work as before. The code
+  behind them is in FriendlyURLsLinks.php and FriendlyURLsRoutes.php.
+
+What was new in 1.2
 - Pretty URLs import fixes: board and topic paths containing ' ! ( ) * $ ~
   are now imported (1.1.0 rejected them, so for example
   /dave's-corner/what's-new-(2026)/ went to the 404 page). Pretty URLs
@@ -61,7 +80,7 @@ What's new in 1.2.0
 
 Setup
 Install the ZIP with SMF Package Manager. Publishing defaults to off.
-Go to Admin > Configuration > Modification Settings > Friendly URLs Pro.
+Go to Admin > Configuration > Modification Settings > Friendly URLs.
 Tick the publishing options you want and click Save. Use Test route next to
 each option to check the server rule, and Preview to open a live example.
 Clearing an option restores native SMF links; friendly addresses that are
@@ -88,8 +107,8 @@ The admin page prints the exact lines for your forum prefix. Add them to the
 forum's server block before other forum rewrites and reload Nginx. Example
 for a forum in /forum/:
 
-rewrite "^/forum/(?:boards|topics|members|pages|extensions)/" /forum/index.php?bsf_route=1 last;
 if (!-e $request_filename) {
+	rewrite "^/forum/(?:boards|topics|members|pages|extensions)/" /forum/index.php?bsf_route=1 last;
 	rewrite "^/forum/general-talk(?:/.*)?$" /forum/index.php?bsf_route=1 last;
 }
 
@@ -113,7 +132,11 @@ managed rewrite block and keeps surrounding directives. Without "Remove all
 data", imported addresses and settings are kept for reinstallation.
 
 Changelog
-1.2.0 Renamed Friendly URLs Pro. Pretty URLs import of special characters,
+1.3.0 Own names in links, list of addresses not found, tabs, redirects for
+      index.php/topic,12.0.html, six fixes, fewer queries (see above).
+1.2.1 Renamed Friendly URLs (was Friendly URLs Pro). Nothing else has changed,
+      and your settings and imported addresses are kept.
+1.2.0 Pretty URLs import of special characters,
       profiles, actions and numeric boards; retire Pretty URLs; export;
       friendly profiles, pages, post permalinks and feeds; redirect standard
       links; stop words; better apostrophes; upgrade fix; rule escaping.

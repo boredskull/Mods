@@ -1,27 +1,28 @@
-/* Reply by Email 1.1.1 - BoredSkull */
-.bsrbe-tabs { margin: .5em 0; }
-.bsrbe-tabs .button.active, .bsrbe-status a.active { font-weight: bold; text-decoration: underline; }
-.bsrbe-status a { margin-right: .8em; }
-.bsrbe-h { margin: 1.2em 0 .4em; }
+/* Reply by Email 1.2.0 - BoredSkull. Loaded only on the mod's own pages. */
+.bsrbe-bar { display: flex; flex-wrap: wrap; gap: .4em .6em; align-items: center; margin: .6em 0; }
+.bsrbe-bar .button { float: none; margin: 0; }
+.bsrbe-bar input[type=text] { flex: 1 1 12em; max-width: 24em; min-width: 0; }
+.bsrbe-grow { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.bsrbe h4 { margin: 1em 0 .4em; }
+.bsrbe h4:first-child { margin-top: 0; }
+.bsrbe dl.settings { margin-bottom: 0; }
+.bsrbe input[type=text], .bsrbe input[type=password], .bsrbe select { max-width: 100%; box-sizing: border-box; }
+.bsrbe-group { display: inline-block; margin: .1em .8em .1em 0; }
+.bsrbe-address { display: inline-block; margin-top: .3em; user-select: all; overflow-wrap: anywhere; }
+.bsrbe-reply { margin-bottom: .8em; }
+.bsrbe-reply .bsrbe-bar:first-child { margin-top: 0; }
+.bsrbe-body { width: 100%; box-sizing: border-box; resize: vertical; }
+.bsrbe-no { margin-bottom: 0; }
+.bsrbe-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
+.bsrbe-badge { display: inline-block; font-size: .8em; padding: 0 .5em; border-radius: .7em; border: 1px solid rgba(127, 127, 127, .5); white-space: nowrap; }
+.bsrbe-good { border-color: #2e7d32; }
+.bsrbe-bad { border-color: #c62828; border-width: 2px; }
 .bsrbe-table { width: 100%; }
-.bsrbe-table td, .bsrbe-table th { padding: .45em .6em; vertical-align: top; }
-.bsrbe-pre { white-space: pre-wrap; max-height: 180px; overflow: auto; margin: .3em 0 0; }
-.bsrbe-body { width: 100%; box-sizing: border-box; margin-top: .3em; }
-.bsrbe-dim { opacity: .65; }
-.bsrbe-block { display: block; margin: .3em 0; }
-.bsrbe-reason { width: 12em; max-width: 100%; }
-.bsrbe-row { margin: .6em 0; }
-.bsrbe-row form { display: inline-block; margin-right: 1.2em; }
-.bsrbe-group { display: inline-block; margin-right: .8em; }
-.bsrbe-address { user-select: all; word-break: break-all; }
-.bsrbe-badge { display: inline-block; font-size: .8em; padding: 0 .4em; border-radius: 3px; margin-top: .2em; border: 1px solid currentColor; }
-.bsrbe-good { color: #2e7d32; }
-.bsrbe-bad { color: #c62828; }
-.bsrbe-unknown { color: #777; }
-.bsrbe-state { font-weight: bold; }
-.bsrbe-pending, .bsrbe-active { color: #1565c0; }
-.bsrbe-publishing, .bsrbe-expired { color: #ef6c00; }
-.bsrbe-published { color: #2e7d32; }
-.bsrbe-rejected, .bsrbe-failed, .bsrbe-revoked { color: #c62828; }
-.bsrbe-small { padding: 0 .5em; font-size: .85em; }
-.bsrbe-pages { margin-top: .6em; }
+.bsrbe-table td, .bsrbe-table th { padding: .5em .6em; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.bsrbe-table .button { float: none; margin: 0; }
+@media (max-width: 720px) {
+	.bsrbe-table thead { display: none; }
+	.bsrbe-table tr { display: block; padding: .4em 0; }
+	.bsrbe-table td { display: block; padding: .15em .8em; }
+	.bsrbe-table td[data-label]::before { content: attr(data-label) ": "; opacity: .75; }
+}

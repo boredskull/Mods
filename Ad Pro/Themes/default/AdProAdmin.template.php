@@ -1,6 +1,6 @@
 <?php
 /**
- * AdPro 1.1.1 - admin templates. Settings use SMF's show_settings.
+ * AdPro 1.2.0 - admin templates. Settings use SMF's show_settings.
  *
  * @package AdPro
  * @license ISC
@@ -88,10 +88,11 @@ function template_adp_admin_overview()
 		foreach ($context['adp_review'] as $c)
 		{
 			echo '<li><span><a href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '"><strong>', adp_h($c['name']), '</strong></a><span class="adp_sub adp_small adp_muted">',
-				adp_h($c['member_name'] !== '' ? $c['member_name'] : adp_t('house')), ' &middot; ', adp_h($c['place_name']), ' &middot; ', adp_t('type_' . $c['type']), '</span></span><span class="adp_actions">';
+				adp_n($c['member_name'] !== '' ? $c['member_name'] : adp_t('house')), ' &middot; ', adp_h($c['place_name']), ' &middot; ', adp_t('type_' . $c['type']), '</span></span><span class="adp_actions">';
 			adp_form(adp_aurl('campaigns'));
 			adp_hidden('id', $c['id']);
 			adp_hidden('do', 'approve');
+			adp_hidden('seen_rev', $c['revision']);
 			adp_button('approve', 'button active');
 			echo '</form><a class="button" href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '">', adp_t('open'), '</a></span></li>';
 		}
@@ -106,7 +107,7 @@ function template_adp_admin_overview()
 	{
 		echo '<ul class="adp_list">';
 		foreach ($context['adp_recent_orders'] as $o)
-			echo '<li><span><a href="', adp_url('order', array('id' => $o['id'])), '">#', (int) $o['id'], '</a> ', adp_h($o['buyer_name'] !== '' ? $o['buyer_name'] : adp_t('house')), '<span class="adp_sub adp_small adp_muted">', adp_h((string) $o['campaign_name']), ' &middot; ', timeformat((int) $o['created'], false), '</span></span>
+			echo '<li><span><a href="', adp_url('order', array('id' => $o['id'])), '">#', (int) $o['id'], '</a> ', adp_n($o['buyer_name'] !== '' ? $o['buyer_name'] : adp_t('house')), '<span class="adp_sub adp_small adp_muted">', adp_h((string) $o['campaign_name']), ' &middot; ', timeformat((int) $o['created'], false), '</span></span>
 				<span>', $o['pay_method'] === 'comp' ? adp_t('comp_short') : adp_money($o['amount'], $o['currency']), ' ', adp_state($o['state'], 'ostate_'), '</span></li>';
 		echo '</ul>';
 	}
@@ -131,7 +132,7 @@ function template_adp_admin_overview()
 	{
 		echo '<ul class="adp_list">';
 		foreach ($context['adp_ending'] as $c)
-			echo '<li><span><a href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '">', adp_h($c['name']), '</a><span class="adp_sub adp_small adp_muted">', adp_h($c['member_name']), '</span></span><span class="adp_small">', adp_progress($c), '</span></li>';
+			echo '<li><span><a href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '">', adp_h($c['name']), '</a><span class="adp_sub adp_small adp_muted">', adp_n($c['member_name']), '</span></span><span class="adp_small">', adp_progress($c), '</span></li>';
 		echo '</ul>';
 	}
 	echo '</div></div>';
@@ -159,11 +160,11 @@ function template_adp_admin_campaigns()
 		echo '<tr class="windowbg"><td><a href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '"><strong>', adp_h($c['name']), '</strong></a>',
 			$c['comp'] ? ' <span class="adp_badge" title="' . adp_h($c['comp_reason']) . '">' . adp_t('comp_short') . '</span>' : '', $c['source'] !== '' ? ' <span class="adp_badge">' . adp_t('imported') . '</span>' : '',
 			'<span class="adp_sub">#', (int) $c['id'], ' &middot; ', adp_h($c['place_name']), ' &middot; ', adp_t('type_' . $c['type']), '</span></td>
-			<td>', $c['member'] ? adp_h($c['member_name']) : '<span class="adp_muted">' . adp_t('house') . '</span>', '</td><td>', adp_state($c['state']), '</td>
+			<td>', $c['member'] ? adp_n($c['member_name']) : '<span class="adp_muted">' . adp_t('house') . '</span>', '</td><td>', adp_state($c['state']), $c['state'] === 'paused' && $c['staff_paused'] ? '<span class="adp_sub">' . adp_t('by_staff') . '</span>' : '', '</td>
 			<td class="adp_right">', number_format((int) $c['impressions']), '</td><td class="adp_right">', number_format((int) $c['clicks']), '<span class="adp_sub">', adp_ctr($c['impressions'], $c['clicks']), '</span></td>
 			<td>', adp_progress_bar($c), '</td><td class="adp_actions">';
 		if ($c['state'] === 'pending_review')
-			adp_quick_action($c['id'], 'approve', 'button active');
+			adp_quick_action($c['id'], 'approve', 'button active', array('seen_rev' => $c['revision']));
 		echo '<a class="button" href="', adp_aurl('campaigns', ';edit=' . (int) $c['id']), '">', adp_t('open'), '</a></td></tr>';
 	}
 	echo '</tbody></table></div>';
@@ -178,12 +179,12 @@ function template_adp_admin_campaign()
 		echo '<div class="adp_notice adp_notice_good">', adp_t('saved'), '</div>';
 	if ($c)
 	{
-		echo '<div class="windowbg adp_card"><div class="adp_card_head"><span class="adp_muted">', adp_t('advertiser'), ': <strong>', $c['member'] ? adp_h($c['member_name']) : adp_t('house'), '</strong> &middot; ',
+		echo '<div class="windowbg adp_card"><div class="adp_card_head"><span class="adp_muted">', adp_t('advertiser'), ': <strong>', $c['member'] ? adp_n($c['member_name']) : adp_t('house'), '</strong> &middot; ',
 			adp_h($context['adp_place']['name'] ?? ''), ' &middot; ', adp_t('type_' . $c['type']), $c['comp'] ? ' &middot; ' . adp_t('comp_short') . ': ' . adp_h($c['comp_reason']) : '', '</span><div class="adp_actions">';
 		foreach (array('pending_review' => array('approve'), 'rejected' => array('approve'), 'active' => array('pause', 'end'), 'paused' => array('resume', 'end')) as $state => $dos)
 			if ($c['state'] === $state)
 				foreach ($dos as $do)
-					adp_quick_action($c['id'], $do, $do === 'approve' ? 'button active' : 'button', array('back_edit' => 1));
+					adp_quick_action($c['id'], $do, $do === 'approve' ? 'button active' : 'button', array('back_edit' => 1, 'seen_rev' => $c['revision']));
 		if (in_array($c['state'], array('pending_review', 'active', 'paused'), true))
 		{
 			echo '<details><summary class="button">', adp_t('reject'), '&hellip;</summary>';
@@ -195,6 +196,7 @@ function template_adp_admin_campaign()
 			adp_button('reject', 'button active');
 			echo '</form></details>';
 		}
+		adp_quick_action($c['id'], 'copy');
 		adp_aform();
 		adp_hidden('id', $c['id']);
 		adp_hidden('do', 'delete');
@@ -226,7 +228,7 @@ function template_adp_admin_campaign()
 	adp_field(adp_t('billing'), $bill, adp_t('quota_help'));
 	adp_field(adp_t('dates'), '<span class="adp_inline_fields"><label>' . adp_t('starts') . ' <input type="date" name="starts" value="' . (!empty($c['starts']) ? date('Y-m-d', (int) $c['starts']) : '') . '"></label>
 		<label>' . adp_t('ends') . ' <input type="date" name="ends" value="' . (!empty($c['ends']) ? date('Y-m-d', (int) $c['ends']) : '') . '"></label></span>');
-	adp_field(adp_t('owner'), '<input name="owner" maxlength="80" value="' . adp_h($c['member_name'] ?? '') . '" placeholder="' . adp_t('owner_eg') . '">', adp_t('owner_help_admin'));
+	adp_field(adp_t('owner'), '<input name="owner" maxlength="80" value="' . adp_h(html_entity_decode($c['member_name'] ?? '', ENT_QUOTES, 'UTF-8')) . '" placeholder="' . adp_t('owner_eg') . '">', adp_t('owner_help_admin'));
 	adp_field(adp_t('comp_reason'), '<input name="comp_reason" maxlength="255" class="adp_wide" value="' . adp_h($c['comp_reason'] ?? '') . '" placeholder="' . adp_t('comp_reason_eg') . '"' . ($c ? '' : ' required') . '>', $c ? '' : adp_t('comp_help'));
 	adp_section_end();
 	$place = $context['adp_place'] ?: array('kind' => 'builtin', 'width' => 0, 'height' => 0);
@@ -268,7 +270,7 @@ function template_adp_admin_orders()
 	foreach ($context['adp_rows'] as $o)
 	{
 		echo '<tr class="windowbg"><td><a href="', adp_url('order', array('id' => $o['id'])), '">#', (int) $o['id'], '</a><span class="adp_sub">', timeformat((int) $o['created'], false), '</span></td>
-			<td>', adp_h($o['buyer_name'] !== '' ? $o['buyer_name'] : adp_t('house')), '</td>
+			<td>', adp_n($o['buyer_name'] !== '' ? $o['buyer_name'] : adp_t('house')), '</td>
 			<td>', $o['campaign_id'] ? '<a href="' . adp_aurl('campaigns', ';edit=' . (int) $o['campaign_id']) . '">' . adp_h($o['campaign_name']) . '</a>' : '', '<span class="adp_sub">', adp_t('okind_' . $o['kind']), '</span></td>
 			<td class="adp_right">', $o['pay_method'] === 'comp' ? '<span class="adp_badge" title="' . adp_h($o['note']) . '">' . adp_t('comp_short') . '</span>' : adp_money($o['amount'], $o['currency']),
 			'<span class="adp_sub">', adp_t('pay_' . $o['pay_method']), (int) $o['discount'] ? ' &middot; ' . adp_t('discount') . ' ' . adp_money($o['discount'], $o['currency']) : '', '</span>',
@@ -308,6 +310,7 @@ function template_adp_admin_orders()
 				adp_aform('', false, 'windowbg');
 				adp_hidden('id', $o['id']);
 				adp_hidden('do', 'refund');
+				adp_hidden('seen', $o['refunded']);
 				adp_hidden('state_filter', $context['adp_state']);
 				echo '<label>', adp_t('amount'), ' (', adp_h($o['currency']), ')<br><input name="amount" inputmode="decimal" value="', adp_decimal((int) $o['amount'] - (int) $o['refunded']), '"></label>
 					<label>', adp_t('note'), '<br><input name="note" maxlength="255" class="adp_wide"></label><span class="adp_help">', adp_t('refund_help'), '</span>';
@@ -446,7 +449,7 @@ function template_adp_admin_places()
 		if ($p['kind'] === 'custom' && !$isNew)
 			echo '<details class="adp_small"><summary>', adp_t('place_code'), '</summary><code>&lt;?php if (function_exists(\'adp_ssi\')) adp_ssi(\'', adp_h($p['slug']), '\'); ?&gt;</code><br><code>&lt;iframe src="', adp_h($scripturl . '?action=adpro;sa=embed;place=' . $p['slug']), '" width="', (int) $p['width'], '" height="', (int) $p['height'], '" style="border:0"&gt;&lt;/iframe&gt;</code></details>
 				<label class="adp_check adp_small"><input type="checkbox" name="', $n, '[delete]"> ', adp_t('delete'), '</label>';
-		echo '<input type="hidden" name="', $n, '[description]" value="', adp_h($p['description']), '"></td>';
+		echo '<input name="', $n, '[description]" maxlength="500" class="adp_wide" value="', adp_h($p['description']), '" placeholder="', adp_t('place_desc'), '"></td>';
 		if ($p['kind'] === 'links')
 			echo '<td colspan="4" class="adp_muted">', adp_t('links_place_note'), '<input type="hidden" name="', $n, '[max_ads]" value="1"></td>';
 		else
@@ -494,7 +497,7 @@ function template_adp_admin_reports()
 	{
 		echo '<div class="adp_table_wrap"><table class="table_grid adp_table"><thead><tr class="title_bar"><th>', adp_t('campaign'), '</th><th>', adp_t('advertiser'), '</th><th>', adp_t('place'), '</th><th class="adp_right">', adp_t('impressions_h'), '</th><th class="adp_right">', adp_t('clicks_h'), '</th><th class="adp_right">CTR</th></tr></thead><tbody>';
 		foreach ($context['adp_by_campaign'] as $r)
-			echo '<tr class="windowbg"><td><a href="', adp_aurl('campaigns', ';edit=' . (int) $r['campaign_id']), '">', adp_h($r['name']), '</a>', $r['comp'] ? ' <span class="adp_badge">' . adp_t('comp_short') . '</span>' : '', '</td><td>', adp_h($r['member_name']), '</td><td>', adp_h($r['place_name']), '</td>
+			echo '<tr class="windowbg"><td><a href="', adp_aurl('campaigns', ';edit=' . (int) $r['campaign_id']), '">', adp_h($r['name']), '</a>', $r['comp'] ? ' <span class="adp_badge">' . adp_t('comp_short') . '</span>' : '', '</td><td>', adp_n($r['member_name']), '</td><td>', adp_h($r['place_name']), '</td>
 				<td class="adp_right">', number_format((int) $r['impressions']), '</td><td class="adp_right">', number_format((int) $r['clicks']), '</td><td class="adp_right">', adp_ctr($r['impressions'], $r['clicks']), '</td></tr>';
 		echo '</tbody></table></div>';
 	}
@@ -503,14 +506,14 @@ function template_adp_admin_reports()
 	{
 		echo '<div class="windowbg adp_card"><h3>', adp_t('comp_given'), '</h3><ul class="adp_list">';
 		foreach ($context['adp_comp'] as $o)
-			echo '<li><span>#', (int) $o['id'], ' ', adp_h($o['name']), '<span class="adp_sub adp_small adp_muted">', adp_h($o['buyer_name']), ' &middot; ', adp_h($o['note']), '</span></span><span class="adp_small">', timeformat((int) $o['paid_at'], false), '</span></li>';
+			echo '<li><span>#', (int) $o['id'], ' ', adp_h($o['name']), '<span class="adp_sub adp_small adp_muted">', adp_n($o['buyer_name']), ' &middot; ', adp_h($o['note']), '</span></span><span class="adp_small">', timeformat((int) $o['paid_at'], false), '</span></li>';
 		echo '</ul></div>';
 	}
 	if (!empty($modSettings['adp_share_enable']) && $context['adp_share_rows'])
 	{
 		echo '<div class="windowbg adp_card"><h3>', adp_t('share'), '</h3><ul class="adp_list">';
 		foreach ($context['adp_share_rows'] as $s)
-			echo '<li><span>', adp_h($s['real_name']), '</span><span class="adp_small">', number_format((int) $s['impressions']), ' ', adp_t('impressions'), '</span></li>';
+			echo '<li><span>', adp_n($s['real_name']), '</span><span class="adp_small">', number_format((int) $s['impressions']), ' ', adp_t('impressions'), '</span></li>';
 		echo '</ul></div>';
 	}
 	echo '</div>';
@@ -527,9 +530,9 @@ function template_adp_admin_share()
 		echo '<div class="windowbg adp_empty">', adp_t('none_yet'), '</div>';
 	foreach ($context['adp_rows'] as $s)
 	{
-		echo '<div class="windowbg adp_card"><div class="adp_card_head"><strong>', adp_h($s['real_name']), '</strong>', $s['approved'] ? adp_state('active') : adp_state('pending_review'), '</div><pre class="adp_code">', adp_h($s['html']), '</pre><div class="adp_actions" style="justify-content:flex-start">';
+		echo '<div class="windowbg adp_card"><div class="adp_card_head"><strong>', adp_n($s['real_name']), '</strong>', $s['approved'] ? adp_state('active') : adp_state('pending_review'), '</div><pre class="adp_code">', adp_h($s['html']), '</pre><div class="adp_actions" style="justify-content:flex-start">';
 		foreach ($s['approved'] ? array('remove') : array('approve', 'remove') as $do)
-			adp_quick_action($s['member'], $do, $do === 'approve' ? 'button active' : 'button', array(), 'member');
+			adp_quick_action($s['id'], $do, $do === 'approve' ? 'button active' : 'button');
 		echo '</div></div>';
 	}
 }

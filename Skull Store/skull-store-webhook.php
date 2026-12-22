@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || (empty($_SERVER['HTTP_STRIPE_SIGNAT
 }
 $ssi_guest_access = true;
 require_once __DIR__ . '/SSI.php';
-require_once $sourcedir . '/SkullStore.php';
+require_once $sourcedir . '/SkullStoreCore.php';
 require_once $sourcedir . '/SkullStorePayments.php';
 require_once $sourcedir . '/SkullStoreTasks.php';
 skst_webhook();

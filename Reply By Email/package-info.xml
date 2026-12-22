@@ -3,12 +3,14 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
  <id>boredskull:reply_by_email</id>
  <name>Reply by Email</name>
- <version>1.1.1</version>
+ <version>1.2.0</version>
  <type>modification</type>
  <install for="2.1 - 2.1.99">
   <readme type="file" parsebbc="false">README.md</readme>
   <license type="file" parsebbc="false">LICENSE.txt</license>
   <require-file name="Sources/BSReplyEmail.php" destination="$sourcedir" />
+  <require-file name="Sources/BSReplyEmailMail.php" destination="$sourcedir" />
+  <require-file name="Sources/BSReplyEmailPages.php" destination="$sourcedir" />
   <require-file name="Themes/default/BSReplyEmail.template.php" destination="$themedir" />
   <require-file name="Themes/default/css/bsreplyemail.css" destination="$themedir/css" />
   <require-file name="Themes/default/languages/BSReplyEmail.english.php" destination="$languagedir" />
@@ -26,12 +28,15 @@
   <hook hook="integrate_daily_maintenance" function="BSRBE_daily" file="$sourcedir/BSReplyEmail.php" />
   <hook hook="integrate_profile_areas" function="BSRBE_profile_areas" file="$sourcedir/BSReplyEmail.php" />
   <hook hook="integrate_menu_buttons" function="BSRBE_menu_buttons" file="$sourcedir/BSReplyEmail.php" />
+  <hook hook="integrate_delete_members" function="BSRBE_delete_members" file="$sourcedir/BSReplyEmail.php" />
   <redirect url="$scripturl?action=admin;area=modsettings;sa=bsreplyemail" timeout="1500" />
  </install>
- <upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+ <upgrade from="1.0.0 - 1.1.1" for="2.1 - 2.1.99">
   <readme type="file" parsebbc="false">README.md</readme>
   <license type="file" parsebbc="false">LICENSE.txt</license>
   <require-file name="Sources/BSReplyEmail.php" destination="$sourcedir" />
+  <require-file name="Sources/BSReplyEmailMail.php" destination="$sourcedir" />
+  <require-file name="Sources/BSReplyEmailPages.php" destination="$sourcedir" />
   <require-file name="Themes/default/BSReplyEmail.template.php" destination="$themedir" />
   <require-file name="Themes/default/css/bsreplyemail.css" destination="$themedir/css" />
   <require-file name="Themes/default/languages/BSReplyEmail.english.php" destination="$languagedir" />
@@ -49,6 +54,7 @@
   <hook hook="integrate_daily_maintenance" function="BSRBE_daily" file="$sourcedir/BSReplyEmail.php" />
   <hook hook="integrate_profile_areas" function="BSRBE_profile_areas" file="$sourcedir/BSReplyEmail.php" />
   <hook hook="integrate_menu_buttons" function="BSRBE_menu_buttons" file="$sourcedir/BSReplyEmail.php" />
+  <hook hook="integrate_delete_members" function="BSRBE_delete_members" file="$sourcedir/BSReplyEmail.php" />
   <redirect url="$scripturl?action=admin;area=modsettings;sa=bsreplyemail" timeout="1500" />
  </upgrade>
  <uninstall for="2.1 - 2.1.99">
@@ -65,7 +71,10 @@
   <hook hook="integrate_daily_maintenance" function="BSRBE_daily" file="$sourcedir/BSReplyEmail.php" reverse="true" />
   <hook hook="integrate_profile_areas" function="BSRBE_profile_areas" file="$sourcedir/BSReplyEmail.php" reverse="true" />
   <hook hook="integrate_menu_buttons" function="BSRBE_menu_buttons" file="$sourcedir/BSReplyEmail.php" reverse="true" />
+  <hook hook="integrate_delete_members" function="BSRBE_delete_members" file="$sourcedir/BSReplyEmail.php" reverse="true" />
   <remove-file name="$sourcedir/BSReplyEmail.php" />
+  <remove-file name="$sourcedir/BSReplyEmailMail.php" />
+  <remove-file name="$sourcedir/BSReplyEmailPages.php" />
   <remove-file name="$themedir/BSReplyEmail.template.php" />
   <remove-file name="$themedir/css/bsreplyemail.css" />
   <remove-file name="$languagedir/BSReplyEmail.english.php" />

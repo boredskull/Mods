@@ -1,6 +1,6 @@
 <?php
 /**
- * AdPro 1.1.1 - Admin > Configuration > AdPro.
+ * AdPro 1.2.0 - Admin > Configuration > AdPro.
  * Campaigns (approval, complimentary campaigns), orders, packages, places, reports, revenue share, importers, settings.
  *
  * @package AdPro
@@ -13,11 +13,11 @@ if (!defined('SMF'))
 function adp_admin()
 {
 	global $context, $txt, $sourcedir, $scripturl;
-	require_once $sourcedir . '/AdPro.php';
-	adp_load_common();
-	loadTemplate('AdPro');
+	require_once $sourcedir . '/AdProCore.php';
+	adp_page_files();
 	loadTemplate('AdProAdmin');
-	loadCSSFile('adpro.css', array('minimize' => true, 'default_theme' => true), 'adp_css');
+	// Page views counted since the last time, so every figure is exact.
+	adp_add_up();
 	$subs = array(
 		'overview' => array('adp_admin_overview', 'adpro_manage'),
 		'campaigns' => array('adp_admin_campaigns', 'adpro_manage'),
@@ -65,7 +65,7 @@ function adp_admin_overview()
 		WHERE state IN ({array_string:paid}) AND pay_method != {string:comp} AND paid_at >= {int:fts}', $p);
 	$context['adp_series'] = adp_day_series(adp_rows('SELECT day, SUM(impressions) AS impressions, SUM(clicks) AS clicks FROM {db_prefix}adp_stats
 		WHERE day BETWEEN {int:from} AND {int:to} GROUP BY day', $p), $from, $now);
-	$context['adp_review'] = adp_rows('SELECT c.id, c.name, c.member_name, c.type, c.created, p.name AS place_name FROM {db_prefix}adp_campaigns AS c
+	$context['adp_review'] = adp_rows('SELECT c.id, c.name, c.member_name, c.type, c.created, c.revision, p.name AS place_name FROM {db_prefix}adp_campaigns AS c
 		LEFT JOIN {db_prefix}adp_places AS p ON (p.id = c.place_id) WHERE c.state = {string:r} ORDER BY c.id LIMIT 10', array('r' => 'pending_review'));
 	$context['adp_top'] = adp_rows('SELECT s.campaign_id, c.name, c.member_name, SUM(s.impressions) AS impressions, SUM(s.clicks) AS clicks
 		FROM {db_prefix}adp_stats AS s INNER JOIN {db_prefix}adp_campaigns AS c ON (c.id = s.campaign_id)
@@ -121,14 +121,17 @@ function adp_admin_campaigns()
 			case 'approve':
 				if (!in_array($c['state'], array('pending_review', 'rejected'), true))
 					adp_error('changed');
+				// The advertiser may have edited the ad since this page was opened: approve only what was on it.
+				if ((int) adp_in($_POST, 'seen_rev') !== (int) $c['revision'])
+					adp_error('approve_seen');
 				adp_update('campaigns', $id, array('state' => 'active', 'approved_at' => time(), 'reject_reason' => '') + adp_approve_dates($c));
 				adp_on_event('campaign_live', adp_order_raw((int) $c['order_id']) ?: array(), adp_campaign($id));
 				break;
 			case 'reject':
 				$reason = adp_in($_POST, 'reason');
-				if ($reason === '' || adp_len($reason) > 255 || !in_array($c['state'], array('pending_review', 'active', 'paused'), true))
+				if ($reason === '' || !adp_fits($reason, 255, 1000) || !in_array($c['state'], array('pending_review', 'active', 'paused'), true))
 					adp_error('reason_error');
-				adp_update('campaigns', $id, array('state' => 'rejected', 'reject_reason' => $reason));
+				adp_update('campaigns', $id, array('state' => 'rejected', 'reject_reason' => $reason, 'review_from' => (int) $c['review_from'] ?: ($c['state'] === 'pending_review' ? 0 : time())));
 				adp_on_event('campaign_rejected', adp_order_raw((int) $c['order_id']) ?: array(), adp_campaign($id));
 				break;
 			case 'pause':
@@ -139,6 +142,11 @@ function adp_admin_campaigns()
 				if (!in_array($c['state'], array('active', 'paused'), true))
 					adp_error('changed');
 				adp_update('campaigns', $id, array('state' => 'expired'));
+				break;
+			case 'copy':
+				$id = adp_admin_copy($c);
+				adp_flush_cache();
+				adp_admin_back('campaigns', ';edit=' . $id);
 				break;
 			case 'delete':
 				adp_query('DELETE FROM {db_prefix}adp_campaigns WHERE id = {int:id}', array('id' => $id));
@@ -159,7 +167,7 @@ function adp_admin_campaigns()
 		$context['adp_campaign'] = $c;
 		$context['adp_places'] = adp_rows('SELECT * FROM {db_prefix}adp_places ORDER BY sort, name');
 		$context['adp_place'] = $c ? adp_place((int) $c['place_id']) : array();
-		$context['adp_boards'] = adp_board_list();
+		$context['adp_boards'] = adp_board_list($c['target_boards'] ?? '');
 		$context['adp_groups'] = adp_rows('SELECT id_group, group_name FROM {db_prefix}membergroups WHERE min_posts = {int:no} ORDER BY group_name', array('no' => -1));
 		$context['adp_stats'] = $c ? adp_day_series(adp_rows('SELECT day, impressions, clicks FROM {db_prefix}adp_stats WHERE campaign_id = {int:id} AND day >= {int:from}',
 			array('id' => (int) $c['id'], 'from' => (int) date('Ymd', time() - 29 * 86400))), time() - 29 * 86400, time()) : array();
@@ -184,7 +192,7 @@ function adp_admin_campaigns()
 	$context['adp_counts'] = array();
 	foreach (adp_rows('SELECT state, COUNT(*) AS n FROM {db_prefix}adp_campaigns GROUP BY state') as $r)
 		$context['adp_counts'][$r['state']] = (int) $r['n'];
-	$context['adp_rows'] = adp_rows('SELECT c.id, c.name, c.member, c.member_name, c.type, c.state, c.billing, c.quota, c.impressions, c.clicks, c.ends, c.comp, c.comp_reason, c.source, p.name AS place_name
+	$context['adp_rows'] = adp_rows('SELECT c.id, c.name, c.member, c.member_name, c.type, c.state, c.billing, c.quota, c.impressions, c.clicks, c.ends, c.comp, c.comp_reason, c.source, c.revision, c.staff_paused, p.name AS place_name
 		FROM {db_prefix}adp_campaigns AS c LEFT JOIN {db_prefix}adp_places AS p ON (p.id = c.place_id) WHERE ' . $where . ' ORDER BY CASE WHEN c.state = {string:rev} THEN 0 ELSE 1 END, c.id DESC LIMIT 300',
 		$params + array('rev' => 'pending_review'));
 	$context['sub_template'] = 'adp_admin_campaigns';
@@ -207,13 +215,23 @@ function adp_admin_save_campaign($id)
 	$quota = max(0, (int) adp_in($_POST, 'quota'));
 	if (in_array($billing, array('impressions', 'clicks'), true) && $quota < 1)
 		adp_error('quota_error');
-	$starts = adp_admin_date(adp_in($_POST, 'starts'), false);
-	$ends = adp_admin_date(adp_in($_POST, 'ends'), true);
-	if ($billing === 'days' && !$ends)
+	// A date that wasn't touched keeps its time of day.
+	$date = function ($field, $end) use ($old)
+	{
+		$v = adp_in($_POST, $field);
+		return !empty($old[$field]) && $v === date('Y-m-d', (int) $old[$field]) ? (int) $old[$field] : adp_admin_date($v, $end);
+	};
+	$starts = $date('starts', false);
+	$ends = $date('ends', true);
+	// Days that were bought but haven't started have no end date yet: approving the ad sets it.
+	$waiting = $old && $old['billing'] === 'days' && !(int) $old['ends'] && in_array($old['state'], array('unpaid', 'pending_review', 'rejected'), true);
+	if ($waiting && $billing === 'days')
+		$quota = $quota ?: (int) $old['quota'];
+	elseif ($billing === 'days' && !$ends)
 		adp_error('ends_error');
 	$owner = 0;
 	$ownerName = '';
-	if ($id && (int) $old['member'] && adp_in($_POST, 'owner') === $old['member_name'])
+	if ($id && (int) $old['member'] && adp_in($_POST, 'owner') === html_entity_decode($old['member_name'], ENT_QUOTES, 'UTF-8'))
 	{
 		// Unchanged: keep the same member even if another member now shares the name.
 		$owner = (int) $old['member'];
@@ -226,8 +244,10 @@ function adp_admin_save_campaign($id)
 		$ownerName = $m['real_name'];
 	}
 	$reason = adp_in($_POST, 'comp_reason');
-	if (!$id && ($reason === '' || adp_len($reason) > 255))
+	if ((!$id && $reason === '') || !adp_fits($reason, 255, 255))
 		adp_error('comp_reason_error');
+	if ($id && (int) adp_in($_POST, 'revision') !== (int) $old['revision'])
+		adp_error('changed');
 	$image = (int) ($old['image_id'] ?? 0);
 	$new = in_array($d['type'], array('banner', 'sponsored'), true) ? adp_store_image($_FILES['image'] ?? null, $d['type'] === 'banner' ? $place : array(), $owner) : 0;
 	if ($new)
@@ -242,8 +262,11 @@ function adp_admin_save_campaign($id)
 			$data += array('comp_reason' => $reason);
 		adp_query('UPDATE {db_prefix}adp_campaigns SET revision = revision + 1 WHERE id = {int:id} AND revision = {int:rev}', array('id' => $id, 'rev' => (int) adp_in($_POST, 'revision')));
 		if (!adp_affected())
+		{
+			adp_file_gc($new);
 			adp_error('changed');
-		adp_update('campaigns', $id, $data);
+		}
+		adp_update('campaigns', $id, $data + array('recheck' => 0));
 		if ($image !== (int) $old['image_id'])
 			adp_file_gc((int) $old['image_id']);
 	}
@@ -253,16 +276,46 @@ function adp_admin_save_campaign($id)
 		$id = adp_insert('campaigns', $data + array('name' => $d['name'], 'package_id' => 0, 'place_id' => (int) $place['id'], 'impressions' => 0, 'clicks' => 0, 'state' => 'active',
 			'reject_reason' => '', 'comp' => 1, 'comp_reason' => $reason, 'comp_by' => (int) $user_info['id'], 'order_id' => 0, 'created' => time(), 'approved_at' => time(),
 			'reminded' => 0, 'source' => '', 'revision' => 1));
-		// An order record at no cost keeps complimentary campaigns visible in reports and the audit trail.
-		$oid = adp_insert('orders', array('member' => $owner, 'buyer_name' => $ownerName, 'email' => '', 'campaign_id' => $id, 'package_id' => 0, 'kind' => 'new', 'amount' => 0,
-			'currency' => $modSettings['adp_currency'] ?? 'GBP', 'pay_method' => 'comp', 'state' => 'paid', 'ticket' => bin2hex(random_bytes(20)), 'stripe_session' => '', 'pay_started' => 0,
-			'pay_ref' => '', 'capture_ref' => '', 'pay_attempt' => 0, 'refunded' => 0, 'created' => time(), 'paid_at' => time(), 'note' => $reason));
-		adp_update('campaigns', $id, array('order_id' => $oid));
+		$oid = adp_comp_order($id, $owner, $ownerName, $reason);
 		$smcFunc['db_transaction']('commit');
 		if ($owner)
 			adp_on_event('campaign_live', adp_order_raw($oid), adp_campaign($id));
 	}
 	adp_flush_cache();
+	return $id;
+}
+
+/** An order record at no cost keeps complimentary campaigns visible in reports and the audit trail. */
+function adp_comp_order($id, $owner, $ownerName, $reason)
+{
+	global $modSettings;
+	$oid = adp_insert('orders', array('member' => $owner, 'buyer_name' => $ownerName, 'email' => '', 'campaign_id' => $id, 'package_id' => 0, 'kind' => 'new', 'amount' => 0,
+		'currency' => $modSettings['adp_currency'] ?? 'GBP', 'pay_method' => 'comp', 'state' => 'paid', 'ticket' => bin2hex(random_bytes(20)), 'stripe_session' => '', 'pay_started' => 0,
+		'pay_ref' => '', 'capture_ref' => '', 'pay_attempt' => 0, 'refunded' => 0, 'created' => time(), 'paid_at' => time(), 'note' => $reason));
+	adp_update('campaigns', $id, array('order_id' => $oid));
+	return $oid;
+}
+
+/** A paused complimentary copy of a campaign, to change and start. */
+function adp_admin_copy($c)
+{
+	global $txt, $user_info, $smcFunc;
+	$reason = sprintf($txt['adp_copy_of'], (int) $c['id']);
+	$name = adp_emoji($c['name']);
+	$data = array();
+	foreach (array('member_name', 'title', 'body', 'url', 'html', 'keywords', 'positions', 'target_groups', 'exclude_groups', 'target_boards', 'countries', 'device', 'type', 'billing') as $k)
+		$data[$k] = (string) $c[$k];
+	foreach (array('member', 'place_id', 'image_id', 'days_mask', 'hour_from', 'hour_to', 'freq_cap', 'weight', 'quota') as $k)
+		$data[$k] = (int) $c[$k];
+	$ends = (int) $c['ends'] > time() ? (int) $c['ends'] : 0;
+	if ($data['billing'] === 'days' && !$ends)
+		$data['billing'] = 'flat';
+	$smcFunc['db_transaction']('begin');
+	$id = adp_insert('campaigns', $data + array('name' => mb_substr($name, 0, 70, 'UTF-8') . ' (' . $txt['adp_copy_word'] . ')', 'package_id' => 0, 'starts' => 0, 'ends' => $ends, 'impressions' => 0, 'clicks' => 0,
+		'state' => 'paused', 'reject_reason' => '', 'comp' => 1, 'comp_reason' => $reason, 'comp_by' => (int) $user_info['id'], 'order_id' => 0, 'created' => time(), 'approved_at' => time(),
+		'reminded' => 0, 'source' => '', 'revision' => 1, 'staff_paused' => 1));
+	adp_comp_order($id, $data['member'], $data['member_name'], $reason);
+	$smcFunc['db_transaction']('commit');
 	return $id;
 }
 
@@ -300,7 +353,7 @@ function adp_admin_orders()
 					adp_error('gateway_wait');
 				break;
 			case 'refund':
-				adp_refund($o, adp_amount(adp_in($_POST, 'amount')), adp_in($_POST, 'note'));
+				adp_refund($o, adp_amount(adp_in($_POST, 'amount')), adp_in($_POST, 'note'), (int) adp_in($_POST, 'seen'));
 				break;
 			case 'comp':
 				adp_make_comp($o, adp_in($_POST, 'reason'));
@@ -344,7 +397,7 @@ function adp_admin_packages()
 				$types = array_values(array_diff($types, array('links')));
 			$name = adp_in($_POST, 'name');
 			$qty = (int) adp_in($_POST, 'quantity');
-			if (!$place || $name === '' || adp_len($name) > 80 || !in_array($billing, adp_billings(), true) || !$types || ($billing !== 'flat' && ($qty < 1 || $qty > 100000000)))
+			if (!$place || $name === '' || !adp_fits($name, 80, 255) || !in_array($billing, adp_billings(), true) || !$types || ($billing !== 'flat' && ($qty < 1 || $qty > 100000000)))
 				adp_error('package_error');
 			$data = array('name' => $name, 'description' => adp_in($_POST, 'description'), 'place_id' => (int) $place['id'], 'billing' => $billing,
 				'quantity' => $billing === 'flat' ? 0 : $qty, 'price' => adp_amount(adp_in($_POST, 'price')), 'types' => implode(',', $types),
@@ -356,6 +409,7 @@ function adp_admin_packages()
 			else
 				adp_insert('packages', $data + array('created' => time()));
 		}
+		adp_flush_cache();
 		adp_admin_back('packages');
 	}
 	$context['adp_rows'] = adp_rows('SELECT k.*, p.name AS place_name,
@@ -395,7 +449,7 @@ function adp_admin_places()
 			if ($isNew && $name === '')
 				continue;
 			$pos = preg_replace('/\s+/', '', adp_in($row, 'positions'));
-			if ($name === '' || adp_len($name) > 80 || ($pos !== '' && !preg_match('/^(\*?[0-9]{1,3})(,\*?[0-9]{1,3})*$/D', $pos)))
+			if ($name === '' || !adp_fits($name, 80, 255) || adp_len(adp_in($row, 'description')) > 500 || ($pos !== '' && !preg_match('/^(\*?[0-9]{1,3})(,\*?[0-9]{1,3})*$/D', $pos)))
 				adp_error('invalid');
 			$data = array('name' => $name, 'description' => adp_in($row, 'description'), 'width' => max(0, min(4000, (int) adp_in($row, 'width'))),
 				'height' => max(0, min(4000, (int) adp_in($row, 'height'))), 'max_ads' => max(1, min(10, (int) adp_in($row, 'max_ads'))), 'positions' => $pos,
@@ -465,18 +519,18 @@ function adp_admin_csv($kind, $p)
 	$out = fopen('php://output', 'w');
 	if ($kind === 'stats')
 	{
-		fputcsv($out, array('day', 'campaign_id', 'campaign', 'advertiser', 'place', 'complimentary', 'impressions', 'clicks', 'ctr_percent'));
+		adp_csv_line($out, array('day', 'campaign_id', 'campaign', 'advertiser', 'place', 'complimentary', 'impressions', 'clicks', 'ctr_percent'));
 		foreach (adp_rows('SELECT s.day, s.campaign_id, s.impressions, s.clicks, c.name, c.member_name, c.comp, pl.slug FROM {db_prefix}adp_stats AS s
 			LEFT JOIN {db_prefix}adp_campaigns AS c ON (c.id = s.campaign_id) LEFT JOIN {db_prefix}adp_places AS pl ON (pl.id = c.place_id)
 			WHERE s.day BETWEEN {int:from} AND {int:to} ORDER BY s.day, s.campaign_id LIMIT 200000', $p) as $r)
-			fputcsv($out, array_map('adp_csv_cell', array($r['day'], $r['campaign_id'], $r['name'], $r['member_name'], $r['slug'], $r['comp'] ? 'yes' : 'no', $r['impressions'], $r['clicks'],
+			adp_csv_line($out, array_map('adp_csv_cell', array($r['day'], $r['campaign_id'], $r['name'], $r['member_name'], $r['slug'], $r['comp'] ? 'yes' : 'no', $r['impressions'], $r['clicks'],
 				(int) $r['impressions'] ? number_format(100 * $r['clicks'] / $r['impressions'], 2, '.', '') : '0.00')));
 	}
 	else
 	{
-		fputcsv($out, array('order', 'paid_at', 'state', 'advertiser', 'campaign_id', 'kind', 'method', 'currency', 'amount', 'refunded', 'note'));
+		adp_csv_line($out, array('order', 'paid_at', 'state', 'advertiser', 'campaign_id', 'kind', 'method', 'currency', 'amount', 'refunded', 'note'));
 		foreach (adp_rows('SELECT * FROM {db_prefix}adp_orders WHERE state IN ({array_string:paid}) AND paid_at BETWEEN {int:fts} AND {int:tts} ORDER BY paid_at LIMIT 100000', $p) as $o)
-			fputcsv($out, array_map('adp_csv_cell', array($o['id'], date('Y-m-d H:i', (int) $o['paid_at']), $o['state'], $o['buyer_name'], $o['campaign_id'], $o['kind'], $o['pay_method'],
+			adp_csv_line($out, array_map('adp_csv_cell', array($o['id'], date('Y-m-d H:i', (int) $o['paid_at']), $o['state'], $o['buyer_name'], $o['campaign_id'], $o['kind'], $o['pay_method'],
 				$o['currency'], adp_decimal((int) $o['amount']), adp_decimal((int) $o['refunded']), $o['note'])));
 	}
 	fclose($out);
@@ -502,7 +556,7 @@ function adp_admin_coupons()
 		$value = $kind === 'percent' ? (int) adp_in($_POST, 'value') : adp_amount(adp_in($_POST, 'value'));
 		$expires = adp_admin_date(adp_in($_POST, 'expires'), true);
 		$note = adp_in($_POST, 'note');
-		if (!preg_match('/^[A-Z0-9_-]{3,40}$/D', $code) || $value < 1 || ($kind === 'percent' && $value > 100) || adp_len($note) > 255)
+		if (!preg_match('/^[A-Z0-9_-]{3,40}$/D', $code) || $value < 1 || ($kind === 'percent' && $value > 100) || !adp_fits($note, 255, 255))
 			adp_error('coupon_admin_error');
 		$dupe = adp_row('SELECT id FROM {db_prefix}adp_coupons WHERE code = {string:c} AND id != {int:id}', array('c' => $code, 'id' => $id));
 		if ($dupe)
@@ -531,11 +585,15 @@ function adp_admin_share()
 	if ($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 		checkSession();
-		$m = (int) adp_in($_POST, 'member');
+		// By the code's own number: saving a new version gives it another one, so code nobody has looked at can't be approved.
+		$id = (int) adp_in($_POST, 'id');
+		if (!adp_row('SELECT id FROM {db_prefix}adp_share WHERE id = {int:id}', array('id' => $id)))
+			adp_error('approve_seen');
 		if (adp_in($_POST, 'do') === 'approve')
-			adp_query('UPDATE {db_prefix}adp_share SET approved = 1 WHERE member = {int:m}', array('m' => $m));
+			adp_query('UPDATE {db_prefix}adp_share SET approved = 1 WHERE id = {int:id}', array('id' => $id));
 		else
-			adp_query('DELETE FROM {db_prefix}adp_share WHERE member = {int:m}', array('m' => $m));
+			adp_query('DELETE FROM {db_prefix}adp_share WHERE id = {int:id}', array('id' => $id));
+		adp_flush_cache();
 		adp_admin_back('share');
 	}
 	$context['adp_rows'] = adp_rows('SELECT s.*, m.real_name FROM {db_prefix}adp_share AS s LEFT JOIN {db_prefix}members AS m ON (m.id_member = s.member) ORDER BY s.approved, s.stamp DESC');
@@ -548,6 +606,8 @@ function adp_admin_settings()
 {
 	global $context, $txt, $scripturl, $sourcedir, $boardurl;
 	require_once $sourcedir . '/ManageServer.php';
+	// The words of SMF's own board picker.
+	loadLanguage('ManageSettings');
 	$c = array('GBP', 'EUR', 'USD', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN');
 	$vars = array(
 		array('title', 'adp_settings_general'),
@@ -555,6 +615,8 @@ function adp_admin_settings()
 		array('check', 'adp_menu'),
 		array('check', 'adp_label'),
 		array('check', 'adp_hide_admins'),
+		array('boards', 'adp_skip_boards'),
+		array('check', 'adp_filler', 'subtext' => $txt['adp_filler_sub']),
 		array('large_text', 'adp_intro', 'subtext' => $txt['adp_intro_sub']),
 		array('title', 'adp_settings_money'),
 		array('select', 'adp_currency', array_combine($c, $c)),
@@ -612,6 +674,11 @@ function adp_admin_settings()
  * Importers
  * ====================================================================== */
 
+/** The start of a text, never cutting a character or an emoji in half. */
+function adp_cut($s, $n)
+{
+	return mb_substr(adp_emoji($s), 0, $n, 'UTF-8');
+}
 /** Real table names that exist with this suffix after the forum prefix. */
 function adp_find_tables($like)
 {
@@ -714,7 +781,7 @@ function adp_import_admgmt($applySettings, $applyGroups)
 				$skipped++;
 				continue;
 			}
-			adp_insert('campaigns', array('member' => 0, 'member_name' => '', 'name' => substr($ad['name'] !== '' ? $ad['name'] : 'Ad #' . $ad['id'], 0, 80), 'package_id' => 0,
+			adp_insert('campaigns', array('member' => 0, 'member_name' => '', 'name' => adp_cut($ad['name'] !== '' ? $ad['name'] : 'Ad #' . $ad['id'], 80), 'package_id' => 0,
 				'place_id' => $places[$slug], 'type' => 'html', 'title' => '', 'body' => '', 'url' => '', 'image_id' => 0, 'html' => $ad['content'], 'keywords' => '',
 				'positions' => $positions, 'target_groups' => '', 'exclude_groups' => '', 'target_boards' => $ad['boards'], 'countries' => '', 'device' => 'all',
 				'days_mask' => 0, 'hour_from' => -1, 'hour_to' => -1, 'freq_cap' => 0, 'weight' => 10, 'starts' => 0, 'ends' => 0, 'billing' => 'flat', 'quota' => 0,
@@ -827,8 +894,8 @@ function adp_import_adseller($table, $placeId, $dry)
 		}
 		$active = $v('active');
 		$state = ($ends && $ends < time()) ? 'expired' : (($active === '' || (int) $active > 0 || in_array(strtolower($active), array('active', 'approved', 'yes'), true)) ? 'active' : 'paused');
-		$c = array('member' => (int) $v('member'), 'name' => substr($title !== '' ? $title : 'Ad Seller #' . $v('id'), 0, 80), 'type' => $type, 'title' => substr($title, 0, 80),
-			'body' => substr(trim(strip_tags($v('body'))), 0, 255), 'url' => adp_valid_url($url) ? $url : '', 'html' => $type === 'html' ? $html : '',
+		$c = array('member' => (int) $v('member'), 'name' => adp_cut($title !== '' ? $title : 'Ad Seller #' . $v('id'), 80), 'type' => $type, 'title' => adp_cut($title, 80),
+			'body' => adp_cut(trim(strip_tags($v('body'))), 255), 'url' => adp_valid_url($url) ? $url : '', 'html' => $type === 'html' ? $html : '',
 			'impressions' => (int) $v('impressions'), 'clicks' => (int) $v('clicks'), 'ends' => $ends, 'state' => $state, 'source' => 'adseller:' . $short . ':' . $v('id'));
 		if ($dry)
 		{

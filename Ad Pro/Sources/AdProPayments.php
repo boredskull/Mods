@@ -1,6 +1,6 @@
 <?php
 /**
- * AdPro 1.1.1 - Stripe Checkout, PayPal Orders v2, refunds and webhooks.
+ * AdPro 1.2.0 - Stripe Checkout, PayPal Orders v2, refunds and webhooks.
  * Keys live in Settings.php: ADPRO_STRIPE_KEY, ADPRO_STRIPE_WEBHOOK, ADPRO_PAYPAL_CLIENT, ADPRO_PAYPAL_SECRET,
  * ADPRO_PAYPAL_WEBHOOK, optional ADPRO_PAYPAL_SANDBOX. If the ADPRO_ ones are missing, Skull Store's SKULL_STORE_ keys are used.
  *
@@ -39,7 +39,9 @@ function adp_http($method, $url, $headers, $body = null)
 		curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
 	$raw = curl_exec($ch);
 	$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-	curl_close($ch);
+	// Not needed since PHP 8.0, and deprecated in 8.5.
+	if (PHP_VERSION_ID < 80000)
+		curl_close($ch);
 	$json = is_string($raw) ? json_decode($raw, true) : null;
 	return array(is_string($raw) ? $status : 0, is_array($json) ? $json : array());
 }
@@ -158,7 +160,7 @@ function adp_gateway_refund($o, $amount, $sequence)
 	{
 		if (!adp_paypal_enabled() || !preg_match('/^[A-Z0-9]{5,40}$/D', $o['capture_ref']))
 			return false;
-		list($st, $r) = adp_paypal('POST', 'v2/payments/captures/' . $o['capture_ref'] . '/refund', array('amount' => array('value' => adp_decimal($amount), 'currency_code' => $o['currency'])), $key);
+		list($st, $r) = adp_paypal('POST', 'v2/payments/captures/' . $o['capture_ref'] . '/refund', array('amount' => array('value' => adp_decimal($amount), 'currency_code' => $o['currency']), 'custom_id' => 'adp-refund-' . (int) $o['id']), $key);
 		return in_array($st, array(200, 201), true) && in_array($r['status'] ?? '', array('COMPLETED', 'PENDING'), true) ? (string) $r['id'] : false;
 	}
 	return '';
@@ -269,9 +271,11 @@ function adp_stripe_webhook($body)
 	if (!adp_stripe_sig_ok($body, $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '', adp_secret('STRIPE_WEBHOOK'), time()))
 		return 400;
 	$e = json_decode($body, true);
+	$s = $e['data']['object'] ?? array();
+	if (($e['type'] ?? '') === 'charge.refunded')
+		return adp_stripe_refunded((string) (is_string($s['payment_intent'] ?? null) ? $s['payment_intent'] : ''));
 	if (!in_array($e['type'] ?? '', array('checkout.session.completed', 'checkout.session.expired'), true))
 		return 204;
-	$s = $e['data']['object'] ?? array();
 	// Skull Store shares the Stripe account: its sessions carry skst_ticket, not adp_ticket.
 	if (!isset($s['metadata']['adp_ticket']))
 		return 204;
@@ -285,6 +289,51 @@ function adp_stripe_webhook($body)
 	}
 	adp_stripe_apply(adp_order_raw((int) $o['id']), $s, true);
 	return 204;
+}
+
+/** A refund at Stripe, from here or from Stripe's own dashboard: write down the ones we don't have. */
+function adp_stripe_refunded($intent)
+{
+	if (!preg_match('/^pi_[A-Za-z0-9_]+$/D', $intent))
+		return 204;
+	$o = adp_row('SELECT * FROM {db_prefix}adp_orders WHERE capture_ref = {string:ref} AND pay_method = {string:m}', array('ref' => $intent, 'm' => 'stripe'));
+	if (!$o)
+		return 204;
+	// Staff are making one right now. Stripe sends this again later, when it has been written down.
+	if ((int) $o['refund_lock'] > time() - 120)
+		return 503;
+	list($st, $list) = adp_stripe('GET', 'refunds?limit=100&payment_intent=' . rawurlencode($intent));
+	if ($st !== 200)
+		return 503;
+	foreach (array_reverse((array) ($list['data'] ?? array())) as $r)
+		if (is_array($r) && in_array($r['status'] ?? '', array('succeeded', 'pending'), true) && ($r['payment_intent'] ?? '') === $intent)
+			adp_outside_refund($o, (int) ($r['amount'] ?? 0), (string) ($r['id'] ?? ''));
+	return 204;
+}
+/** The same for PayPal. A refund names its payment only in a link. */
+function adp_paypal_refunded($res)
+{
+	$capture = '';
+	foreach ((array) ($res['links'] ?? array()) as $l)
+		if (($l['rel'] ?? '') === 'up' && preg_match('~/captures/([A-Z0-9]{5,40})$~D', (string) ($l['href'] ?? ''), $m))
+			$capture = $m[1];
+	$o = $capture !== '' ? adp_row('SELECT * FROM {db_prefix}adp_orders WHERE capture_ref = {string:ref} AND pay_method = {string:m}', array('ref' => $capture, 'm' => 'paypal')) : array();
+	if (!$o || ($res['amount']['currency_code'] ?? '') !== $o['currency'] || !preg_match('/^(\d{1,6})\.(\d{2})$/D', (string) ($res['amount']['value'] ?? ''), $a))
+		return 204;
+	if ((int) $o['refund_lock'] > time() - 120)
+		return 503;
+	adp_outside_refund($o, (int) $a[1] * 100 + (int) $a[2], (string) ($res['id'] ?? ''));
+	return 204;
+}
+/** A refund the forum hears about from the gateway. */
+function adp_outside_refund($o, $amount, $ref)
+{
+	global $txt;
+	$o = adp_order_raw((int) $o['id']);
+	if ($amount < 1 || $ref === '' || strlen($ref) > 160)
+		return;
+	if (!adp_record_refund($o, $amount, $ref, $txt['adp_refund_outside'], 0) && $o['state'] !== 'refunded')
+		log_error('AdPro: a refund of ' . adp_decimal($amount) . ' (' . $ref . ') does not fit order #' . (int) $o['id'], 'general');
 }
 
 /* ----- PayPal ----- */
@@ -350,8 +399,17 @@ function adp_paypal_pay($o)
 			adp_paypal_sync($o, false);
 			adp_go('order', $o['id']);
 		}
+		// PayPal forgets an order that nobody approved after a few hours. Start another one.
+		if ($st === 404 || ($pp['status'] ?? '') === 'VOIDED')
+		{
+			adp_query('UPDATE {db_prefix}adp_orders SET pay_ref = {string:b}, pay_attempt = pay_attempt + 1 WHERE id = {int:id} AND pay_ref = {string:r} AND state = {string:p}',
+				array('b' => '', 'id' => (int) $o['id'], 'r' => $o['pay_ref'], 'p' => 'pending'));
+			$o = adp_order_raw((int) $o['id']);
+			if ($o['state'] !== 'pending')
+				adp_error('changed');
+		}
 	}
-	else
+	if ($o['pay_ref'] === '')
 	{
 		list($st, $pp) = adp_paypal('POST', 'v2/checkout/orders', array(
 			'intent' => 'CAPTURE',
@@ -453,6 +511,8 @@ function adp_paypal_webhook($body)
 	$e = json_decode($body, true);
 	$res = $e['resource'] ?? array();
 	$type = $e['event_type'] ?? '';
+	if ($type === 'PAYMENT.CAPTURE.REFUNDED')
+		return adp_paypal_refunded(is_array($res) ? $res : array());
 	$ref = $type === 'CHECKOUT.ORDER.APPROVED' ? (string) ($res['id'] ?? '') : ($type === 'PAYMENT.CAPTURE.COMPLETED' ? (string) ($res['supplementary_data']['related_ids']['order_id'] ?? '') : '');
 	if (!preg_match('/^[A-Z0-9]{5,40}$/D', $ref))
 		return 204;
@@ -476,29 +536,62 @@ function adp_webhook()
 
 /* ----- staff money actions ----- */
 
-/** Refund part or all. A full refund stops the campaign. */
-function adp_refund($o, $amount, $note)
+/** Refund part or all. $seen is what the page showed as refunded so far, so sending the form twice refunds once. */
+function adp_refund($o, $amount, $note, $seen)
 {
-	global $smcFunc;
 	isAllowedTo('adpro_manage');
-	if ($o['state'] !== 'paid' || $amount < 1 || $amount > (int) $o['amount'] - (int) $o['refunded'] || adp_len($note) > 255)
+	if ($o['state'] !== 'paid' || $amount < 1 || $amount > (int) $o['amount'] - (int) $o['refunded'] || !adp_fits($note, 255, 255))
 		adp_error('refund_error');
+	// One at a time. The lock lets go by itself after two minutes, in case this request never finishes.
+	adp_query('UPDATE {db_prefix}adp_orders SET refund_lock = {int:now} WHERE id = {int:id} AND refunded = {int:seen} AND refund_lock < {int:stale}',
+		array('now' => time(), 'id' => (int) $o['id'], 'seen' => $seen, 'stale' => time() - 120));
+	if (!adp_affected())
+		adp_error('refund_seen');
 	$n = adp_row('SELECT COUNT(*) AS n FROM {db_prefix}adp_refunds WHERE order_id = {int:id}', array('id' => (int) $o['id']));
 	$ref = adp_gateway_refund($o, $amount, (int) $n['n'] + 1);
-	if ($ref === false)
-		adp_error('refund_gateway');
+	$done = $ref !== false && adp_record_refund($o, $amount, (string) $ref, $note, adp_member());
+	adp_query('UPDATE {db_prefix}adp_orders SET refund_lock = 0 WHERE id = {int:id}', array('id' => (int) $o['id']));
+	if (!$done)
+		adp_error($ref === false ? 'refund_gateway' : 'changed');
+}
+
+/**
+ * Writes down a refund that has been made, here or at the gateway, once. A full refund stops the campaign; a fully refunded
+ * renewal takes back only what the renewal added.
+ */
+function adp_record_refund($o, $amount, $ref, $note, $member)
+{
+	global $smcFunc;
+	if ($ref !== '' && adp_row('SELECT id FROM {db_prefix}adp_refunds WHERE order_id = {int:id} AND gateway_ref = {string:ref}', array('id' => (int) $o['id'], 'ref' => $ref)))
+		return true;
 	$smcFunc['db_transaction']('begin');
-	adp_query('UPDATE {db_prefix}adp_orders SET refunded = refunded + {int:a}, state = CASE WHEN refunded + {int:a} >= amount THEN {string:r} ELSE state END
+	// "state" comes first: MySQL uses the new value of a column in what follows.
+	adp_query('UPDATE {db_prefix}adp_orders SET state = CASE WHEN refunded + {int:a} >= amount THEN {string:r} ELSE state END, refunded = refunded + {int:a}
 		WHERE id = {int:id} AND state = {string:paid} AND refunded + {int:a} <= amount', array('a' => $amount, 'r' => 'refunded', 'id' => (int) $o['id'], 'paid' => 'paid'));
 	if (!adp_affected())
-		adp_abort('changed');
-	adp_insert('refunds', array('order_id' => (int) $o['id'], 'amount' => $amount, 'stamp' => time(), 'member' => adp_member(), 'gateway_ref' => (string) $ref, 'note' => $note));
+	{
+		$smcFunc['db_transaction']('rollback');
+		return false;
+	}
+	adp_insert('refunds', array('order_id' => (int) $o['id'], 'amount' => $amount, 'stamp' => time(), 'member' => $member, 'gateway_ref' => $ref, 'note' => $note));
 	$f = adp_order_raw((int) $o['id']);
-	if ($f['state'] === 'refunded' && $o['kind'] === 'new')
-		adp_query('UPDATE {db_prefix}adp_campaigns SET state = {string:c} WHERE id = {int:id}', array('c' => 'cancelled', 'id' => (int) $o['campaign_id']));
+	$c = $f['state'] === 'refunded' ? adp_campaign((int) $o['campaign_id']) : array();
+	if ($c && $o['kind'] === 'new')
+		adp_update('campaigns', (int) $c['id'], array('state' => 'cancelled'));
+	elseif ($c)
+	{
+		$qty = (int) (adp_package((int) $o['package_id'])['quantity'] ?? 0);
+		if ($c['billing'] === 'days' && (int) $c['ends'])
+			adp_update('campaigns', (int) $c['id'], array('ends' => max(min(time(), (int) $c['ends']), (int) $c['ends'] - $qty * 86400)));
+		elseif (in_array($c['billing'], array('impressions', 'clicks'), true))
+			adp_update('campaigns', (int) $c['id'], array('quota' => max(1, (int) $c['quota'] - $qty)));
+	}
 	$smcFunc['db_transaction']('commit');
 	adp_flush_cache();
+	if ($c && $o['kind'] !== 'new')
+		adp_check_bought(array((int) $c['id']));
 	adp_on_event('order_refunded', $f);
+	return true;
 }
 
 /** Staff: an unpaid order becomes complimentary. The list price is kept in the note. */
@@ -506,7 +599,7 @@ function adp_make_comp($o, $reason)
 {
 	global $modSettings;
 	isAllowedTo('adpro_manage');
-	if ($o['state'] !== 'pending' || $reason === '' || adp_len($reason) > 200)
+	if ($o['state'] !== 'pending' || $reason === '' || !adp_fits($reason, 200, 200))
 		adp_error('comp_reason_error');
 	if ((int) $o['pay_started'] && in_array($o['pay_method'], array('stripe', 'paypal'), true))
 	{

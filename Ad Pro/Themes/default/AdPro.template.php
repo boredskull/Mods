@@ -1,6 +1,6 @@
 <?php
 /**
- * AdPro 1.1.1 - ad layers, advertiser pages and the printable invoice. Styling: css/adpro.css.
+ * AdPro 1.2.0 - advertiser pages and the printable invoice. Styling: css/adpro.css.
  *
  * @package AdPro
  * @author BoredSkull https://boredskull.net
@@ -8,48 +8,6 @@
  */
 if (!defined('SMF'))
 	die('No direct access');
-
-/* ----- layers that place ads on every page ----- */
-
-/** Right after <body>, before the forum header. */
-function template_adp_outer_above()
-{
-	echo adp_place_html('top_of_page');
-}
-/** After the footer. */
-function template_adp_outer_below()
-{
-	echo adp_place_html('page_bottom');
-}
-/** Start of the content area: towers, below-menu and page-type places. */
-function template_adp_inner_above()
-{
-	global $context;
-	$left = adp_place_html('tower_left');
-	$right = adp_place_html('tower_right');
-	$context['adp_towers'] = $left !== '' || $right !== '';
-	$context['adp_right'] = $right;
-	if ($context['adp_towers'])
-		echo '<div class="adp_towers"><aside class="adp_tower adp_tower_left">', $left, '</aside><div class="adp_tower_main">';
-	echo adp_place_html('above_content');
-	$kind = adp_page_kind();
-	if ($kind === 'index')
-		echo adp_place_html('board_index_top');
-	elseif ($kind === 'board')
-		echo adp_place_html('message_index_top');
-	elseif ($kind === 'topic')
-		echo adp_place_html('topic_top');
-}
-/** End of the content area. */
-function template_adp_inner_below()
-{
-	global $context;
-	if (adp_page_kind() === 'index')
-		echo adp_place_html('board_index_bottom');
-	echo adp_place_html('below_content');
-	if (!empty($context['adp_towers']))
-		echo '</div><aside class="adp_tower adp_tower_right">', $context['adp_right'], '</aside></div>';
-}
 
 /* =========================================================================
  * Helpers shared with the admin templates
@@ -284,10 +242,10 @@ function adp_creative_fields($c, $place, $types, $full, $boards, $groups = array
 		{
 			if ($b['cat'] !== $cat)
 			{
-				$sel .= ($cat !== null ? '</optgroup>' : '') . '<optgroup label="' . adp_h($b['cat']) . '">';
+				$sel .= ($cat !== null ? '</optgroup>' : '') . '<optgroup label="' . adp_n($b['cat']) . '">';
 				$cat = $b['cat'];
 			}
-			$sel .= '<option value="' . (int) $b['id_board'] . '"' . (in_array((int) $b['id_board'], $chosen, true) ? ' selected' : '') . '>' . adp_h($b['name']) . '</option>';
+			$sel .= '<option value="' . (int) $b['id_board'] . '"' . (in_array((int) $b['id_board'], $chosen, true) ? ' selected' : '') . '>' . adp_n($b['name']) . '</option>';
 		}
 		adp_field(adp_t('boards'), $sel . ($cat !== null ? '</optgroup>' : '') . '</select>', adp_t('boards_help'), 'adp_boards');
 	}
@@ -299,7 +257,7 @@ function adp_creative_fields($c, $place, $types, $full, $boards, $groups = array
 			$chosen = adp_csv_groups($c[$field] ?? '');
 			$box = '';
 			foreach (array_merge(array(array('id_group' => -1, 'group_name' => adp_t('guests')), array('id_group' => 0, 'group_name' => adp_t('regular_members'))), $groups) as $g)
-				$box .= '<label class="adp_check"><input type="checkbox" name="' . $field . '[]" value="' . (int) $g['id_group'] . '"' . (in_array((int) $g['id_group'], $chosen, true) ? ' checked' : '') . '> ' . adp_h($g['group_name']) . '</label>';
+				$box .= '<label class="adp_check"><input type="checkbox" name="' . $field . '[]" value="' . (int) $g['id_group'] . '"' . (in_array((int) $g['id_group'], $chosen, true) ? ' checked' : '') . '> ' . adp_n($g['group_name']) . '</label>';
 			adp_field(adp_t($field), $box, adp_t($field . '_help'));
 		}
 		$mask = (int) ($c['days_mask'] ?? 0);
@@ -405,15 +363,29 @@ function template_adp_buy()
 	echo '<div class="adp_page"><h2>', adp_h($k['name']), '</h2><p class="adp_muted">', adp_h($place['name']), ' &middot; ', adp_billing_text($k['billing'], $k['quantity']), '</p>';
 	if ($context['adp_sold_out'])
 	{
-		echo '<div class="adp_notice adp_notice_warn">', adp_t('package_full'), '</div></div>';
-		return;
+		echo '<div class="adp_notice adp_notice_warn">', adp_t('package_full'), $context['adp_staff_only'] ? ' ' . adp_t('full_staff') : '', '</div>';
+		if (!$context['adp_staff_only'])
+		{
+			echo '</div>';
+			return;
+		}
 	}
 	if ($k['approval'])
 		echo '<div class="adp_notice">', adp_t('approval_note'), '</div>';
+	$from = $context['adp_campaign'];
+	if ($context['adp_earlier'])
+	{
+		echo '<div class="adp_earlier"><span>', adp_t('earlier'), '</span>';
+		foreach ($context['adp_earlier'] as $e)
+			echo '<a class="adp_choice" href="', adp_url('buy', array('package' => $k['id'], 'from' => $e['id'])), '"', (int) ($from['id'] ?? 0) === (int) $e['id'] ? ' aria-current="true"' : '', '>', adp_h($e['name']), '</a>';
+		echo '</div>';
+	}
 	adp_form(adp_url('buy'), true, '', ' data-adp-form');
 	adp_hidden('package', $k['id']);
+	if (!empty($from['id']))
+		adp_hidden('from', $from['id']);
 	echo '<div class="adp_cols"><div class="windowbg adp_card">';
-	adp_creative_fields(array(), $place, explode(',', $k['types']), $context['adp_manage'], $context['adp_boards'], array(), 1);
+	adp_creative_fields($from, $place, explode(',', $k['types']), $context['adp_manage'], $context['adp_boards'], array(), 1);
 	adp_section_start(adp_t('checkout'), 3);
 	adp_field(adp_t('start_date'), '<input id="adp_start" type="date" name="start" min="' . date('Y-m-d') . '">', adp_t('start_help'), 'adp_start');
 	if ((int) $k['price'] > 0)
@@ -487,7 +459,7 @@ function template_adp_campaign()
 	echo '<div class="adp_page"><div class="adp_card_head"><div><h2>', adp_h($c['name']), ' ', adp_state($c['state']), '</h2>
 		<span class="adp_muted">', adp_h($context['adp_place']['name'] ?? ''), ' &middot; ', adp_t('type_' . $c['type']), $c['comp'] ? ' &middot; <span class="adp_badge">' . adp_t('comp_short') . '</span>' : '', '</span></div>';
 	echo '<div class="adp_toolbar">';
-	if (in_array($c['state'], array('active', 'paused'), true))
+	if ($c['state'] === 'active' || ($c['state'] === 'paused' && ($context['adp_manage'] || empty($c['staff_paused']))))
 	{
 		adp_form(adp_url($c['state'] === 'active' ? 'pause' : 'resume', array('id' => $c['id'])));
 		adp_button($c['state'] === 'active' ? 'pause' : 'resume');
@@ -497,7 +469,11 @@ function template_adp_campaign()
 	if ($c['state'] === 'rejected' && $c['reject_reason'] !== '')
 		echo '<div class="adp_notice adp_notice_bad">', adp_t('rejected_because'), ' ', adp_h($c['reject_reason']), '</div>';
 	if ($c['state'] === 'pending_review')
-		echo '<div class="adp_notice">', adp_t('waiting_review'), '</div>';
+		echo '<div class="adp_notice">', adp_t($c['approved_at'] ? 'waiting_again' : 'waiting_review'), '</div>';
+	if ($c['state'] === 'paused' && !empty($c['staff_paused']))
+		echo '<div class="adp_notice adp_notice_warn">', adp_t('staff_paused_note'), '</div>';
+	if (!empty($c['recheck']))
+		echo '<div class="adp_notice">', adp_t('recheck_note'), '</div>';
 	if ($c['state'] === 'unpaid' && $context['adp_orders'])
 		echo '<div class="adp_notice adp_notice_warn"><a href="', adp_url('order', array('id' => $context['adp_orders'][0]['id'])), '">', adp_t('finish_payment'), '</a></div>';
 	adp_tiles(array(array(number_format((int) $c['impressions']), 'impressions_total'), array(number_format((int) $c['clicks']), 'clicks_total'), array(adp_ctr($c['impressions'], $c['clicks']), 'ctr')));
@@ -674,7 +650,7 @@ table.lines td{padding:.6em 0;border-bottom:1px solid #e3e3e3;vertical-align:top
 <div class="parties"><div><h2>', adp_t('invoice_from'), '</h2><strong>', adp_h($seller), '</strong>',
 	trim((string) ($modSettings['adp_invoice_address'] ?? '')) !== '' ? '<div class="addr">' . adp_h($modSettings['adp_invoice_address']) . '</div>' : '',
 	trim((string) ($modSettings['adp_invoice_tax_id'] ?? '')) !== '' ? '<div>' . adp_t('tax_id') . ': ' . adp_h($modSettings['adp_invoice_tax_id']) . '</div>' : '', '</div>
-<div><h2>', adp_t('invoice_to'), '</h2>', trim((string) $o['bill_to']) !== '' ? '<div class="addr">' . adp_h($o['bill_to']) . '</div>' : '<strong>' . adp_h($o['buyer_name']) . '</strong>',
+<div><h2>', adp_t('invoice_to'), '</h2>', trim((string) $o['bill_to']) !== '' ? '<div class="addr">' . adp_h($o['bill_to']) . '</div>' : '<strong>' . adp_n($o['buyer_name']) . '</strong>',
 	$o['email'] !== '' ? '<div class="muted">' . adp_h($o['email']) . '</div>' : '', '</div></div>
 <table class="lines"><thead><tr><th>', adp_t('description'), '</th><th class="r">', adp_t('amount'), '</th></tr></thead><tbody>
 <tr><td>', adp_t('advertising'), ': ', $k ? adp_h($k['name']) : '', $c ? ' &ndash; ' . adp_h($c['name']) : '', '<div class="muted">', $k ? adp_billing_text($k['billing'], $k['quantity']) . ' &middot; ' : '', adp_t('okind_' . $o['kind']), '</div></td><td class="r">', $m($list), '</td></tr>';

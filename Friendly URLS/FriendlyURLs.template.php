@@ -15,7 +15,9 @@ function template_bsf_admin()
 {
 	global $context, $scripturl, $txt;
 	$e = function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); };
-	$action = $scripturl . '?action=admin;area=modsettings;sa=bsfurls';
+	$base = $scripturl . '?action=admin;area=modsettings;sa=bsfurls';
+	$tab = $context['bsf_tab'];
+	$action = $base . ($tab !== 'settings' ? ';tab=' . $tab : '');
 
 	echo '
 	<style>
@@ -31,11 +33,24 @@ function template_bsf_admin()
 		.bsf-step:first-of-type { margin-top: 8px; }
 		.bsf-table { width: 100%; margin: 6px 0 10px; }
 		.bsf-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+		.bsf-tabs { margin: 8px 0; }
+		.bsf-names { display: grid; grid-template-columns: max-content max-content; gap: 4px 10px; align-items: center; }
+		.bsf-table td { word-break: break-word; }
 		#bsf-manual-text { width: 100%; min-height: 9em; font-family: monospace; }
 	</style>
 	<div class="cat_bar"><h3 class="catbg">', $txt['bsf_title'], '</h3></div>';
 	if ($context['bsf_notice'] !== '')
 		echo '<div class="infobox">', $e($context['bsf_notice']), '</div>';
+	echo '<div class="bsf-actions bsf-tabs">';
+	foreach (array('settings', 'import', 'old', 'missing') as $name)
+		echo '<a class="button', $name === $tab ? ' active' : '', '" href="', $base, $name !== 'settings' ? ';tab=' . $name : '', '"', $name === $tab ? ' aria-current="page"' : '', '>', $txt['bsf_tab_' . $name], '</a>';
+	echo '</div>';
+	call_user_func('template_bsf_' . $tab, $e, $action);
+}
+
+function template_bsf_settings($e, $action)
+{
+	global $context, $txt;
 	echo '<p class="information">', $txt['bsf_intro'], '</p>';
 
 	// Publishing and link options.
@@ -67,8 +82,15 @@ function template_bsf_admin()
 	echo '</dd>
 				<dt><label for="bsf_stopwords">', $txt['bsf_stopwords'], '</label><br><span class="smalltext">', $txt['bsf_stopwords_help'], '</span></dt>
 				<dd><input type="text" class="bsf-wide" id="bsf_stopwords" name="bsf_stopwords" value="', $e($o['bsf_stopwords']), '" placeholder="a, an, the, and, of"></dd>
+				<dt><label for="bsf_name_board">', $txt['bsf_names'], '</label><br><span class="smalltext">', $txt['bsf_names_help'], '</span></dt>
+				<dd class="bsf-names">';
+	foreach ($context['bsf_names'] as $kind => $name)
+		echo '<label for="bsf_name_', $kind, '">', $txt['bsf_name_' . $kind], '</label> <span>/<input type="text" id="bsf_name_', $kind, '" name="bsf_name[', $kind, ']" value="', $e($name[0]), '" placeholder="', $name[1], '" maxlength="32" size="14">/</span>';
+	echo '</dd>
 				<dt><label for="bsf_legacy_stats">', $txt['bsf_legacy_stats'], '</label></dt>
 				<dd><input type="checkbox" id="bsf_legacy_stats" name="bsf_legacy_stats"', $o['bsf_legacy_stats'] ? ' checked' : '', '></dd>
+				<dt><label for="bsf_missing">', $txt['bsf_missing_log'], '</label><br><span class="smalltext">', $txt['bsf_missing_log_help'], '</span></dt>
+				<dd><input type="checkbox" id="bsf_missing" name="bsf_missing"', $o['bsf_missing'] ? ' checked' : '', '></dd>
 			</dl>
 			<p role="status" id="bsf-status" data-ok="', $e($txt['bsf_pass']), '" data-fail="', $e($txt['bsf_failed']), '"></p>
 			<p>', $txt['bsf_state_' . $context['bsf_rule_state']], '</p>
@@ -82,7 +104,11 @@ function template_bsf_admin()
 	echo '
 	</form>';
 
-	// Importer.
+}
+
+function template_bsf_import($e, $action)
+{
+	global $context, $txt;
 	echo '
 	<div class="cat_bar" id="bsf-import"><h3 class="catbg">', $txt['bsf_migrate'], '</h3></div>
 	<div class="windowbg">
@@ -205,7 +231,12 @@ function template_bsf_admin()
 	echo '
 	</div>';
 
-	// Legacy redirects: what is imported, how much it is used, and a tester.
+}
+
+/** Old addresses: what is imported, how much it is used, and a tester. */
+function template_bsf_old($e, $action)
+{
+	global $context, $scripturl, $txt;
 	$s = $context['bsf_stats'];
 	echo '
 	<div class="cat_bar" id="bsf-legacy"><h3 class="catbg">', $txt['bsf_legacy'], '</h3></div>
@@ -277,6 +308,37 @@ function template_bsf_admin()
 	template_bsf_hidden();
 	echo '
 		</form>';
+	echo '
+	</div>';
+}
+
+/** Addresses that weren't found, and where to send them from now on. */
+function template_bsf_missing($e, $action)
+{
+	global $context, $txt;
+	echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['bsf_tab_missing'], '</h3></div>
+	<div class="windowbg">
+		<p>', $txt['bsf_missing_help'], '</p>';
+	if (!$context['bsf_missing_on'])
+		echo '<p class="noticebox">', $txt['bsf_missing_off'], '</p>';
+	if (!$context['bsf_missing'])
+		echo '<p>', $txt['bsf_missing_none'], '</p>';
+	else
+	{
+		echo '
+		<form method="post" action="', $action, '">
+			<table class="table_grid bsf-table"><thead><tr class="title_bar"><th>', $txt['bsf_missing_path'], '</th><th>', $txt['bsf_stat_hits'], '</th><th>', $txt['bsf_stat_last'], '</th><th>', $txt['bsf_send_to'], '</th></tr></thead><tbody>';
+		foreach ($context['bsf_missing'] as $row)
+			echo '<tr class="windowbg"><td>/', $e($row['path']), '/', $row['referer'] !== '' ? '<br><span class="smalltext">' . sprintf($txt['bsf_missing_from'], $e($row['referer'])) . '</span>' : '', '</td><td>', comma_format($row['hits']), '</td><td>', timeformat($row['last_hit']), '</td>
+				<td><input type="text" name="bsf_to[', $e($row['path']), ']" size="8" placeholder="T12" aria-label="', $e(sprintf($txt['bsf_send_label'], $row['path'])), '"></td></tr>';
+		echo '</tbody></table>
+			<div class="bsf-actions"><button class="button" name="bsf_map" value="1">', $txt['bsf_map'], '</button>
+				<button class="button" name="bsf_forget" value="1" data-bsf-confirm="', $e($txt['bsf_forget_confirm']), '">', $txt['bsf_forget'], '</button></div>';
+		template_bsf_hidden();
+		echo '
+		</form>';
+	}
 	echo '
 	</div>';
 }
