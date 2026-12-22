@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:BotInsights</id>
+	<name>Bot Insights</name>
+	<version>1.2.0</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+
+	<install for="2.1 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="Sources/BotInsights.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Track.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BotInsights.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bot-insights.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BotInsights.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_user_info" function="bi_user_info" file="$sourcedir/BotInsights.php" />
+		<hook hook="integrate_admin_areas" function="bi_admin_areas" file="$sourcedir/BotInsights-Admin.php" />
+		<hook hook="integrate_credits" function="bi_credits" file="$sourcedir/BotInsights-Admin.php" />
+		<redirect url="?action=admin;area=botinsights" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="Sources/BotInsights.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Track.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BotInsights.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bot-insights.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BotInsights.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_pre_include" function="$sourcedir/BotInsights.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="bi_track" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bi_admin_areas" reverse="true" />
+		<hook hook="integrate_credits" function="bi_credits" reverse="true" />
+		<hook hook="integrate_user_info" function="bi_user_info" file="$sourcedir/BotInsights.php" />
+		<hook hook="integrate_admin_areas" function="bi_admin_areas" file="$sourcedir/BotInsights-Admin.php" />
+		<hook hook="integrate_credits" function="bi_credits" file="$sourcedir/BotInsights-Admin.php" />
+		<redirect url="?action=admin;area=botinsights" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_user_info" function="bi_user_info" file="$sourcedir/BotInsights.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bi_admin_areas" file="$sourcedir/BotInsights-Admin.php" reverse="true" />
+		<hook hook="integrate_credits" function="bi_credits" file="$sourcedir/BotInsights-Admin.php" reverse="true" />
+		<code>uninstall.php</code>
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/BotInsights.php" />
+		<remove-file name="$sourcedir/BotInsights-Track.php" />
+		<remove-file name="$sourcedir/BotInsights-Admin.php" />
+		<remove-file name="$themedir/BotInsights.template.php" />
+		<remove-file name="$themedir/css/bot-insights.css" />
+		<remove-file name="$languagedir/BotInsights.english.php" />
+	</uninstall>
+</package-info>

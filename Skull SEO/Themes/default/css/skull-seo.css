@@ -1,0 +1,84 @@
+/*!
+ * Skull SEO 1.1.0 for SMF 2.1
+ * (c) 2026 BoredSkull - https://boredskull.net - ISC License
+ * Layout only; panels, tables and buttons use the theme's classes.
+ */
+.skseo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.skseo-card { display: flex; flex-direction: column; gap: 4px; margin: 0 !important; padding: 14px 16px !important; border-radius: 10px; }
+.skseo-label { font-size: 0.85em; opacity: 0.75; }
+.skseo-value { font-size: 1.9em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.skseo-value small { font-size: 0.5em; opacity: 0.6; margin-left: 2px; }
+.skseo-sub { font-size: 0.82em; opacity: 0.75; }
+.skseo-score { border-left: 4px solid #94a3b8; }
+.skseo-score--good { border-left-color: #16a34a; }
+.skseo-score--fair { border-left-color: #d97706; }
+.skseo-score--poor { border-left-color: #dc2626; }
+.skseo-delta.is-up { color: #15803d; }
+.skseo-delta.is-down { color: #b91c1c; }
+
+.skseo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px; align-items: start; }
+.skseo-grid > div > .cat_bar:first-child { margin-top: 0; }
+.skseo-panel { margin-top: 0 !important; padding: 14px 16px !important; }
+.skseo-muted { opacity: 0.65; }
+.skseo-ok { color: #15803d; font-weight: 600; }
+.skseo-warn { color: #b45309; font-weight: 600; }
+.skseo-mono, .skseo-panel code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+.skseo-break { word-break: break-all; }
+
+.skseo-checks { list-style: none; margin: 0 !important; padding: 6px 0 !important; }
+.skseo-checks li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px; border-bottom: 1px solid rgba(127, 127, 127, 0.18); }
+.skseo-checks li:last-child { border-bottom: 0; }
+.skseo-checks li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.skseo-checks strong { font-weight: 600; }
+.skseo-checks small { opacity: 0.75; }
+.skseo-icon { flex: 0 0 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; margin-top: 1px; }
+.is-ok .skseo-icon { background: #16a34a; }
+.is-ok .skseo-icon::before { content: "\2713"; }
+.is-warn .skseo-icon { background: #d97706; }
+.is-warn .skseo-icon::before { content: "!"; }
+.is-bad .skseo-icon { background: #dc2626; }
+.is-bad .skseo-icon::before { content: "\2715"; }
+
+.skseo-copyrow { display: flex; gap: 8px; align-items: center; }
+.skseo-copyrow input { flex: 1; min-width: 0; }
+.skseo-copyrow .button { margin: 0; }
+
+.skseo-spark { display: flex; align-items: flex-end; gap: 4px; height: 90px; margin-bottom: 10px; }
+.skseo-spark span { flex: 1; min-width: 4px; border-radius: 3px 3px 1px 1px; background: #3b82f6; }
+.skseo-spark span:hover { filter: brightness(1.15); }
+.skseo-botlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 16px; }
+.skseo-botlist li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgba(127, 127, 127, 0.25); }
+
+.skseo-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 10px; }
+.skseo-dl dt { font-weight: 600; margin: 0; }
+.skseo-dl dd { margin: 0; min-width: 0; }
+.skseo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.skseo-inline { display: inline; margin: 0; }
+.skseo-inline .button { margin: 0; }
+.skseo-queue { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+.skseo-queue li { padding: 4px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.15); word-break: break-all; }
+.skseo-table { width: 100%; margin-bottom: 16px; }
+.skseo-boardlist { max-height: 340px; overflow: auto; padding: 4px; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 6px; }
+.skseo-boardlist fieldset { margin: 0 0 8px; padding: 4px 8px; border: 0; }
+.skseo-boardlist legend { font-weight: 600; padding: 0; }
+
+.skseo-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.skseo-find input[type=text] { flex: 1 1 260px; min-width: 0; }
+.skseo-find .button { margin: 0; float: none; }
+/* Search results and share cards are light on every theme, because that's how they look elsewhere. */
+.skseo-result, .skseo-share { max-width: 600px; background: #fff; color: #4d5156; border: 1px solid #dadce0; border-radius: 12px; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.55; }
+.skseo-result { padding: 16px 18px; }
+.skseo-site { display: flex; align-items: center; gap: 10px; font-size: 12px; line-height: 1.4; }
+.skseo-site b { color: #202124; font-size: 14px; font-weight: 400; }
+.skseo-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #334155; color: #fff; font-weight: 700; }
+.skseo-result > a { display: block; margin: 6px 0 2px; color: #1a0dab; font-size: 20px; line-height: 1.3; }
+.skseo-result p { margin: 0; }
+.skseo-result p span { color: #70757a; }
+.skseo-share { overflow: hidden; }
+.skseo-share img, .skseo-noimage { display: block; width: 100%; aspect-ratio: 1.91; object-fit: cover; background: #eef1f4; }
+.skseo-noimage { display: grid; place-items: center; color: #70757a; }
+.skseo-share > div:last-child { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; }
+.skseo-share small { color: #70757a; }
+.skseo-share strong { color: #202124; font-size: 16px; }
+.skseo-share span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (max-width: 480px) { .skseo-grid { grid-template-columns: 1fr; } }

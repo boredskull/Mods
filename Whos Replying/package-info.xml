@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+<id>boredskull:whos-replying</id>
+<name>Who's Replying</name>
+<version>2.1.0</version>
+<type>modification</type>
+<author>BoredSkull</author>
+<install for="2.1 - 2.1.99">
+<readme type="file" parsebbc="false">README.md</readme>
+<license type="file" parsebbc="false">LICENSE.txt</license>
+<require-file name="Sources/BoredSkullWhosReplying.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Topic.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Live.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Admin.php" destination="$sourcedir" />
+<require-file name="Themes/default/languages/BoredSkullWhosReplying.english.php" destination="$languagedir" />
+<require-file name="Themes/default/languages/BoredSkullWhosReplyingAdmin.english.php" destination="$languagedir" />
+<require-file name="Themes/default/css/bswr.css" destination="$themedir/css" />
+<require-file name="Themes/default/scripts/bswr.js" destination="$themedir/scripts" />
+<database>install.php</database>
+<hook hook="integrate_pre_load_theme" function="BSWR_pre_load_theme" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_pre_log_stats" function="BSWR_pre_log_stats" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_actions" function="BSWR_actions" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_display_topic" function="BSWR_display_topic" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_admin_areas" function="BSWR_admin_areas" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_modify_modifications" function="BSWR_setting_tab" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_theme_options" function="BSWR_theme_options" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_credits" function="BSWR_credits" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_daily_maintenance" function="BSWR_daily_cleanup" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<redirect url="?action=admin;area=modsettings;sa=bswr" timeout="3000" />
+</install>
+<upgrade from="1.0.1-2.0.0" for="2.1 - 2.1.99">
+<readme type="file" parsebbc="false">README.md</readme>
+<license type="file" parsebbc="false">LICENSE.txt</license>
+<require-file name="Sources/BoredSkullWhosReplying.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Topic.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Live.php" destination="$sourcedir" />
+<require-file name="Sources/BoredSkullWhosReplying-Admin.php" destination="$sourcedir" />
+<require-file name="Themes/default/languages/BoredSkullWhosReplying.english.php" destination="$languagedir" />
+<require-file name="Themes/default/languages/BoredSkullWhosReplyingAdmin.english.php" destination="$languagedir" />
+<require-file name="Themes/default/css/bswr.css" destination="$themedir/css" />
+<require-file name="Themes/default/scripts/bswr.js" destination="$themedir/scripts" />
+<database>install.php</database>
+<hook hook="integrate_prepare_display_context" function="BSWR_topic_display" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_theme_context" function="BSWR_theme_context" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_whos_online" function="BSWR_who" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_admin_areas" function="BSWR_admin_areas" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_modify_modifications" function="BSWR_setting_tab" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_credits" function="BSWR_credits" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_daily_maintenance" function="BSWR_daily_cleanup" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_pre_load_theme" function="BSWR_pre_load_theme" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_pre_log_stats" function="BSWR_pre_log_stats" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_actions" function="BSWR_actions" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_display_topic" function="BSWR_display_topic" file="$sourcedir/BoredSkullWhosReplying.php" />
+<hook hook="integrate_admin_areas" function="BSWR_admin_areas" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_modify_modifications" function="BSWR_setting_tab" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_theme_options" function="BSWR_theme_options" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_credits" function="BSWR_credits" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<hook hook="integrate_daily_maintenance" function="BSWR_daily_cleanup" file="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<redirect url="?action=admin;area=modsettings;sa=bswr" timeout="3000" />
+</upgrade>
+<uninstall for="2.1 - 2.1.99">
+<database>uninstall-db.php</database>
+<hook hook="integrate_pre_load_theme" function="BSWR_pre_load_theme" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_pre_log_stats" function="BSWR_pre_log_stats" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_actions" function="BSWR_actions" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_display_topic" function="BSWR_display_topic" file="$sourcedir/BoredSkullWhosReplying.php" reverse="true" />
+<hook hook="integrate_admin_areas" function="BSWR_admin_areas" file="$sourcedir/BoredSkullWhosReplying-Admin.php" reverse="true" />
+<hook hook="integrate_modify_modifications" function="BSWR_setting_tab" file="$sourcedir/BoredSkullWhosReplying-Admin.php" reverse="true" />
+<hook hook="integrate_theme_options" function="BSWR_theme_options" file="$sourcedir/BoredSkullWhosReplying-Admin.php" reverse="true" />
+<hook hook="integrate_credits" function="BSWR_credits" file="$sourcedir/BoredSkullWhosReplying-Admin.php" reverse="true" />
+<hook hook="integrate_daily_maintenance" function="BSWR_daily_cleanup" file="$sourcedir/BoredSkullWhosReplying-Admin.php" reverse="true" />
+<remove-file name="$sourcedir/BoredSkullWhosReplying.php" />
+<remove-file name="$sourcedir/BoredSkullWhosReplying-Topic.php" />
+<remove-file name="$sourcedir/BoredSkullWhosReplying-Live.php" />
+<remove-file name="$sourcedir/BoredSkullWhosReplying-Admin.php" />
+<remove-file name="$languagedir/BoredSkullWhosReplying.english.php" />
+<remove-file name="$languagedir/BoredSkullWhosReplyingAdmin.english.php" />
+<remove-file name="$themedir/css/bswr.css" />
+<remove-file name="$themedir/scripts/bswr.js" />
+</uninstall>
+</package-info>

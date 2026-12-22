@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+  <id>BoredSkull:ForumMaintenanceCentre</id>
+  <name>Forum Maintenance Centre</name>
+  <version>1.2.0</version>
+  <type>modification</type>
+  <author>BoredSkull</author>
+  <install for="2.1 - 2.1.99">
+    <readme type="file" parsebbc="false">readme.txt</readme>
+    <license type="file" parsebbc="false">LICENSE.txt</license>
+    <require-file name="ForumMaintenanceCentre.php" destination="$sourcedir" />
+    <require-file name="ForumMaintenanceCentre.template.php" destination="$themedir" />
+    <require-file name="ForumMaintenanceCentre.english.php" destination="$languagedir" />
+    <require-file name="ForumMaintenanceCentre.js" destination="$themedir/scripts" />
+    <require-file name="ForumMaintenanceCentre.css" destination="$themedir/css" />
+    <hook hook="integrate_admin_areas" function="fmc_admin_areas" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <hook hook="integrate_manage_maintenance" function="fmc_maintenance" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <hook hook="integrate_credits" function="fmc_credits" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <redirect url="?action=admin;area=maintain;sa=fmc" timeout="2000" />
+  </install>
+  <upgrade from="1.0.0-1.1.0" for="2.1 - 2.1.99">
+    <readme type="file" parsebbc="false">readme.txt</readme>
+    <license type="file" parsebbc="false">LICENSE.txt</license>
+    <require-file name="ForumMaintenanceCentre.php" destination="$sourcedir" />
+    <require-file name="ForumMaintenanceCentre.template.php" destination="$themedir" />
+    <require-file name="ForumMaintenanceCentre.english.php" destination="$languagedir" />
+    <require-file name="ForumMaintenanceCentre.js" destination="$themedir/scripts" />
+    <require-file name="ForumMaintenanceCentre.css" destination="$themedir/css" />
+    <hook hook="integrate_admin_areas" function="fmc_admin_areas" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <hook hook="integrate_manage_maintenance" function="fmc_maintenance" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <hook hook="integrate_credits" function="fmc_credits" file="$sourcedir/ForumMaintenanceCentre.php" />
+    <redirect url="?action=admin;area=maintain;sa=fmc" timeout="2000" />
+  </upgrade>
+  <uninstall for="2.1 - 2.1.99">
+    <database>uninstall-db.php</database>
+    <hook hook="integrate_admin_areas" function="fmc_admin_areas" file="$sourcedir/ForumMaintenanceCentre.php" reverse="true" />
+    <hook hook="integrate_manage_maintenance" function="fmc_maintenance" file="$sourcedir/ForumMaintenanceCentre.php" reverse="true" />
+    <hook hook="integrate_credits" function="fmc_credits" file="$sourcedir/ForumMaintenanceCentre.php" reverse="true" />
+    <remove-file name="$sourcedir/ForumMaintenanceCentre.php" />
+    <remove-file name="$themedir/ForumMaintenanceCentre.template.php" />
+    <remove-file name="$languagedir/ForumMaintenanceCentre.english.php" />
+    <remove-file name="$themedir/css/ForumMaintenanceCentre.css" />
+    <remove-file name="$themedir/scripts/ForumMaintenanceCentre.js" />
+  </uninstall>
+</package-info>

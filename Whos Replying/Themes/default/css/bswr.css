@@ -1,0 +1,22 @@
+/* Who's Replying 2.1.0 */
+#bswr-presence { clear: both; padding: .75em 1em; margin: 1em 0; }
+#bswr-presence [hidden] { display: none; }
+#bswr-presence p { margin: .5em 0; }
+.bswr-line { display: block; }
+.bswr-controls { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
+.bswr-always { display: inline-flex; gap: .35em; align-items: center; margin-inline-start: .5em; }
+.bswr-replying { font-weight: 600; }
+
+/* The strip that says there are new replies. It stays in view while you read the posts above it. */
+.bswr-live { position: sticky; bottom: .5em; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5em 1em; padding: .6em 1em; margin: .75em 0; border-inline-start: 4px solid #3b82f6; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+.bswr-live[hidden] { display: none; }
+.bswr-live span { font-weight: 600; }
+.bswr-live .button { float: none; margin: 0; }
+.bswr-live-error { border-inline-start-color: #c0392b; }
+#bswr-note { border-inline-start-color: #d97706; }
+.bswr-new { animation: bswr-new 4s ease-out; }
+.bswr-new:focus { outline: 0; }
+@keyframes bswr-new { from { box-shadow: 0 0 0 3px rgba(59, 130, 246, .55); } to { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0); } }
+.bswr-gone { transition: opacity .6s ease; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bswr-new { animation: none; } .bswr-gone { transition: none; } }
+@media print { #bswr-presence, .bswr-live { display: none; } }

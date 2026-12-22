@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:AlertsPro</id>
+	<name>Alerts Pro</name>
+	<version>1.2.0</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/AlertsPro.php" destination="$sourcedir" />
+		<require-file name="Sources/AlertsPro-Centre.php" destination="$sourcedir" />
+		<require-file name="Sources/AlertsPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/AlertsPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/AlertsPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/AlertsProAdmin.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/scripts/alertspro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/alertspro.css" destination="$themedir/css" />
+		<database>install.php</database>
+		<hook hook="integrate_pre_load_theme" function="alertspro_pre_load_theme" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_pre_log_stats" function="alertspro_pre_log_stats" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_actions" function="alertspro_actions" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_load_theme" function="alertspro_theme" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_admin_areas" function="alertspro_admin_areas" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_modify_modifications" function="alertspro_settings_tab" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_credits" function="alertspro_credits" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_whos_online" function="alertspro_who" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_delete_members" function="alertspro_delete_members" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_daily_maintenance" function="alertspro_daily" file="$sourcedir/AlertsPro-Admin.php" />
+		<redirect url="?action=admin;area=modsettings;sa=alertspro" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.1.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="false">README.md</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/AlertsPro.php" destination="$sourcedir" />
+		<require-file name="Sources/AlertsPro-Centre.php" destination="$sourcedir" />
+		<require-file name="Sources/AlertsPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/AlertsPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/AlertsPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/AlertsProAdmin.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/scripts/alertspro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/alertspro.css" destination="$themedir/css" />
+		<database>install.php</database>
+		<hook hook="integrate_general_mod_settings" function="alertspro_settings" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="alertspro_delete_members" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="alertspro_profile_areas" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="alertspro_credits" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_pre_load_theme" function="alertspro_pre_load_theme" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_pre_log_stats" function="alertspro_pre_log_stats" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_actions" function="alertspro_actions" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_load_theme" function="alertspro_theme" file="$sourcedir/AlertsPro.php" />
+		<hook hook="integrate_admin_areas" function="alertspro_admin_areas" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_modify_modifications" function="alertspro_settings_tab" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_credits" function="alertspro_credits" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_whos_online" function="alertspro_who" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_delete_members" function="alertspro_delete_members" file="$sourcedir/AlertsPro-Admin.php" />
+		<hook hook="integrate_daily_maintenance" function="alertspro_daily" file="$sourcedir/AlertsPro-Admin.php" />
+		<redirect url="?action=admin;area=modsettings;sa=alertspro" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<database>uninstall-db.php</database>
+		<hook hook="integrate_pre_load_theme" function="alertspro_pre_load_theme" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_pre_log_stats" function="alertspro_pre_log_stats" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_actions" function="alertspro_actions" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="alertspro_theme" file="$sourcedir/AlertsPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="alertspro_admin_areas" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="alertspro_settings_tab" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<hook hook="integrate_credits" function="alertspro_credits" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="alertspro_who" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="alertspro_delete_members" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="alertspro_daily" file="$sourcedir/AlertsPro-Admin.php" reverse="true" />
+		<remove-file name="$sourcedir/AlertsPro.php" />
+		<remove-file name="$sourcedir/AlertsPro-Centre.php" />
+		<remove-file name="$sourcedir/AlertsPro-Admin.php" />
+		<remove-file name="$themedir/AlertsPro.template.php" />
+		<remove-file name="$languagedir/AlertsPro.english.php" />
+		<remove-file name="$languagedir/AlertsProAdmin.english.php" />
+		<remove-file name="$themedir/scripts/alertspro.js" />
+		<remove-file name="$themedir/css/alertspro.css" />
+	</uninstall>
+</package-info>

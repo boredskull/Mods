@@ -1,0 +1,25 @@
+/* Forum Maintenance Centre */
+.fmc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: .6em 1.5em; margin: 0; }
+.fmc-checks label { display: block; padding-inline-start: 1.7em; }
+.fmc-checks input { float: inline-start; margin-inline-start: -1.7em; }
+.fmc-checks .smalltext { display: block; }
+.fmc-options, #fmc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1.2em; margin: 1em 0; }
+.fmc-options select, #fmc-tools select { max-width: 100%; }
+.fmc-options .button, #fmc-tools .button { float: none; margin: 0; }
+#fmc [hidden] { display: none; }
+#fmc-last { margin: 0 0 1em; }
+#fmc-report { margin-top: 1em; }
+#fmc-progress { width: 100%; height: 1em; accent-color: #557ea0; }
+.fmc-numbers { display: flex; flex-wrap: wrap; gap: .3em 2em; padding: 0; margin: .5em 0; list-style: none; }
+.fmc-numbers strong { font-size: 1.4em; }
+#fmc-table { width: 100%; }
+#fmc-table td { overflow-wrap: anywhere; }
+#fmc-table .fmc-tick { width: 2em; }
+#fmc-table .fmc-edit { white-space: nowrap; overflow-wrap: normal; }
+#fmc-table .fmc-marked { opacity: .55; }
+@media (max-width: 600px) {
+	#fmc-table thead { display: none; }
+	#fmc-table tr { display: grid; grid-template-columns: 2em 1fr; }
+	#fmc-table td { border: 0; text-align: start; }
+	#fmc-table td:nth-child(n+3) { grid-column: 2; }
+}

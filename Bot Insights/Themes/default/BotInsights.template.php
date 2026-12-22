@@ -1,0 +1,598 @@
+<?php
+/**
+ * Bot Insights - admin templates
+ *
+ * @package BotInsights
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ * @version 1.2.0
+ */
+
+/**
+ * Escape for HTML.
+ *
+ * @param mixed $value
+ * @return string
+ */
+function bi_e($value)
+{
+	return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Format a whole number.
+ *
+ * @param int|float $n
+ * @return string
+ */
+function bi_n($n)
+{
+	return comma_format((int) $n);
+}
+
+/**
+ * YYYYMMDD to a short readable date.
+ *
+ * @param int $day
+ * @param string $format
+ * @return string
+ */
+function bi_day($day, $format = 'j M')
+{
+	$d = (string) $day;
+	$ts = gmmktime(0, 0, 0, (int) substr($d, 4, 2), (int) substr($d, 6, 2), (int) substr($d, 0, 4));
+	return gmdate($format, $ts);
+}
+
+/**
+ * Coloured category label.
+ *
+ * @param string $type
+ * @return string
+ */
+function bi_badge($type)
+{
+	global $txt;
+
+	return '<span class="bi-badge bi-t-' . bi_e($type) . '">' . bi_e($txt['bi_type_' . $type]) . '</span>';
+}
+
+/**
+ * Period and category filter bar.
+ *
+ * @param string $sa
+ * @param bool $with_type
+ */
+function bi_filter_bar($sa, $with_type = true)
+{
+	global $context, $txt;
+
+	$base = $context['bi_url'] . ';sa=' . $sa;
+	$keep = ($context['bi_type'] !== '' ? ';type=' . $context['bi_type'] : '') . ($context['bi_bot'] !== '' ? ';bot=' . urlencode($context['bi_bot']) : '');
+
+	echo '
+	<div class="bi-filters">
+		<div class="bi-seg" role="group" aria-label="', bi_e($txt['bi_period_label']), '">';
+	foreach ($context['bi_periods'] as $days)
+		echo '
+			<a href="', bi_e($base . ';days=' . $days . $keep), '"', $context['bi_days'] === $days ? ' class="is-active" aria-current="true"' : '', '>', bi_e($txt['bi_days_' . $days]), '</a>';
+	echo '
+		</div>';
+
+	if ($with_type)
+	{
+		echo '
+		<div class="bi-seg bi-seg--types" role="group" aria-label="', bi_e($txt['bi_category']), '">
+			<a href="', bi_e($base . ';days=' . $context['bi_days']), '"', $context['bi_type'] === '' && $context['bi_bot'] === '' ? ' class="is-active"' : '', '>', bi_e($txt['bi_all']), '</a>';
+		foreach (bi_types() as $type)
+			echo '
+			<a href="', bi_e($base . ';days=' . $context['bi_days'] . ';type=' . $type), '"', $context['bi_type'] === $type ? ' class="is-active"' : '', '><i class="bi-dot bi-t-', $type, '"></i>', bi_e($txt['bi_type_' . $type]), '</a>';
+		echo '
+		</div>';
+	}
+
+	if ($context['bi_bot'] !== '')
+		echo '
+		<span class="bi-chip">', bi_e($context['bi_bot']), ' <a href="', bi_e($base . ';days=' . $context['bi_days']), '" aria-label="', bi_e($txt['bi_clear_filter']), '">&times;</a></span>';
+
+	echo '
+	</div>';
+}
+
+/**
+ * Overview.
+ */
+function template_bi_overview()
+{
+	global $context, $txt;
+
+	$o = $context['bi_overview'];
+	$t = $o['totals'];
+
+	bi_filter_bar('overview');
+
+	echo '
+	<div class="bi-cards">
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_total']), '</span>
+			<strong class="bi-card-value">', bi_n($t['hits']), '</strong>';
+	if ($o['change'] !== null)
+		echo '
+			<span class="bi-delta ', $o['change'] >= 0 ? 'is-up' : 'is-down', '">', $o['change'] >= 0 ? '&#9650; ' : '&#9660; ', abs($o['change']), '% ', bi_e($txt['bi_vs_prev']), '</span>';
+	echo '
+		</div>
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_ai']), '</span>
+			<strong class="bi-card-value">', bi_n($o['ai']), '</strong>
+			<span class="bi-card-sub">', sprintf($txt['bi_share_of_all'], $o['ai_share']), '</span>
+		</div>
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_verified_card']), '</span>
+			<strong class="bi-card-value">', $o['verified_share'] === null ? '&ndash;' : $o['verified_share'] . '%', '</strong>
+			<span class="bi-card-sub">', $o['verified_share'] === null ? bi_e($txt['bi_verify_off_hint']) : sprintf($txt['bi_failed_n'], bi_n($t['failed'])), '</span>
+		</div>
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_enforced']), '</span>
+			<strong class="bi-card-value">', bi_n($t['blocked'] + $t['limited']), '</strong>
+			<span class="bi-card-sub">', sprintf($txt['bi_enforced_sub'], bi_n($t['blocked']), bi_n($t['limited'])), '</span>
+		</div>
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_crawlers']), '</span>
+			<strong class="bi-card-value">', bi_n($o['crawlers']), '</strong>
+			<span class="bi-card-sub">', $o['top'] !== '' ? sprintf($txt['bi_top_is'], bi_e($o['top'])) : '&nbsp;', '</span>
+		</div>
+	</div>';
+
+	if ($t['hits'] == 0)
+	{
+		echo '
+	<div class="bi-empty windowbg">', bi_e($txt['bi_empty']), '</div>';
+		return;
+	}
+
+	// Daily chart, stacked by category.
+	echo '
+	<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_daily']), '</h3></div>
+	<div class="windowbg bi-panel">
+		<div class="bi-chart" role="img" aria-label="', bi_e($txt['bi_daily']), '">';
+	$days = count($o['daily']);
+	$i = 0;
+	foreach ($o['daily'] as $day => $types)
+	{
+		$sum = array_sum($types);
+		$title = bi_day($day, 'D j M Y') . ': ' . bi_n($sum);
+		foreach ($types as $type => $n)
+			if ($n > 0)
+				$title .= "\n" . $txt['bi_type_' . $type] . ': ' . bi_n($n);
+		echo '
+			<div class="bi-col" title="', bi_e($title), '"><div class="bi-stack" style="height:', round($sum / $o['max_day'] * 100, 2), '%">';
+		foreach (array_reverse($types, true) as $type => $n)
+			if ($n > 0)
+				echo '<span class="bi-t-', $type, '" style="flex-grow:', $n, '"></span>';
+		echo '</div>';
+		if ($days <= 31 ? ($i % max(1, (int) ceil($days / 10)) === 0) : ($i % (int) ceil($days / 8) === 0))
+			echo '<em>', bi_e(bi_day($day)), '</em>';
+		echo '</div>';
+		$i++;
+	}
+	echo '
+		</div>
+		<div class="bi-legend">';
+	foreach ($o['types'] as $type => $n)
+		if ($n > 0)
+			echo '
+			<span><i class="bi-dot bi-t-', $type, '"></i>', bi_e($txt['bi_type_' . $type]), ' <b>', bi_n($n), '</b> <small>', round($n / max(1, $t['hits']) * 100, 1), '%</small></span>';
+	echo '
+		</div>
+	</div>';
+
+	// Crawler table.
+	echo '
+	<div class="cat_bar bi-bar-with-action">
+		<h3 class="catbg">', bi_e($txt['bi_by_crawler']), '</h3>
+		<a class="button" href="', bi_e($context['bi_url'] . ';sa=overview;export;days=' . $context['bi_days'] . ($context['bi_type'] !== '' ? ';type=' . $context['bi_type'] : '') . ($context['bi_bot'] !== '' ? ';bot=' . urlencode($context['bi_bot']) : '') . ';' . $context['session_var'] . '=' . $context['session_id']), '">', bi_e($txt['bi_export']), '</a>
+	</div>
+	<table class="table_grid bi-table bi-by-crawler">
+		<thead>
+			<tr class="title_bar">
+				<th scope="col">', bi_e($txt['bi_bot']), '</th>
+				<th scope="col">', bi_e($txt['bi_category']), '</th>
+				<th scope="col" class="bi-num">', bi_e($txt['bi_hits']), '</th>
+				<th scope="col" class="bi-share-col">', bi_e($txt['bi_share']), '</th>
+				<th scope="col" class="bi-num">', bi_e($txt['bi_verified']), '</th>
+				<th scope="col" class="bi-num">', bi_e($txt['bi_blocked_col']), '</th>
+				<th scope="col" class="bi-num">', bi_e($txt['bi_last_seen']), '</th>
+			</tr>
+		</thead>
+		<tbody>';
+	foreach ($o['rows'] as $row)
+	{
+		$share = round($row['hits'] / max(1, $t['hits']) * 100, 1);
+		$checked = (int) $row['verified'] + (int) $row['failed'];
+		echo '
+			<tr class="windowbg">
+				<td><a href="', bi_e($context['bi_url'] . ';sa=overview;days=' . $context['bi_days'] . ';bot=' . urlencode($row['bot'])), '"><strong>', bi_e($row['bot']), '</strong></a>', $row['ignores'] ? '<div class="bi-sub bi-warn">' . $txt['bi_ignores'] . '</div>' : '', '</td>
+				<td>', bi_badge($row['type']), '</td>
+				<td class="bi-num">', bi_n($row['hits']), '</td>
+				<td class="bi-share-col"><div class="bi-meter"><span class="bi-t-', bi_e($row['type']), '" style="width:', $share, '%"></span></div><small>', $share, '%</small></td>
+				<td class="bi-num">';
+		if ($checked > 0)
+			echo bi_n($row['verified']), (int) $row['failed'] > 0 ? ' <span class="bi-warn" title="' . bi_e($txt['bi_failed_title']) . '">/ ' . bi_n($row['failed']) . ' ' . bi_e($txt['bi_failed_short']) . '</span>' : '';
+		else
+			echo '<span class="bi-muted">&ndash;</span>';
+		echo '</td>
+				<td class="bi-num">', (int) $row['blocked'] + (int) $row['limited'] > 0 ? bi_n($row['blocked']) . ' / ' . bi_n($row['limited']) : '<span class="bi-muted">&ndash;</span>', '</td>
+				<td class="bi-num">', bi_e(bi_day($row['last_day'])), '</td>
+			</tr>';
+	}
+	echo '
+		</tbody>
+	</table>
+	<p class="bi-note smalltext">', bi_e($txt['bi_warning']), '</p>';
+}
+
+/**
+ * Content.
+ */
+function template_bi_content()
+{
+	global $context, $txt, $scripturl;
+
+	$c = $context['bi_content'];
+	bi_filter_bar('content');
+
+	if ($c['total'] > 0)
+		echo '
+	<p class="bi-note">', sprintf($txt['bi_content_split'], bi_n($c['total'] - $c['other']), bi_n($c['other'])), '</p>';
+
+	echo '
+	<div class="bi-grid2">
+		<div>
+			<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_top_topics']), '</h3></div>
+			<table class="table_grid bi-table">
+				<thead><tr class="title_bar"><th scope="col">', bi_e($txt['bi_topic']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_hits']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_ai_short']), '</th></tr></thead>
+				<tbody>';
+	if (empty($c['topics']))
+		echo '
+					<tr class="windowbg"><td colspan="3" class="bi-muted">', bi_e($txt['bi_empty']), '</td></tr>';
+	foreach ($c['topics'] as $id => $row)
+		echo '
+					<tr class="windowbg">
+						<td>
+							<a href="', bi_e($scripturl . '?topic=' . $id . '.0'), '"><strong>', $row['subject'] !== '' ? $row['subject'] : bi_e(sprintf($txt['bi_topic_n'], $id)), '</strong></a>
+							<div class="bi-sub">', $row['board_name'] !== '' ? $row['board_name'] . ' &middot; ' : '', sprintf($txt['bi_crawlers_n'], (int) $row['crawlers']), '</div>
+							<div class="bi-meter bi-meter--thin"><span style="width:', round($row['hits'] / $c['max_topic'] * 100, 1), '%"></span></div>
+						</td>
+						<td class="bi-num">', bi_n($row['hits']), '</td>
+						<td class="bi-num">', (int) $row['ai_hits'] > 0 ? bi_n($row['ai_hits']) : '<span class="bi-muted">&ndash;</span>', '</td>
+					</tr>';
+	echo '
+				</tbody>
+			</table>
+		</div>
+		<div>
+			<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_top_boards']), '</h3></div>
+			<table class="table_grid bi-table">
+				<thead><tr class="title_bar"><th scope="col">', bi_e($txt['bi_board']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_hits']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_ai_short']), '</th></tr></thead>
+				<tbody>';
+	if (empty($c['boards']))
+		echo '
+					<tr class="windowbg"><td colspan="3" class="bi-muted">', bi_e($txt['bi_empty']), '</td></tr>';
+	foreach ($c['boards'] as $id => $row)
+		echo '
+					<tr class="windowbg">
+						<td>
+							<a href="', bi_e($scripturl . '?board=' . $id . '.0'), '"><strong>', $row['name'] !== '' ? $row['name'] : bi_e(sprintf($txt['bi_board_n'], $id)), '</strong></a>
+							<div class="bi-meter bi-meter--thin"><span style="width:', round($row['hits'] / $c['max_board'] * 100, 1), '%"></span></div>
+						</td>
+						<td class="bi-num">', bi_n($row['hits']), '</td>
+						<td class="bi-num">', (int) $row['ai_hits'] > 0 ? bi_n($row['ai_hits']) : '<span class="bi-muted">&ndash;</span>', '</td>
+					</tr>';
+	echo '
+				</tbody>
+			</table>
+		</div>
+	</div>';
+}
+
+/**
+ * Monetisation.
+ */
+function template_bi_money()
+{
+	global $context, $txt;
+
+	$m = $context['bi_money'];
+	$cur = bi_e($m['currency']);
+	bi_filter_bar('money', false);
+
+	$types = array();
+	foreach ($m['types'] as $type)
+		$types[] = $txt['bi_type_' . $type];
+
+	echo '
+	<div class="bi-cards">
+		<div class="bi-card windowbg bi-card--wide">
+			<span class="bi-card-label">', bi_e($txt['bi_estimate']), '</span>
+			<strong class="bi-card-value bi-card-value--xl">', $cur, number_format($m['total'], 2), '</strong>
+			<span class="bi-card-sub">', sprintf($txt['bi_money_basis'], bi_e(implode(', ', $types)), $m['percent'], $cur . rtrim(rtrim(number_format($m['price'], 6), '0'), '.')), '</span>
+		</div>
+		<div class="bi-card windowbg">
+			<span class="bi-card-label">', bi_e($txt['bi_per_month']), '</span>
+			<strong class="bi-card-value">', $cur, number_format($m['monthly'], 2), '</strong>
+			<span class="bi-card-sub">', bi_e($txt['bi_per_month_sub']), '</span>
+		</div>
+	</div>
+	<div class="infobox">', bi_e($txt['bi_disclaimer']), ' <a href="', bi_e($context['bi_url'] . ';sa=settings#bi-money'), '">', bi_e($txt['bi_change_assumptions']), '</a></div>
+	<table class="table_grid bi-table">
+		<thead><tr class="title_bar"><th scope="col">', bi_e($txt['bi_bot']), '</th><th scope="col">', bi_e($txt['bi_category']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_hits']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_value']), '</th></tr></thead>
+		<tbody>';
+	if (empty($m['rows']))
+		echo '
+			<tr class="windowbg"><td colspan="4" class="bi-muted">', bi_e($txt['bi_empty']), '</td></tr>';
+	foreach ($m['rows'] as $row)
+		echo '
+			<tr class="windowbg"><td><strong>', bi_e($row['bot']), '</strong></td><td>', bi_badge(bi_type($row['bot'])), '</td><td class="bi-num">', bi_n($row['hits']), '</td><td class="bi-num">', $cur, number_format($row['value'], 2), '</td></tr>';
+	echo '
+		</tbody>
+	</table>';
+}
+
+/**
+ * Robots.txt generator.
+ */
+function template_bi_robots()
+{
+	global $context, $txt, $scripturl;
+
+	$r = $context['bi_robots'];
+	$bots = bi_bots();
+
+	echo '
+	<form class="bi-robots" method="get" action="', bi_e($scripturl), '">
+		<input type="hidden" name="action" value="admin">
+		<input type="hidden" name="area" value="botinsights">
+		<input type="hidden" name="sa" value="robots">
+		<input type="hidden" name="gen" value="1">
+		<div class="bi-grid2">
+			<div class="windowbg bi-panel">
+				<h4 class="bi-h">', bi_e($txt['bi_robots_which']), '</h4>
+				<div class="bi-quick">
+					<button type="button" class="button" data-bi-pick="training,ai_search">', bi_e($txt['bi_pick_ai']), '</button>
+					<button type="button" class="button" data-bi-pick="seo">', bi_e($txt['bi_pick_seo']), '</button>
+					<button type="button" class="button" data-bi-pick="">', bi_e($txt['bi_pick_none']), '</button>
+				</div>';
+	foreach (bi_types() as $type)
+	{
+		$first = true;
+		foreach ($bots as $name => $info)
+		{
+			if ($info[0] !== $type || $name === 'unknown')
+				continue;
+			if ($first)
+				echo '
+				<fieldset class="bi-fieldset"><legend>', bi_badge($type), '</legend>';
+			$first = false;
+			echo '
+					<label class="bi-check"><input type="checkbox" name="bots[]" value="', bi_e($name), '" data-type="', $type, '"', in_array($name, $r['chosen'], true) ? ' checked' : '', '> ', bi_e($name), '</label>';
+		}
+		if (!$first)
+			echo '
+				</fieldset>';
+	}
+	echo '
+				<fieldset class="bi-fieldset"><legend>', bi_e($txt['bi_robots_tokens']), '</legend>';
+	foreach (array('Google-Extended', 'Applebot-Extended') as $token)
+		echo '
+					<label class="bi-check"><input type="checkbox" name="tok[', $token, ']" value="1"', in_array($token, $r['tokens'], true) ? ' checked' : '', '> ', $token, '</label>';
+	echo '
+					<p class="smalltext bi-muted">', bi_e($txt['bi_robots_tokens_help']), '</p>
+				</fieldset>
+			</div>
+			<div class="windowbg bi-panel">
+				<h4 class="bi-h">', bi_e($txt['bi_robots_rules']), '</h4>
+				<label class="bi-check"><input type="radio" name="mode" value="all"', $r['mode'] === 'all' ? ' checked' : '', '> ', bi_e($txt['bi_robots_all']), '</label>
+				<label class="bi-check"><input type="radio" name="mode" value="paths"', $r['mode'] === 'paths' ? ' checked' : '', '> ', bi_e($txt['bi_robots_paths']), '</label>
+				<textarea name="paths" rows="3" class="bi-mono" placeholder="/index.php?action=&#10;/index.php?action=printpage">', bi_e($r['paths']), '</textarea>
+				<label class="bi-field">', bi_e($txt['bi_robots_delay']), ' <input type="number" name="delay" min="0" max="60" value="', (int) $r['delay'], '"></label>
+				<p><button type="submit" class="button">', bi_e($txt['bi_robots_generate']), '</button></p>
+				<h4 class="bi-h">', bi_e($txt['bi_robots_output']), '</h4>';
+	if ($r['text'] === '')
+		echo '
+				<p class="bi-muted">', bi_e($txt['bi_robots_none']), '</p>';
+	else
+		echo '
+				<textarea id="bi_robots_out" readonly rows="12" class="bi-mono">', bi_e($r['text']), '</textarea>
+				<p class="bi-actions">
+					<button type="button" class="button" id="bi_copy">', bi_e($txt['bi_copy']), '</button>
+					<a class="button" href="', bi_e($scripturl . '?' . $r['query'] . '&download=1'), '">', bi_e($txt['bi_download']), '</a>
+				</p>';
+	echo '
+				<p class="smalltext bi-muted">', bi_e($txt['bi_robots_help']), '</p>
+			</div>
+		</div>
+	</form>
+	<script>
+	(function () {
+		document.querySelectorAll("[data-bi-pick]").forEach(function (b) {
+			b.addEventListener("click", function () {
+				var want = b.getAttribute("data-bi-pick").split(",").filter(Boolean);
+				document.querySelectorAll(".bi-robots input[name=\'bots[]\']").forEach(function (c) { c.checked = want.indexOf(c.getAttribute("data-type")) >= 0; });
+			});
+		});
+		var copy = document.getElementById("bi_copy"), out = document.getElementById("bi_robots_out");
+		if (copy && out) copy.addEventListener("click", function () {
+			out.select();
+			(navigator.clipboard ? navigator.clipboard.writeText(out.value) : Promise.reject()).catch(function () { document.execCommand("copy"); });
+			copy.textContent = ', JavaScriptEscape($txt['bi_copied']), ';
+		});
+	})();
+	</script>';
+}
+
+/**
+ * Cloudflare.
+ */
+function template_bi_cloud()
+{
+	global $context, $txt;
+
+	$c = $context['bi_cloud'];
+
+	echo '
+	<div class="windowbg bi-panel">
+		<ul class="bi-checklist">
+			<li class="', $c['has_token'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_token']), '</li>
+			<li class="', $c['has_zone'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_zone']), '</li>
+			<li class="', $c['has_curl'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_curl']), '</li>
+		</ul>
+		<p class="smalltext bi-muted">', bi_e($txt['bi_cloud_help']), '</p>
+		<form method="post" action="', bi_e($context['bi_url'] . ';sa=cloud'), '">
+			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+			<button class="button" name="bi_fetch" value="1">', bi_e($txt['bi_fetch']), '</button>
+			<label class="bi-check bi-inline"><input type="checkbox" name="bi_refresh" value="1"> ', bi_e($txt['bi_cloud_refresh']), '</label>
+		</form>
+	</div>';
+
+	if (!$c['fetched'])
+		return;
+
+	if ($c['result'] === null)
+	{
+		echo '
+	<div class="errorbox">', bi_e($txt[$c['error'] !== '' ? $c['error'] : 'bi_cloud_error']), '</div>';
+		return;
+	}
+
+	$max = 1;
+	foreach ($c['result'] as $row)
+		$max = max($max, $row['count']);
+
+	echo '
+	<table class="table_grid bi-table">
+		<thead><tr class="title_bar"><th scope="col">', bi_e($txt['bi_host']), '</th><th scope="col" class="bi-share-col"></th><th scope="col" class="bi-num">', bi_e($txt['bi_requests_24h']), '</th></tr></thead>
+		<tbody>';
+	foreach ($c['result'] as $row)
+		echo '
+			<tr class="windowbg"><td>', bi_e($row['host']), '</td><td class="bi-share-col"><div class="bi-meter"><span style="width:', round($row['count'] / $max * 100, 1), '%"></span></div></td><td class="bi-num">', bi_n($row['count']), '</td></tr>';
+	echo '
+		</tbody>
+	</table>';
+}
+
+/**
+ * Settings.
+ */
+function template_bi_settings()
+{
+	global $context, $txt, $modSettings;
+
+	$s = $context['bi_settings'];
+	$bots = bi_bots();
+
+	if ($context['bi_saved'])
+		echo '
+	<div class="infobox">', bi_e($txt['bi_saved']), '</div>';
+	if ($context['bi_skipped'])
+		echo '
+	<div class="noticebox">', bi_e($txt['bi_skipped']), '<br><code>', implode('</code><br><code>', array_map('bi_e', $context['bi_skipped'])), '</code></div>';
+
+	echo '
+	<form method="post" action="', bi_e($context['bi_url'] . ';sa=settings'), '" class="bi-settings">
+		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_general']), '</h3></div>
+		<div class="windowbg bi-panel">
+			<label class="bi-toggle"><input type="checkbox" name="bi_disabled" value="1"', !empty($modSettings['bi_disabled']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_disabled']), '</strong><small>', bi_e($txt['bi_disabled_sub']), '</small></span></label>
+			<label class="bi-toggle"><input type="checkbox" name="bi_verify" value="1"', !empty($modSettings['bi_verify']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_verify']), '</strong><small>', bi_e($txt['bi_verify_sub']), '</small></span></label>
+			<label class="bi-toggle"><input type="checkbox" name="bi_block_spoofed" value="1"', !empty($modSettings['bi_block_spoofed']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_block_spoofed']), '</strong><small>', bi_e($txt['bi_block_spoofed_sub']), '</small></span></label>
+			<label class="bi-field">', bi_e($txt['bi_retention']), ' <input type="number" name="bi_retention" min="7" max="730" value="', (int) ($modSettings['bi_retention'] ?? 90), '"> ', bi_e($txt['bi_days_unit']), '</label>
+			<label class="bi-field">', bi_e($txt['bi_keep_totals']), ' <input type="number" name="bi_keep_totals" min="7" max="1830" value="', (int) ($modSettings['bi_keep_totals'] ?? 730), '"> ', bi_e($txt['bi_days_unit']), '</label>
+			<label class="bi-toggle"><input type="checkbox" name="bi_limit_together" value="1"', !empty($modSettings['bi_limit_together']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_limit_together']), '</strong><small>', bi_e($txt['bi_limit_together_sub']), '</small></span></label>
+		</div>
+
+		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_controls']), '</h3></div>
+		<div class="windowbg bi-panel bi-presets">
+			<strong>', bi_e($txt['bi_quick_block']), '</strong>
+			<div class="bi-quick">
+				<button type="button" class="button" data-bi-block="training">', bi_e($txt['bi_type_training']), '</button>
+				<button type="button" class="button" data-bi-block="training,ai_search,ai_user">', bi_e($txt['bi_all_ai']), '</button>
+				<button type="button" class="button" data-bi-block="seo">', bi_e($txt['bi_pick_seo']), '</button>
+				<button type="button" class="button" data-bi-block="">', bi_e($txt['bi_pick_none']), '</button>
+			</div>
+			<p class="smalltext bi-muted">', bi_e($txt['bi_quick_help']), '</p>
+		</div>
+		<table class="table_grid bi-table bi-controls">
+			<thead>
+				<tr class="title_bar">
+					<th scope="col">', bi_e($txt['bi_bot']), '</th>
+					<th scope="col">', bi_e($txt['bi_category']), '</th>
+					<th scope="col" class="bi-num">', bi_e($txt['bi_days_30']), '</th>
+					<th scope="col">', bi_e($txt['bi_dns']), '</th>
+					<th scope="col" class="bi-center">', bi_e($txt['bi_block']), '</th>
+					<th scope="col">', bi_e($txt['bi_limit']), '</th>
+				</tr>
+			</thead>
+			<tbody>';
+	foreach (bi_types() as $type)
+		foreach ($bots as $name => $info)
+		{
+			if ($info[0] !== $type)
+				continue;
+			echo '
+				<tr class="windowbg">
+					<td><strong>', bi_e($name), '</strong>', $name === 'unknown' ? '<div class="bi-sub">' . bi_e($txt['bi_unknown_sub']) . '</div>' : '', '</td>
+					<td>', bi_badge($type), '</td>
+					<td class="bi-num">', !empty($s['seen'][$name]) ? bi_n($s['seen'][$name]) : '<span class="bi-muted">&ndash;</span>', '</td>
+					<td>', !empty($info[2]) ? '<span class="bi-ok">' . bi_e($txt['bi_dns_yes']) . '</span>' : '<span class="bi-muted">&ndash;</span>', '</td>
+					<td class="bi-center"><input type="checkbox" name="bi_blocked[]" data-type="', $type, '" value="', bi_e($name), '"', in_array($name, $s['blocked'], true) ? ' checked' : '', ' aria-label="', bi_e(sprintf($txt['bi_block_x'], $name)), '"></td>
+					<td><input type="number" class="bi-limit" min="0" max="10000" name="bi_limits[', bi_e($name), ']" value="', !empty($s['limits'][$name]) ? (int) $s['limits'][$name] : '', '" placeholder="&infin;" aria-label="', bi_e(sprintf($txt['bi_limit_x'], $name)), '"> <small class="bi-muted">', bi_e($txt['bi_per_min']), '</small></td>
+				</tr>';
+		}
+	echo '
+			</tbody>
+		</table>
+		<p class="smalltext bi-muted bi-note">', bi_e($txt['bi_limit_help']), '</p>
+
+		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_custom']), '</h3></div>
+		<div class="windowbg bi-panel">
+			<p class="smalltext">', bi_e($txt['bi_custom_help']), '</p>
+			<textarea name="bi_custom" rows="4" class="bi-mono" placeholder="MyCrawler | MyCrawler/1.0 | other">', bi_e($s['custom']), '</textarea>
+		</div>
+
+		<div class="cat_bar" id="bi-money"><h3 class="catbg">', bi_e($txt['bi_money']), '</h3></div>
+		<div class="windowbg bi-panel bi-form-grid">
+			<label class="bi-field">', bi_e($txt['bi_currency']), ' <input type="text" name="bi_currency" maxlength="4" size="4" value="', bi_e($modSettings['bi_currency'] ?? '£'), '"></label>
+			<label class="bi-field">', bi_e($txt['bi_price']), ' <input type="number" name="bi_price" min="0" max="10" step="0.0001" value="', bi_e($modSettings['bi_price'] ?? '0.001'), '"></label>
+			<label class="bi-field">', bi_e($txt['bi_percent']), ' <input type="number" name="bi_percent" min="0" max="100" step="0.1" value="', bi_e($modSettings['bi_percent'] ?? '0'), '"></label>
+			<fieldset class="bi-fieldset"><legend>', bi_e($txt['bi_paid_types']), '</legend>';
+	foreach (bi_types() as $type)
+		echo '
+				<label class="bi-check"><input type="checkbox" name="bi_paid_types[]" value="', $type, '"', in_array($type, $s['paid_types'], true) ? ' checked' : '', '> ', bi_badge($type), '</label>';
+	echo '
+			</fieldset>
+		</div>
+
+		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cloud']), '</h3></div>
+		<div class="windowbg bi-panel">
+			<label class="bi-field">', bi_e($txt['bi_zone']), ' <input type="text" name="bi_zone" maxlength="32" size="34" class="bi-mono" value="', bi_e($modSettings['bi_zone'] ?? ''), '"></label>
+			<p class="smalltext bi-muted">', bi_e($txt['bi_zone_help']), '</p>
+		</div>
+
+		<div class="bi-savebar">
+			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+			<button type="submit" class="button bi-primary" name="bi_save" value="1">', bi_e($txt['bi_save']), '</button>
+			<button type="submit" class="button" name="bi_reset" value="1" onclick="return confirm(', JavaScriptEscape($txt['bi_reset_confirm']), ');">', bi_e($txt['bi_reset']), '</button>
+		</div>
+	</form>
+	<script>
+	document.querySelectorAll("[data-bi-block]").forEach(function (b) {
+		b.addEventListener("click", function () {
+			var want = b.getAttribute("data-bi-block").split(",");
+			document.querySelectorAll(".bi-controls input[data-type]").forEach(function (c) {
+				if (want[0] === "") c.checked = false;
+				else if (want.indexOf(c.getAttribute("data-type")) >= 0) c.checked = true;
+			});
+		});
+	});
+	</script>';
+}

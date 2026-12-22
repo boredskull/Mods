@@ -1,0 +1,121 @@
+<?php
+/**
+ * Alerts Pro, English
+ *
+ * @package AlertsPro
+ * @author BoredSkull https://boredskull.net
+ * @license ISC
+ * @version 1.2.0
+ */
+// SPDX-License-Identifier: ISC
+if (!defined('SMF')) die('No direct access...');
+
+$txt['alertspro_title'] = 'Alerts Pro';
+$txt['alertspro_alerts'] = 'Alerts';
+$txt['alertspro_credits'] = 'Alerts Pro %s %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+$txt['alertspro_all'] = 'All';
+$txt['alertspro_unread'] = 'Unread';
+$txt['alertspro_read'] = 'Read';
+$txt['alertspro_saved'] = 'Saved';
+$txt['alertspro_priority'] = 'Priority';
+$txt['alertspro_snoozed'] = 'Snoozed';
+$txt['alertspro_mentions'] = 'Mentions';
+$txt['alertspro_reactions'] = 'Reactions';
+$txt['alertspro_replies'] = 'Replies';
+$txt['alertspro_forum'] = 'Forum';
+$txt['alertspro_events'] = 'Events';
+$txt['alertspro_members'] = 'Members';
+$txt['alertspro_other'] = 'Other';
+$txt['alertspro_muted'] = 'Muted';
+$txt['alertspro_views'] = 'Alert views';
+$txt['alertspro_section_inbox'] = 'Inbox';
+$txt['alertspro_section_types'] = 'Types';
+$txt['alertspro_section_filtered'] = 'Filtered';
+$txt['alertspro_section_native'] = 'SMF';
+$txt['alertspro_generic'] = 'Notification';
+$txt['alertspro_day_today'] = 'Today';
+$txt['alertspro_day_yesterday'] = 'Yesterday';
+$txt['alertspro_day_week'] = 'Earlier this week';
+$txt['alertspro_day_older'] = 'Older';
+$txt['alertspro_ago_now'] = 'Just now';
+$txt['alertspro_ago_m'] = '%dm';
+$txt['alertspro_ago_h'] = '%dh';
+$txt['alertspro_ago_d'] = '%dd';
+$txt['alertspro_ago_w'] = '%dw';
+$txt['alertspro_ago_y'] = '%dy';
+$txt['alertspro_native'] = 'Native alert history';
+$txt['alertspro_native_short'] = 'Alert history';
+$txt['alertspro_native_prefs'] = 'Notification settings';
+$txt['alertspro_open_centre'] = 'Open alert centre';
+$txt['alertspro_mark_all'] = 'Mark all read';
+$txt['alertspro_search'] = 'Search alerts';
+$txt['alertspro_search_placeholder'] = 'Search your alerts…';
+$txt['alertspro_select'] = 'Select all';
+$txt['alertspro_selected'] = '%d selected';
+$txt['alertspro_select_one'] = 'Select alert';
+$txt['alertspro_action'] = 'Bulk action';
+$txt['alertspro_more'] = '+%d more';
+$txt['alertspro_more_actions'] = 'More actions';
+$txt['alertspro_empty_all_title'] = 'You’re all caught up';
+$txt['alertspro_empty_all'] = 'New alerts will show up here.';
+$txt['alertspro_empty_filter_title'] = 'Nothing here';
+$txt['alertspro_empty_filter'] = 'No alerts match this view.';
+$txt['alertspro_until'] = 'Until %s';
+$txt['alertspro_previous'] = 'Newer';
+$txt['alertspro_next'] = 'Older';
+$txt['alertspro_page'] = 'Page %d';
+$txt['alertspro_shortcuts'] = 'Shortcuts: j / k move · x select · r read · s save · / search';
+$txt['alertspro_error'] = 'That didn’t work. Please refresh and try again.';
+$txt['alertspro_view'] = 'View';
+$txt['alertspro_op_read'] = 'Mark as read';
+$txt['alertspro_op_unread'] = 'Mark as unread';
+$txt['alertspro_op_save'] = 'Save';
+$txt['alertspro_op_unsave'] = 'Unsave';
+$txt['alertspro_op_priority'] = 'Flag as priority';
+$txt['alertspro_op_unpriority'] = 'Remove priority flag';
+$txt['alertspro_op_snooze60'] = 'Snooze 1 hour';
+$txt['alertspro_op_snooze180'] = 'Snooze 3 hours';
+$txt['alertspro_op_snooze1440'] = 'Snooze until tomorrow morning';
+$txt['alertspro_op_snooze10080'] = 'Snooze 1 week';
+$txt['alertspro_op_unsnooze'] = 'End snooze';
+$txt['alertspro_op_mute_member'] = 'Mute senders';
+$txt['alertspro_op_mute_member_named'] = 'Mute %s';
+$txt['alertspro_op_mute_topic'] = 'Mute this topic';
+$txt['alertspro_op_delete'] = 'Delete';
+$txt['alertspro_confirm_delete'] = 'Permanently delete the selected alerts?';
+$txt['alertspro_apply'] = 'Apply';
+$txt['alertspro_preferences'] = 'Alert preferences';
+$txt['alertspro_save_prefs'] = 'Save preferences';
+$txt['alertspro_pref_display'] = 'Display';
+$txt['alertspro_pref_notify'] = 'Reminders';
+$txt['alertspro_pref_quiet'] = 'Quiet time';
+$txt['alertspro_pref_muted'] = 'Muted';
+$txt['alertspro_pref_group_alerts'] = 'Group related reactions and replies';
+$txt['alertspro_pref_sound'] = 'Play a sound for new alerts';
+$txt['alertspro_pref_desktop'] = 'Show desktop reminders';
+$txt['alertspro_desktop_request'] = 'Allow browser notifications';
+$txt['alertspro_scope'] = 'These choices are for Alerts Pro. What SMF alerts you about is under Notification settings. Muted alerts are marked as read and kept under Muted. Quiet hours use your device’s clock.';
+$txt['alertspro_dnd'] = 'Do not disturb';
+$txt['alertspro_dnd_active'] = '(on until %s)';
+$txt['alertspro_dnd_keep'] = 'Keep current setting';
+$txt['alertspro_dnd_0'] = 'Off';
+$txt['alertspro_dnd_60'] = 'For 1 hour';
+$txt['alertspro_dnd_480'] = 'For 8 hours';
+$txt['alertspro_dnd_1440'] = 'For 1 day';
+$txt['alertspro_quiet_start'] = 'Quiet hours start';
+$txt['alertspro_quiet_end'] = 'Quiet hours end';
+$txt['alertspro_muted_members'] = 'Muted members';
+$txt['alertspro_muted_topics'] = 'Muted topics';
+$txt['alertspro_muted_members_ids'] = 'Muted member IDs (comma separated)';
+$txt['alertspro_muted_topics_ids'] = 'Muted topic IDs (comma separated)';
+$txt['alertspro_edit_ids'] = 'Edit by ID';
+$txt['alertspro_none'] = 'None';
+$txt['alertspro_unmute'] = 'Unmute';
+$txt['alertspro_new'] = 'New forum alerts are available.';
+$txt['alertspro_new_toast'] = 'You have a new alert';
+$txt['alertspro_who'] = 'Reading their alerts.';
+$txt['alertspro_close'] = 'Close';
+$txt['alertspro_retry'] = 'That didn’t load. Press a tab to try again.';
+$txt['alertspro_tidy'] = 'Delete read';
+$txt['alertspro_confirm_tidy'] = 'Delete every alert you’ve read? Saved, flagged and snoozed ones are kept.';
+$txt['alertspro_pref_start_tab'] = 'Open the dropdown on Unread';
