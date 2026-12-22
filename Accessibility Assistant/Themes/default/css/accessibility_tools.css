@@ -1,4 +1,4 @@
-/* Accessibility Assistant 1.4.0 - the checker, the preferences page and the settings */
+/* Accessibility Assistant 1.5.0 - the checker, the preferences page and the settings */
 .baa-page { padding: 1.1rem; }
 .baa-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 320px),1fr)); gap: 1.3rem; margin: 1rem 0; }
 .baa-section { border: 1px solid var(--border-color, #c6cbd1); padding: 1rem; border-radius: .35rem; min-width: 0; }
@@ -30,3 +30,16 @@
 .baa-diagnostics { display: grid; grid-template-columns: minmax(8rem,1fr) 2fr; gap: .5rem; }
 .baa-diagnostics dt { font-weight: 600; }
 .baa-diagnostics dd { margin: 0; overflow-wrap: anywhere; }
+.baa-page fieldset { margin-bottom: 1rem; }
+.baa-status { margin: .6rem 0; font-weight: 600; }
+.baa-post-check .baa-spots { margin: .5rem 0 0; padding: 0; list-style: none; }
+.baa-post-check .baa-spot { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem 0; border-top: 1px solid var(--border-color, #c6cbd1); }
+.baa-spot img { width: 5rem; height: 5rem; object-fit: contain; flex-shrink: 0; }
+.baa-spot-controls { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.baa-spot-name { flex-basis: 100%; overflow-wrap: anywhere; }
+.baa-spot-controls label { flex: 1 1 14rem; }
+.baa-spot-controls input { display: block; width: 100%; min-height: 2.4rem; }
+.baa-spot-controls .button { float: none; margin: 0; }
+.baa-report { width: 100%; margin: 1rem 0; }
+.baa-report th[scope="row"] { text-align: start; font-weight: 400; overflow-wrap: anywhere; }
+.baa-report td { text-align: center; }

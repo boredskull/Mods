@@ -1,16 +1,15 @@
-/* Accessibility Assistant 1.4.0 - scoped, additive styling only */
+/* Accessibility Assistant 1.5.0 - scoped, additive styling only */
 .baa-checkbox { display: flex; gap: .65rem; align-items: flex-start; min-height: 2rem; margin: .45rem 0; }
 .baa-checkbox input { margin-top: .25rem; width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
 .baa-skip { position: absolute; top: -10rem; left: .5rem; z-index: 10000; padding: .8rem 1rem; background: #fff; color: #111; border: 2px solid #111; text-decoration: underline; }
 .baa-skip:focus { top: .5rem; }
 /* These user preferences are opt-in and never masquerade as compliance fixes. */
-/* Select only the outermost content region to avoid compounding 1.15em. */
-html.baa-pref-largeText #content_section { font-size: 1.15em; }
-html.baa-pref-largeText main:not(#content_section main) { font-size: 1.15em; }
+/* Select only the outermost content region, so sizes don't multiply. Line height has to grow with the text. */
+html.baa-size #content_section, html.baa-size main:not(#content_section main) { font-size: calc(1em * var(--baa-size, 1)); line-height: 1.5; }
 /* Navigation lives outside #content_section in Curve and many custom themes.
-   Increase only the actual navigation labels, not the entire header container. */
-html.baa-pref-largeText :is(#main_menu, #menu_nav, #menu, .main_menu, .main-menu, #header .navigate_section) :is(a, button) { font-size: 1.15em; }
-html.baa-pref-largeText :is(#main_menu, #menu_nav, #menu, .main_menu, .main-menu) :is(.active, .chosen, .button_title) { font-size: inherit; }
+   Increase only the actual navigation labels, not the entire header container, and not so far that they fill a phone. */
+html.baa-size :is(#main_menu, #menu_nav, #menu, .main_menu, .main-menu, #header .navigate_section) :is(a, button) { font-size: calc(1em * min(var(--baa-size, 1), 1.5)); line-height: 1.5; height: auto; }
+html.baa-size :is(#main_menu, #menu_nav, #menu, .main_menu, .main-menu) :is(.active, .chosen, .button_title) { font-size: inherit; }
 html.baa-pref-spacedText #content_section { line-height: 1.65; }
 html.baa-pref-spacedText main:not(#content_section main) { line-height: 1.65; }
 html.baa-pref-spacedText #content_section p, html.baa-pref-spacedText main p { margin-bottom: 1.3em; }
@@ -23,45 +22,109 @@ html.baa-pref-reduceMotion *, html.baa-pref-reduceMotion *::before, html.baa-pre
  .baa-skip:focus-visible, html.baa-pref-focusVisible :focus-visible { outline: 3px solid Highlight !important; box-shadow: none !important; }
 }
 /* Version 1.3.0: opt-in readability, no layout overrides by default. */
+html.baa-pref-letterSpacing #content_section { letter-spacing: .08em; word-spacing: .16em; }
 html.baa-pref-lineHeight #content_section { line-height: 1.8; }
 html.baa-pref-wideSpacing #content_section p { margin-block-end: 1.7em; }
 html.baa-pref-narrowReading #content_section .post, html.baa-pref-narrowReading #content_section .inner { max-width: 75ch; }
 html.baa-pref-serifText #content_section .post, html.baa-pref-serifText #content_section .inner { font-family: Georgia, 'Times New Roman', serif; }
-/* Float the control on the left to avoid the common bottom-right scrollbar,
-   corner widgets and SMF footer overlays. Reset theme button appearance. */
+/* Starts at the bottom left, away from the scrollbar, corner widgets and SMF footer.
+   --baa-x and --baa-y (0 to 1) are where the reader has moved it to. Reset theme button appearance. */
+.baa-quick-button, .baa-quick-panel {
+ --baa-edge: 1rem;
+ --baa-left: max(var(--baa-edge), env(safe-area-inset-left, 0px)); --baa-right: max(var(--baa-edge), env(safe-area-inset-right, 0px));
+ --baa-above: max(var(--baa-edge), env(safe-area-inset-top, 0px)); --baa-below: max(var(--baa-edge), env(safe-area-inset-bottom, 0px));
+ position: fixed !important; right: auto !important;
+ left: calc(var(--baa-left) + var(--baa-x, 0) * (100% - var(--baa-left) - var(--baa-right))) !important;
+}
 .baa-quick-button {
- position: fixed !important; left: max(1rem, env(safe-area-inset-left, 0px)) !important;
- right: auto !important; bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
- top: auto !important; z-index: 9999 !important;
+ top: calc(var(--baa-above) + var(--baa-y, 1) * (100% - var(--baa-above) - var(--baa-below))) !important;
+ bottom: auto !important; z-index: 9999 !important;
+ transform: translate(calc(var(--baa-x, 0) * -100%), calc(var(--baa-y, 1) * -100%)) !important;
+ transition: none !important; touch-action: none; user-select: none; -webkit-user-select: none;
  display: inline-flex !important; align-items: center; justify-content: center;
- box-sizing: border-box !important; width: auto !important; min-width: 11rem;
+ box-sizing: border-box !important; width: max-content !important; min-width: 11rem;
  max-width: min(18rem, calc(100vw - 2rem)); min-height: 2.75rem;
  margin: 0 !important; padding: .6rem 1rem !important;
  border: 2px solid #365f86 !important; border-radius: .55rem !important;
  background: #fff !important; color: #111 !important;
- font: 600 1rem/1.35 system-ui, sans-serif !important;
+ font: 600 calc(1rem * min(var(--baa-size, 1), 1.25))/1.35 system-ui, sans-serif !important;
  text-align: center !important; text-decoration: none !important;
  white-space: normal !important; overflow: visible !important;
  cursor: pointer;
  box-shadow: 0 3px 12px #0003;
 }
+.baa-quick-button.baa-dragging { cursor: grabbing; box-shadow: 0 8px 24px #0006; }
 .baa-quick-panel {
- position: fixed !important; left: max(1rem, env(safe-area-inset-left, 0px)) !important;
- right: auto !important; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
- top: auto !important; z-index: 10000 !important;
+ top: var(--baa-top, auto) !important; bottom: var(--baa-bottom, auto) !important; z-index: 10000 !important;
+ transform: translateX(calc(var(--baa-x, 0) * -100%)) !important;
  box-sizing: border-box; width: min(21rem, calc(100vw - 2rem));
- max-height: min(65dvh, calc(100vh - 7rem)); overflow: auto;
+ max-height: min(80vh, var(--baa-room, 80vh)); overflow: auto;
+ font: 400 calc(1rem * min(var(--baa-size, 1), 1.5))/1.4 system-ui, sans-serif; text-align: start;
  margin: 0; padding: 1rem; border: 2px solid #444; border-radius: .55rem;
  background: #fff; color: #111; box-shadow: 0 5px 22px #0004;
 }
 .baa-quick-panel[hidden] { display: none !important; }
 .baa-quick-panel a { color: #0645ad; text-decoration: underline; }
 .baa-quick-panel a:focus-visible, .baa-quick-button:focus-visible { outline: 3px solid #000 !important; outline-offset: 3px; box-shadow: 0 0 0 5px white; }
-@media (max-width: 480px) {
- .baa-quick-button { left: max(.75rem, env(safe-area-inset-left, 0px)) !important; bottom: max(.75rem, env(safe-area-inset-bottom, 0px)) !important; }
- .baa-quick-panel { left: max(.75rem, env(safe-area-inset-left, 0px)) !important; bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important; width: calc(100vw - 1.5rem); }
+.baa-move { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .8rem 0; }
+.baa-move p { grid-column: 1 / -1; margin: 0; }
+.baa-move button {
+ min-height: 2.75rem; margin: 0; padding: .4rem; box-sizing: border-box; width: 100%; float: none;
+ border: 2px solid #365f86; border-radius: .4rem; background: #fff; color: #111; box-shadow: none;
+ font: 600 .95rem/1.3 system-ui, sans-serif; text-transform: none; cursor: pointer;
 }
+.baa-move button[aria-pressed="true"] { background: #365f86; color: #fff; }
+.baa-move button:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+@media (forced-colors: active) { .baa-move button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+@media (max-width: 480px) {
+ .baa-quick-button, .baa-quick-panel { --baa-edge: .75rem; }
+ .baa-quick-panel { width: calc(100vw - 1.5rem); }
+}
+.baa-quick-panel .baa-checkbox { min-height: 0; margin: 0; padding: .35rem 0; }
+.baa-field { display: block; margin: .3rem 0 .8rem; }
+.baa-field select { display: block; margin-top: .3rem; min-height: 2.4rem; max-width: 100%; font: inherit; }
+.baa-field input[type="range"] { display: block; width: 100%; max-width: 21rem; height: 1.75rem; margin-top: .2rem; padding: 0; box-shadow: none; accent-color: #365f86; }
+.baa-field output { font-weight: 700; }
+.baa-quick-panel .baa-field select { width: 100%; }
+.baa-quick-panel .baa-reset { display: block; margin: 0 0 .8rem; padding: .4rem .8rem; min-height: 2.4rem; border: 2px solid #365f86; border-radius: .4rem; background: #fff; color: #111; font: inherit; cursor: pointer; }
+.baa-quick-panel :is(select, input, .baa-reset):focus-visible { outline: 3px solid #000; outline-offset: 2px; }
 .baa-reading-toggle { margin: .5rem 0; }
 html.baa-reading #forumposts { max-width: 78ch; margin-inline: auto; }
 html.baa-reading #forumposts .signature, html.baa-reading #forumposts .poster, html.baa-reading #forumposts .avatar, html.baa-reading #forumposts .keyinfo .smalltext { display: none !important; }
-@media print { .baa-quick-button, .baa-quick-panel, .baa-reading-toggle { display:none !important; } }
+/* The font is only downloaded when someone chooses it. Atkinson Hyperlegible, Braille Institute of America, SIL Open Font License. */
+@font-face { font-family: "BAA Hyperlegible"; font-weight: 400; font-display: swap; src: url(../fonts/baa-hyperlegible-400.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "BAA Hyperlegible"; font-weight: 400; font-display: swap; src: url(../fonts/baa-hyperlegible-ext-400.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "BAA Hyperlegible"; font-weight: 700; font-display: swap; src: url(../fonts/baa-hyperlegible-700.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "BAA Hyperlegible"; font-weight: 700; font-display: swap; src: url(../fonts/baa-hyperlegible-ext-700.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+html.baa-pref-readableFont body :not(code, pre, kbd, samp, tt, i, .bbc_code, .monospace, .main_icons, [class*="icon"], [class*="fa-"], [style*="font-family"]) { font-family: "BAA Hyperlegible", Verdana, sans-serif !important; }
+img.baa-moving { display: none !important; }
+canvas.baa-still { display: inline-block; vertical-align: middle; }
+canvas.baa-still[hidden] { display: none; }
+.baa-play, .baa-listen { display: block; float: none; width: max-content; max-width: 100%; margin: .3rem 0 .6rem; }
+/* The reader's colours. Every theme is built differently, so these go on the elements themselves:
+   surfaces get one solid colour, text another, and links a third. */
+@media screen {
+ html.baa-colours-dark { color-scheme: dark; --baa-page: #121417; --baa-panel: #1c1f23; --baa-raised: #2b3037; --baa-text: #e9eaec; --baa-link: #8ab8ff; --baa-line: #6b737d; --baa-bar: #2c5a94; }
+ html.baa-colours-contrast { color-scheme: dark; --baa-page: #000; --baa-panel: #000; --baa-raised: #000; --baa-text: #fff; --baa-link: #ffff00; --baa-line: #fff; --baa-bar: #0000b0; }
+ html.baa-colours-light { color-scheme: light; --baa-page: #fff; --baa-panel: #fff; --baa-raised: #fff; --baa-text: #000; --baa-link: #0000c8; --baa-line: #000; --baa-bar: #b8d0ff; }
+ html.baa-colours, html.baa-colours body { background: var(--baa-page) !important; color: var(--baa-text) !important; }
+ html.baa-colours body :not(img, svg, svg *, video, canvas, iframe, .sceditor-toolbar, .sceditor-toolbar *) { color: var(--baa-text) !important; border-color: var(--baa-line) !important; text-shadow: none !important; box-shadow: none !important; }
+ html.baa-colours body :is(div, section, main, article, aside, header, footer, nav, form, fieldset, ul, ol, dl, table, thead, tbody, tr, td, th, blockquote, pre, code, details, dialog, figure):not(.bar, .sceditor-toolbar, .sceditor-toolbar *, [class*="icon"]) { background-color: var(--baa-panel) !important; background-image: none !important; }
+ html.baa-colours body :is(a, span, p, li, dt, dd, h1, h2, h3, h4, h5, h6, label, legend, strong, em, b, i, u, s, small, font, abbr, time, cite):not(.sceditor-toolbar *) { background-color: transparent !important; }
+ html.baa-colours body :is(a, li, h1, h2, h3, h4, h5, h6, legend):not(.sceditor-toolbar *, [class*="icon"], [class*="icon"] *, [class*="board_"]) { background-image: none !important; }
+ html.baa-colours body :is(#wrapper, #footerfix, #content_section, #main_content_section):not(.bar) { background-color: var(--baa-page) !important; }
+ html.baa-colours body :is(.cat_bar, .title_bar, .title_bar th, .sub_bar, button, .button, input, select, textarea):not(.bar, .sceditor-toolbar *) { background: var(--baa-raised) !important; }
+ html.baa-colours body :is(button, .button, input, select, textarea):not(.bar, .sceditor-toolbar *) { border: 1px solid var(--baa-line) !important; }
+ html.baa-colours.baa-colours body a:not(.button, .sceditor-toolbar *), html.baa-colours.baa-colours body a:not(.button, .sceditor-toolbar *) :not(img, .amt) { color: var(--baa-link) !important; }
+ html.baa-colours.baa-colours body :is(a, button, .button):is(:hover, .active, .chosen, .current_page):not(.sceditor-toolbar *) { text-decoration: underline !important; }
+ html.baa-colours.baa-colours body :is(.errorbox, .noticebox, .infobox, .bbc_standard_quote, .bbc_alternate_quote, .windowbg.sticky):not(.bar) { border-inline-start: 5px solid var(--baa-line) !important; }
+ html.baa-colours.baa-colours body .bar { background: var(--baa-bar) !important; }
+ html.baa-colours.baa-colours body .amt { background: var(--baa-bar) !important; color: var(--baa-text) !important; }
+ html.baa-colours.baa-colours body :is(mark, .highlight, .highlight2) { background: #ffe55c !important; color: #000 !important; }
+ html.baa-colours.baa-colours body .baa-move button[aria-pressed="true"] { background: var(--baa-text) !important; color: var(--baa-page) !important; }
+ html.baa-colours body ::placeholder { color: var(--baa-text) !important; opacity: .8; }
+ html.baa-colours body :is(.sceditor-toolbar, .sceditor-toolbar *) { color-scheme: light; }
+ html.baa-colours body .baa-quick-panel :focus-visible, html.baa-colours body .baa-quick-button:focus-visible { outline-color: var(--baa-text) !important; }
+ html.baa-colours body input[type="range"], html.baa-colours body input[type="checkbox"] { accent-color: var(--baa-link); }
+}
+@media print { .baa-quick-button, .baa-quick-panel, .baa-reading-toggle, .baa-listen, .baa-play { display:none !important; } }

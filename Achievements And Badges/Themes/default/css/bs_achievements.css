@@ -1,0 +1,449 @@
+/* Achievements and Badges - BoredSkull - ISC */
+
+/* Post sidebar strip */
+.bsa_strip {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 3px;
+	margin-top: 4px;
+	vertical-align: middle;
+}
+.bsa_strip .bsa_icon {
+	display: inline-block;
+	line-height: 0;
+	transition: transform 0.15s ease;
+}
+.bsa_strip .bsa_icon:hover,
+.bsa_strip .bsa_icon:focus {
+	transform: translateY(-2px) scale(1.12);
+}
+.bsa_strip img {
+	width: 20px;
+	height: 20px;
+}
+li.custom.bsa_badges {
+	list-style: none;
+}
+
+/* Profile summary */
+.bsa_summary_text {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+.bsa_points {
+	font-weight: bold;
+	opacity: 0.8;
+}
+.bsa_bar {
+	height: 8px;
+	border-radius: 4px;
+	background: rgba(127, 127, 127, 0.2);
+	overflow: hidden;
+}
+.bsa_bar span {
+	display: block;
+	height: 100%;
+	border-radius: 4px;
+	background: linear-gradient(90deg, #3b5bd6, #7f9cff);
+}
+
+/* Badge grid */
+.bsa_grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 8px;
+	margin: 8px 0 14px;
+}
+.bsa_card {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px;
+	border-radius: 6px;
+	border: 1px solid rgba(127, 127, 127, 0.25);
+	background: rgba(255, 255, 255, 0.55);
+}
+.bsa_card > a {
+	flex: 0 0 48px;
+	line-height: 0;
+}
+.bsa_card_icon {
+	flex: 0 0 48px;
+	width: 48px;
+	height: 48px;
+}
+.bsa_locked .bsa_card_icon {
+	filter: grayscale(1);
+	opacity: 0.45;
+}
+.bsa_locked .bsa_card_name {
+	opacity: 0.75;
+}
+.bsa_card_body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.bsa_card_head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.bsa_card_name {
+	font-size: 1.05em;
+}
+.bsa_card_desc {
+	margin: 3px 0 6px;
+	font-size: 0.9em;
+	opacity: 0.85;
+}
+.bsa_card_foot {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-top: 6px;
+	font-size: 0.85em;
+}
+.bsa_card_date {
+	opacity: 0.7;
+}
+.bsa_feature {
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+/* Rarity chips */
+.bsa_chip {
+	font-size: 0.75em;
+	font-weight: bold;
+	padding: 1px 7px;
+	border-radius: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+.bsa_chip_common { background: rgba(127, 127, 127, 0.18); }
+.bsa_chip_uncommon { background: #d9f2e1; color: #1d6b38; }
+.bsa_chip_rare { background: #dce6ff; color: #2647b8; }
+.bsa_chip_legendary { background: #fff0c2; color: #8a6500; }
+.bsa_held.bsa_rarity_legendary {
+	border-color: #e3b62c;
+	box-shadow: 0 0 0 1px rgba(227, 182, 44, 0.35);
+}
+
+/* Tier ladder */
+.bsa_tiers {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+	margin: 0 0 6px;
+	padding: 0;
+	list-style: none;
+	font-size: 0.78em;
+}
+.bsa_tiers li {
+	padding: 1px 6px;
+	border-radius: 3px;
+	background: rgba(127, 127, 127, 0.14);
+	opacity: 0.7;
+}
+.bsa_tiers li.bsa_reached {
+	opacity: 1;
+	font-weight: bold;
+}
+.bsa_tiers li.bsa_tier_1.bsa_reached { background: #f1d3b7; color: #6e3f17; }
+.bsa_tiers li.bsa_tier_2.bsa_reached { background: #e3e7ec; color: #3d4550; }
+.bsa_tiers li.bsa_tier_3.bsa_reached { background: #ffe9a3; color: #6b4e00; }
+
+/* Progress */
+.bsa_progress {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.bsa_progress .bsa_bar {
+	flex: 1 1 auto;
+	height: 6px;
+}
+.bsa_progress_text {
+	font-size: 0.8em;
+	white-space: nowrap;
+	opacity: 0.8;
+}
+.bsa_maxed {
+	font-size: 0.8em;
+	font-weight: bold;
+	color: #8a6500;
+}
+
+/* Featured form */
+.bsa_feature_warn {
+	display: block;
+	margin-top: 4px;
+	font-weight: bold;
+	color: #b42318;
+}
+.bsa_feature_warn[hidden] {
+	display: none;
+}
+.bsa_feature_bar {
+	text-align: right;
+	margin: 4px 0 12px;
+}
+
+@media (max-width: 480px) {
+	.bsa_grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* Card links */
+.bsa_card_name a {
+	color: inherit;
+	text-decoration: none;
+}
+.bsa_card_name a:hover {
+	text-decoration: underline;
+}
+.bsa_summary_links {
+	margin-top: 8px;
+	font-size: 0.9em;
+}
+.bsa_you_have {
+	font-weight: bold;
+	color: #1d6b38;
+}
+.bsa_inline_icon {
+	vertical-align: middle;
+}
+.bsa_dir_card .bsa_card_icon {
+	opacity: 0.85;
+}
+.bsa_dir_intro {
+	font-weight: bold;
+}
+
+/* Tabs */
+.bsa_tabs,
+.bsa_period {
+	display: flex;
+	gap: 6px;
+	margin: 6px 0;
+}
+.bsa_tabs .button.active,
+.bsa_period .button.active {
+	font-weight: bold;
+	box-shadow: inset 0 -2px 0 #3b5bd6;
+}
+
+/* Badge page */
+.bsa_badge_hero {
+	display: flex;
+	gap: 20px;
+	align-items: flex-start;
+	padding: 18px;
+}
+.bsa_hero_icon {
+	flex: 0 0 96px;
+	width: 96px;
+	height: 96px;
+}
+.bsa_hero_body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.bsa_hero_title {
+	margin: 0 0 4px;
+	font-size: 1.5em;
+}
+.bsa_hero_desc {
+	margin: 0 0 8px;
+}
+.bsa_hero_meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	align-items: center;
+	font-size: 0.9em;
+	opacity: 0.9;
+}
+.bsa_hero_progress {
+	max-width: 420px;
+	margin-top: 8px;
+}
+.bsa_tier_cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 8px;
+	margin: 8px 0 14px;
+}
+.bsa_tier_card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	text-align: center;
+	margin: 0 !important;
+}
+.bsa_tier_card:not(.bsa_reached) img {
+	filter: grayscale(0.6);
+	opacity: 0.7;
+}
+.bsa_holder_list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.bsa_holder_list li {
+	display: flex;
+	flex-direction: column;
+}
+.bsa_holder_list a,
+.bsa_leader_name {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.bsa_holder_avatar {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+.bsa_first {
+	font-style: italic;
+}
+
+/* Leaderboard */
+.bsa_rank {
+	font-weight: bold;
+	width: 40px;
+}
+.bsa_rank_1 .bsa_rank { color: #b8860b; font-size: 1.2em; }
+.bsa_rank_2 .bsa_rank { color: #6b7480; font-size: 1.1em; }
+.bsa_rank_3 .bsa_rank { color: #a0612a; font-size: 1.05em; }
+
+/* Admin */
+.bsa_admin_toolbar select {
+	min-width: 180px;
+}
+.bsa_admin_table img {
+	vertical-align: middle;
+}
+.bsa_col_icon {
+	width: 36px;
+}
+.bsa_row_off {
+	opacity: 0.6;
+}
+.bsa_actions a {
+	margin: 0 3px;
+	white-space: nowrap;
+}
+.bsa_actions .bsa_danger {
+	color: #b42318;
+}
+.bsa_tag {
+	display: inline-block;
+	font-size: 0.75em;
+	font-weight: bold;
+	padding: 1px 6px;
+	border-radius: 3px;
+	background: rgba(127, 127, 127, 0.18);
+}
+.bsa_tag_warn,
+.bsa_status_disabled,
+.bsa_log_revoke {
+	background: #fde2e1;
+	color: #8f231c;
+}
+.bsa_status_active,
+.bsa_log_award {
+	background: #d9f2e1;
+	color: #1d6b38;
+}
+.bsa_status_retired,
+.bsa_log_upgrade {
+	background: #fff0c2;
+	color: #6b4e00;
+}
+.bsa_group_list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 2px 10px;
+}
+.bsa_tier_grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 10px;
+}
+.bsa_tier_box {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	border: 1px solid rgba(127, 127, 127, 0.3);
+	border-radius: 6px;
+}
+.bsa_tier_box[hidden] {
+	display: none;
+}
+.bsa_tier_name {
+	font-weight: bold;
+	padding: 0 4px;
+}
+.bsa_tier_preview {
+	min-height: 64px;
+	display: flex;
+	justify-content: center;
+}
+.bsa_num {
+	width: 90px;
+}
+.bsa_icon_opt[hidden] {
+	display: none;
+}
+.bsa_icon_build select {
+	max-width: 48%;
+}
+.bsa_tool_grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 8px;
+	margin: 8px 0;
+}
+.bsa_tool_grid .windowbg {
+	margin: 0 !important;
+}
+.bsa_tool_grid h4 {
+	margin: 0 0 6px;
+}
+.bsa_multi {
+	width: 100%;
+}
+.bsa_bar_big {
+	height: 14px;
+	margin: 12px 0 6px;
+}
+.bsa_summary_link {
+	font-size: 0.9em;
+}
+
+@media (max-width: 600px) {
+	.bsa_badge_hero {
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+	.bsa_hero_meta {
+		justify-content: center;
+	}
+}

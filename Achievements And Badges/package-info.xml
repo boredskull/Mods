@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:AchievementsBadges</id>
+	<name>Achievements and Badges</name>
+	<version>1.0.3</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="inline" parsebbc="false">LICENSE.txt</license>
+
+		<require-dir name="Sources/BSAchievements" destination="$sourcedir" />
+		<require-file name="Themes/default/BSAchievements.template.php" destination="$themedir" />
+		<require-file name="Themes/default/BSAchievementsAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bs_achievements.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BSAchievements.english.php" destination="$languagedir" />
+		<require-dir name="Themes/default/images/bs_achievements" destination="$imagesdir" />
+
+		<database>install.php</database>
+
+		<hook hook="integrate_load_theme" function="bsa_load_theme" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bsa_after_create_post" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_create_topic" function="bsa_create_topic" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bsa_after_approve_posts" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_issue_like" function="bsa_issue_like" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_poll_vote" function="bsa_poll_vote" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_poll_add_edit" function="bsa_poll_add_edit" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_profile_save" function="bsa_profile_save" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_display_message_list" function="bsa_display_message_list" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bsa_prepare_display_context" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_profile_areas" function="bsa_profile_areas" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsa_profile_custom_fields" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bsa_load_permissions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsa_illegal_guest_permissions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_alert_types" function="bsa_alert_types" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_actions" function="bsa_actions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bsa_menu_buttons" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_credits" function="bsa_credits" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_admin_areas" function="bsa_admin_areas" file="$sourcedir/BSAchievements/Admin.php" />
+		<hook hook="integrate_bs_achievement_awarded" function="bsa_on_awarded" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bsar_triggers" function="bsa_bsar_triggers" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_activity_stream_types" function="bsa_stream_types" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_activity_stream_fetch" function="bsa_stream_fetch" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_community_digest_sections" function="bsa_digest_sections" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bsapi_modules" function="bsa_api_modules" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bs_reactions_changed" function="bsa_hook_reactions_changed" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_mg_media_added" function="bsa_hook_gallery_added" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bswiki_edited" function="bsa_hook_wiki_edited" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_skull_classifieds_changed" function="bsa_hook_classifieds_changed" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_skull_store_order_state" function="bsa_hook_store_order_state" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_arcade_score" function="bsa_hook_arcade_score" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_quiz_result" function="bsa_hook_quiz_result" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_quiz_league_result" function="bsa_hook_quiz_league_result" file="$sourcedir/BSAchievements/Integrations.php" />
+
+		<redirect url="?action=admin;area=bsa;sa=tools" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.0.2" for="2.1.*">
+		<require-dir name="Sources/BSAchievements" destination="$sourcedir" />
+		<require-file name="Themes/default/BSAchievements.template.php" destination="$themedir" />
+		<require-file name="Themes/default/BSAchievementsAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bs_achievements.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BSAchievements.english.php" destination="$languagedir" />
+		<require-dir name="Themes/default/images/bs_achievements" destination="$imagesdir" />
+		<database>install.php</database>
+		<hook hook="integrate_load_theme" function="bsa_load_theme" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bsa_after_create_post" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_create_topic" function="bsa_create_topic" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bsa_after_approve_posts" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_issue_like" function="bsa_issue_like" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_poll_vote" function="bsa_poll_vote" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_poll_add_edit" function="bsa_poll_add_edit" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_profile_save" function="bsa_profile_save" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_display_message_list" function="bsa_display_message_list" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bsa_prepare_display_context" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_profile_areas" function="bsa_profile_areas" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsa_profile_custom_fields" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bsa_load_permissions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsa_illegal_guest_permissions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_alert_types" function="bsa_alert_types" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_actions" function="bsa_actions" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bsa_menu_buttons" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_credits" function="bsa_credits" file="$sourcedir/BSAchievements/Hooks.php" />
+		<hook hook="integrate_admin_areas" function="bsa_admin_areas" file="$sourcedir/BSAchievements/Admin.php" />
+		<hook hook="integrate_bs_achievement_awarded" function="bsa_on_awarded" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bsar_triggers" function="bsa_bsar_triggers" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_activity_stream_types" function="bsa_stream_types" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_activity_stream_fetch" function="bsa_stream_fetch" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_community_digest_sections" function="bsa_digest_sections" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bsapi_modules" function="bsa_api_modules" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bs_reactions_changed" function="bsa_hook_reactions_changed" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_mg_media_added" function="bsa_hook_gallery_added" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_bswiki_edited" function="bsa_hook_wiki_edited" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_skull_classifieds_changed" function="bsa_hook_classifieds_changed" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_skull_store_order_state" function="bsa_hook_store_order_state" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_arcade_score" function="bsa_hook_arcade_score" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_quiz_result" function="bsa_hook_quiz_result" file="$sourcedir/BSAchievements/Integrations.php" />
+		<hook hook="integrate_quiz_league_result" function="bsa_hook_quiz_league_result" file="$sourcedir/BSAchievements/Integrations.php" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_load_theme" function="bsa_load_theme" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="bsa_after_create_post" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="bsa_create_topic" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="bsa_after_approve_posts" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_issue_like" function="bsa_issue_like" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_poll_vote" function="bsa_poll_vote" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_poll_add_edit" function="bsa_poll_add_edit" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_profile_save" function="bsa_profile_save" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_display_message_list" function="bsa_display_message_list" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="bsa_prepare_display_context" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="bsa_profile_areas" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsa_profile_custom_fields" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="bsa_load_permissions" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsa_illegal_guest_permissions" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_alert_types" function="bsa_alert_types" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_actions" function="bsa_actions" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="bsa_menu_buttons" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_credits" function="bsa_credits" file="$sourcedir/BSAchievements/Hooks.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bsa_admin_areas" file="$sourcedir/BSAchievements/Admin.php" reverse="true" />
+		<hook hook="integrate_bs_achievement_awarded" function="bsa_on_awarded" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="bsa_bsar_triggers" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_activity_stream_types" function="bsa_stream_types" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_activity_stream_fetch" function="bsa_stream_fetch" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_community_digest_sections" function="bsa_digest_sections" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_bsapi_modules" function="bsa_api_modules" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_bs_reactions_changed" function="bsa_hook_reactions_changed" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_mg_media_added" function="bsa_hook_gallery_added" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_bswiki_edited" function="bsa_hook_wiki_edited" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_skull_classifieds_changed" function="bsa_hook_classifieds_changed" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_skull_store_order_state" function="bsa_hook_store_order_state" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_arcade_score" function="bsa_hook_arcade_score" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_quiz_result" function="bsa_hook_quiz_result" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+		<hook hook="integrate_quiz_league_result" function="bsa_hook_quiz_league_result" file="$sourcedir/BSAchievements/Integrations.php" reverse="true" />
+
+		<code>uninstall.php</code>
+		<database>uninstall_db.php</database>
+
+		<remove-dir name="$sourcedir/BSAchievements" />
+		<remove-file name="$themedir/BSAchievements.template.php" />
+		<remove-file name="$themedir/BSAchievementsAdmin.template.php" />
+		<remove-file name="$themedir/css/bs_achievements.css" />
+		<remove-file name="$languagedir/BSAchievements.english.php" />
+		<remove-dir name="$imagesdir/bs_achievements" />
+	</uninstall>
+</package-info>

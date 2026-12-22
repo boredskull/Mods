@@ -1,4 +1,4 @@
-# BoredSkull Accessibility Assistant 1.4.0
+# BoredSkull Accessibility Assistant 1.5.0
 
 Standalone accessibility authoring and reading aids for **Simple Machines Forum 2.1.x**.
 Author: BoredSkull. Licence: ISC. No required companion mods; no core or theme edits.
@@ -16,15 +16,15 @@ It implements a useful subset of checks and reading preferences in line with gui
 
 ## Included functionality
 
-1. **On-posting accessibility checker**: a button is added progressively to SMF's new-topic and reply editor where the standard message textarea exists. Shows advisory findings. Works with typical SCEditor instances (using editor `.val()`) and plain textarea. No posting blocks or automatic changes to the post.
+1. **On-posting accessibility checker**: a button is added progressively to SMF's new-topic and reply editor. It works in both SCEditor modes and in a plain textarea. Images, attachments and links it finds are listed one by one, each with a "Show in post" button and a box to type a description or better link text, which is added to the post when the writer asks. No posting blocks, and no change to a post without a click.
 2. **Standalone checker**: `Profile > Modify Profile > Accessibility Assistant` (the legacy `index.php?action=accessibility` link remains available). Submit BBCode and receive server-rendered suggestions, useful when JavaScript is unavailable or themes differ. Text is not stored by the modification. Normal SMF server/application logs remain outside its control.
-3. **Content checks**: `[img]` without an `alt` description (read the way SMF reads it), quotes around a description, generic image alt, vague link text including nested formatting, hex colour contrast against *assumed white* (not actual theme colour), very small BBC sizes, video/audio captions and transcripts, data tables, attachments, and animated/flashing content. Manual review required for any positive or negative result.
-4. **Browser-local reading preferences**: larger main-area text, more spacing, underlined text links, lower motion, stronger keyboard focus indication. Applied opt-in via CSS classes; only the member's own browser remembers these preferences (local storage). These controls do not override native browser accessibility tools.
+3. **Content checks**: images and inline attached images without an `alt` description (read the way SMF reads it), quotes around a description, generic image alt, vague link text including nested formatting, text colour contrast (hex, rgb and named colours) against the post backgrounds of the theme in use, very small BBC sizes, video/audio captions and transcripts, data tables, and animated/flashing content. Manual review required for any positive or negative result.
+4. **Reading preferences**: theme, dark and two high contrast colour schemes; text size from 100% to 200%; line, paragraph, letter and word spacing; an easier-to-read font (Atkinson Hyperlegible, included, SIL Open Font License); underlined links; lower motion; still images; Listen buttons; stronger keyboard focus. Opt-in through CSS classes. Members' choices are kept with their account so they follow them between devices, unless they or the admin turn that off. Guests' choices stay in the browser. These controls do not override native browser accessibility tools.
 5. **Colour contrast calculator**: compare any two supplied hex colours and see numerical thresholds for WCAG 2.2 AA normal and large text, and AAA normal text. User must supply actual rendered colours.
 6. **Skip to main content**: focusable skip link added when the active theme has a recognised main content target. Gracefully skipped otherwise.
-7. **Admin controls**: enable/disable mod, composer button and skip link. `Admin > Configuration > Accessibility Assistant` (exact admin menu placement determined by SMF).
+7. **Admin controls**: switches for each feature, the corner the options button starts in, default preferences for everyone who hasn't chosen their own, and an **Image report** listing posts with undescribed images by board. `Admin > Configuration > Accessibility Assistant`.
 8. **Extension hook**: `integrate_baa_audit` lets compatible modifications append advisory findings to the server-side checker. Optional; no dependencies on Questions & Answers, Breeze, Activity Stream or other modifications. Custom results use a safe, documented finding schema (below).
-9. **Progressive enhancement**: no server-side rejection of posts. No database tables. Uses SMF integration hooks, with a light CSS/JS file in the default theme assets inherited by SMF themes when appropriate.
+9. **Progressive enhancement**: no server-side rejection of posts. One small table holds the result of the last image scan. Uses SMF integration hooks only.
 
 ## Pre-release corrections included in 1.0.0
 
@@ -59,7 +59,7 @@ $found['my_accessibility_rule'] = array(
 4. Open Admin > Configuration > Accessibility Assistant to set site switches.
 5. Test the posting form on active themes, including SCEditor and plain-text modes.
 
-Uninstall removes package hooks, files and three settings. Browser-local preferences remain in each device's storage until reset/cleared; the JS and CSS are removed, so these inactive preferences have no effect after uninstall.
+Uninstall removes the hooks, files, settings, saved preferences and the image report's table. Anything still stored in a browser has no effect once the mod is gone.
 
 ## WCAG/ATAG mapping: what is checked vs what requires manual testing
 
@@ -69,7 +69,7 @@ Uninstall removes package hooks, files and three settings. Browser-local prefere
 | WCAG 1.2.x Time-based Media | Warns about embedded media | Cannot inspect captions, transcripts, sign language or audio descriptions. |
 | WCAG 1.3.1 Info and Relationships | Table review prompt | Cannot guarantee correct headings, form labels, relationships or landmark structure in a theme. |
 | WCAG 1.4.1 Use of Color | Manual checklist | Cannot know if information is conveyed only by colour. |
-| WCAG 1.4.3 Contrast (Minimum) | Flags low-contrast explicit hex colours against assumed white | Cannot determine real computed colours, size, font weight, imagery, transparent backgrounds or actual contrast. |
+| WCAG 1.4.3 Contrast (Minimum) | Flags low-contrast BBC colours against the current theme's post backgrounds | Cannot allow for background images, text size, weight, or members using another theme. |
 | WCAG 1.4.4 Resize Text / 1.4.12 Text Spacing | Opt-in preferences | Need browser zoom 200%, reflow and clipping tests across themes. |
 | WCAG 2.1.x Keyboard | Native controls and skip-link keyboard access | Keyboard testing required for SMF, themes and third-party mods. |
 | WCAG 2.2.x Enough Time / WCAG 2.3.x Seizures | Animation warning and reduced-motion option | Not a flash analysis tool or media pause-control implementation. |
@@ -92,14 +92,16 @@ Uninstall removes package hooks, files and three settings. Browser-local prefere
 ## Security and privacy
 
 - The checker examines only submitted BBCode. It performs no external requests and writes no post body to the database.
-- The browser checker operates locally; settings are stored in `localStorage`, not an online account.
+- The browser checker operates locally. A member's reading preferences are saved in their own options on the forum (`baa_prefs`), are never shown to anyone else, and can be kept to one device instead. Guests' preferences stay in `localStorage`.
+- Reading aloud uses the voices the browser provides. A voice on the device is always used if there is one for the language; some browsers otherwise offer online voices, which send the text to the browser's maker. Turn the feature off in the settings if that isn't acceptable.
+- Thumbnails in the checker load the image from its own address, as the post itself does.
 - Admin saves require `admin_forum`, session validation and a CSRF token. Standalone checker submissions validate session and token.
 - The server-side checker reviews at most 200,000 bytes, using forward-only bounded BBCode scans; the client checks up to 200,000 characters. Both report when input is truncated. Every result is schema-validated and escaped before server-side display. The client inserts result text with `textContent`, not HTML.
 - Do not paste passwords, private messages or sensitive information into any checker form.
 
 ## Known limitations / test status
 
-No actual running SMF 2.1 plus MySQL staging test, browser assistive-tech audit or WCAG certification has been performed in this environment. Static syntax and isolated tests are provided in `tests` but cannot substitute for full integration testing. Composer injection may not display on heavily customised editor themes; the standalone checker remains available. A clean scan, or an input-limit warning, must never be interpreted as evidence that the post is accessible. Colour calculations are estimates based on white background and do not report conformance. Input in WYSIWYG editor may be HTML rather than BBCode depending on SCEditor mode.
+Version 1.5.0 was tested on SMF 2.1.9 (PHP 8.3, MariaDB) with the default theme in Chromium, including install, upgrade and uninstall. Other themes, other browsers, PostgreSQL and real screen readers have not been tested. No WCAG certification has been performed. Composer injection may not display on heavily customised editor themes; the standalone checker remains available. A clean scan, or an input-limit warning, must never be interpreted as evidence that the post is accessible. Colour schemes replace the theme's colours on every element, so parts of other mods that rely on background images may look plainer.
 
 ## Version 1.0.1
 
@@ -131,17 +133,17 @@ This package installs over the older Accessibility Assistant using the SMF Packa
 ### Installation and upgrades
 
 1. Back up both forum files and the database; prefer a staging copy for the first installation.
-2. Admin > Package Manager > Upload Package, then install `AccessibilityAssistant_1.4.0.zip`.
+2. Admin > Package Manager > Upload Package, then install `AccessibilityAssistant_1.5.0.zip`.
 3. Admin > Configuration > Accessibility Assistant settings to configure features.
 4. Clear SMF/browser caches if changes are not reflected immediately.
 5. Test a regular member's edit/new-post workflow, an admin account, and your active theme on both desktop and mobile.
 
-The installer sets defaults only if a setting does not already exist. Existing 1.0.x preferences and server settings are preserved. Uninstall removes the modification's seven server-side settings; browser-local settings may remain until manually reset/cleared.
+The installer sets defaults only if a setting does not already exist. Existing preferences and server settings are preserved; the old "larger text" choice becomes a text size of 115%.
 
 ### Important limitations
 
-- Live checking is a heuristic on editor text. SCEditor WYSIWYG HTML can differ from BBCode; switch to BBCode mode for dependable BBCode-specific checks. This release does not implement automatic correction of editor text or remote image analysis.
-- Findings are aggregated by rule, not by every occurrence. There is currently no reliable jump-to-error control in SCEditor.
+- Live checking is a heuristic on the post's BBCode. It never corrects anything by itself, and it cannot tell whether a description is a good one.
+- Findings are grouped by rule, and list up to 50 places each.
 - Image alternative-text syntax is theme/editor-dependent: verify rendering. The assistant does not modify SMF's BBCode parser.
 - The focus reading toggle changes presentation only and is not a fully isolated document reader.
 - Admin diagnostics are configuration checks, **not a full accessibility audit** or certification.
@@ -185,3 +187,18 @@ PHP integration hooks: `integrate_baa_audit` accepts the mutable findings array 
 - Fixed: two boxes on the settings page had the wrong labels.
 - Fixed: saved preferences were applied after the page had been drawn, so text visibly changed size on every page.
 - Fixed: the settings page had no styles while the assistant was turned off.
+
+## 1.5.0
+- The floating options button can be moved. Drag it with a mouse, finger or pen, or pick a corner in its panel, which also works with a keyboard. Its position is remembered in that browser.
+- New: dark and high contrast colour schemes that work on any theme.
+- New: text size from 100% to 200%, in place of a single larger size.
+- New: members' preferences are saved with their account and follow them between devices.
+- New: stop animated images (GIF, WebP and APNG) and scrolling text, with a Play button on images in posts.
+- New: Listen buttons that read posts aloud.
+- New: letter and word spacing, and an easier-to-read font.
+- New: add image descriptions and better link text from the checker's results, and jump to the place in the post.
+- New: colour contrast is checked against the theme's own post backgrounds instead of white, and named and rgb colours are checked too.
+- New: a starting corner for the button and default preferences for the whole forum.
+- New: an admin report on posts with images that have no description, by board.
+- Changed: attached images that already have a description are no longer flagged.
+- `BoredAccessibilityAPI.setPreferences({largeText: true})` still works and sets 115%. `resetPreferences()` is new.
