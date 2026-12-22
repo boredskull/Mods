@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:Blogs</id>
+	<name>Blogs Pro</name>
+	<version>1.2.0</version>
+	<type>modification</type>
+
+	<install for="2.1.0 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
+		<database>install.php</database>
+
+		<require-file name="Sources/BSBlogs.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Pages.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BSBlogs.template.php" destination="$themedir" />
+		<require-file name="Themes/default/BSBlogsBlock.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bsblogs.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BSBlogs.english.php" destination="$languagedir" />
+
+		<hook hook="integrate_actions" function="BSBlogs_Actions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_credits" function="BSBlogs_Credits" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_alert_types" function="BSBlogs_AlertTypes" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_fetch_alerts" function="BSBlogs_FetchAlerts" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_mark_read_button" function="BSBlogs_InfoCenter" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_valid_likes" function="BSBlogs_ValidLikes" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_delete_members" function="BSBlogs_DeleteMembers" file="$sourcedir/BSBlogs.php" />
+
+		<redirect url="?action=admin;area=bsblogs" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.1.0" for="2.1.0 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<database>install.php</database>
+
+		<require-file name="Sources/BSBlogs.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/BSBlogs-Pages.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BSBlogs.template.php" destination="$themedir" />
+		<require-file name="Themes/default/BSBlogsBlock.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bsblogs.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BSBlogs.english.php" destination="$languagedir" />
+
+		<hook hook="integrate_actions" function="BSBlogs_Actions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_credits" function="BSBlogs_Credits" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_alert_types" function="BSBlogs_AlertTypes" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_fetch_alerts" function="BSBlogs_FetchAlerts" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_mark_read_button" function="BSBlogs_InfoCenter" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_valid_likes" function="BSBlogs_ValidLikes" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_delete_members" function="BSBlogs_DeleteMembers" file="$sourcedir/BSBlogs.php" />
+
+		<redirect url="?action=admin;area=bsblogs" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.0 - 2.1.99">
+		<hook hook="integrate_actions" function="BSBlogs_Actions" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_credits" function="BSBlogs_Credits" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_alert_types" function="BSBlogs_AlertTypes" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="BSBlogs_FetchAlerts" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_mark_read_button" function="BSBlogs_InfoCenter" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_valid_likes" function="BSBlogs_ValidLikes" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="BSBlogs_DeleteMembers" file="$sourcedir/BSBlogs.php" reverse="true" />
+
+		<database>uninstall.php</database>
+
+		<remove-file name="$sourcedir/BSBlogs.php" />
+		<remove-file name="$sourcedir/BSBlogs-Admin.php" />
+		<remove-file name="$sourcedir/BSBlogs-Core.php" />
+		<remove-file name="$sourcedir/BSBlogs-Pages.php" />
+		<remove-file name="$themedir/BSBlogs.template.php" />
+		<remove-file name="$themedir/BSBlogsBlock.template.php" />
+		<remove-file name="$themedir/css/bsblogs.css" />
+		<remove-file name="$languagedir/BSBlogs.english.php" />
+	</uninstall>
+</package-info>

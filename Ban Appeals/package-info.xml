@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+ <id>boredskull:ban-appeals</id><name>Ban Appeals</name><version>1.2.0</version><type>modification</type><author>BoredSkull</author>
+ <install for="2.1 - 2.1.99">
+  <license type="file">LICENSE.txt</license>
+  <readme type="file" parsebbc="false">README.md</readme>
+  <require-file name="Sources/tasks/BSBA-Verify.php" destination="$sourcedir/tasks" />
+  <require-file name="Sources/BoredSkullBanAppeals.php" destination="$sourcedir" />
+  <require-file name="Sources/BoredSkullBanAppeals-Core.php" destination="$sourcedir" />
+  <require-file name="Sources/BoredSkullBanAppeals-Staff.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BoredSkullBanAppeals.template.php" destination="$themedir" />
+  <require-file name="Themes/default/languages/BoredSkullBanAppeals.english.php" destination="$languagedir" />
+  <require-file name="ban-appeal.php" destination="$boarddir" />
+  <database>install.php</database>
+  <hook hook="integrate_daily_maintenance" function="BSBA_daily" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_actions" function="BSBA_actions" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_modify_modifications" function="BSBA_admin_tab" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_admin_areas" function="BSBA_admin_areas" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_moderate_areas" function="BSBA_moderate_areas" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_credits" function="BSBA_credits" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_current_action" function="BSBA_current_action" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsbanappeals" timeout="2000" />
+ </install>
+ <upgrade from="1.0.1-1.1.0" for="2.1 - 2.1.99">
+  <readme type="file" parsebbc="false">README.md</readme>
+  <require-file name="Sources/tasks/BSBA-Verify.php" destination="$sourcedir/tasks" />
+  <require-file name="Sources/BoredSkullBanAppeals.php" destination="$sourcedir" />
+  <require-file name="Sources/BoredSkullBanAppeals-Core.php" destination="$sourcedir" />
+  <require-file name="Sources/BoredSkullBanAppeals-Staff.php" destination="$sourcedir" />
+  <require-file name="Themes/default/BoredSkullBanAppeals.template.php" destination="$themedir" />
+  <require-file name="Themes/default/languages/BoredSkullBanAppeals.english.php" destination="$languagedir" />
+  <require-file name="ban-appeal.php" destination="$boarddir" />
+  <database>install.php</database>
+  <hook hook="integrate_daily_maintenance" function="BSBA_daily" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_actions" function="BSBA_actions" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_modify_modifications" function="BSBA_admin_tab" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_admin_areas" function="BSBA_admin_areas" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_moderate_areas" function="BSBA_moderate_areas" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_credits" function="BSBA_credits" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <hook hook="integrate_current_action" function="BSBA_current_action" file="$sourcedir/BoredSkullBanAppeals.php" />
+  <redirect url="?action=admin;area=modsettings;sa=bsbanappeals" timeout="2000" />
+ </upgrade>
+ <uninstall for="2.1 - 2.1.99">
+  <code>uninstall.php</code>
+  <hook hook="integrate_daily_maintenance" function="BSBA_daily" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_actions" function="BSBA_actions" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_modify_modifications" function="BSBA_admin_tab" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_admin_areas" function="BSBA_admin_areas" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_moderate_areas" function="BSBA_moderate_areas" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_credits" function="BSBA_credits" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <hook hook="integrate_current_action" function="BSBA_current_action" file="$sourcedir/BoredSkullBanAppeals.php" reverse="true" />
+  <database>uninstall-db.php</database>
+  <remove-file name="$sourcedir/tasks/BSBA-Verify.php" />
+  <remove-file name="$sourcedir/BoredSkullBanAppeals.php" />
+  <remove-file name="$sourcedir/BoredSkullBanAppeals-Core.php" />
+  <remove-file name="$sourcedir/BoredSkullBanAppeals-Staff.php" />
+  <remove-file name="$themedir/BoredSkullBanAppeals.template.php" />
+  <remove-file name="$languagedir/BoredSkullBanAppeals.english.php" />
+  <remove-file name="$boarddir/ban-appeal.php" />
+ </uninstall>
+</package-info>
