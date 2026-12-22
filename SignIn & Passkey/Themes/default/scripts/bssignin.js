@@ -1,8 +1,9 @@
-/* BoredSkull Sign-in & Passkeys 1.0.0 - ISC licence. */
+/* BoredSkull Sign-in & Passkeys 1.1.0 - ISC licence. */
 (function () {
 	'use strict';
 	var cfg = window.bsslConfig;
-	if (!cfg) return;
+	if (!cfg || window.bsslReady) return;
+	window.bsslReady = true;
 
 	function b64uToBuf(s) {
 		s = s.replace(/-/g, '+').replace(/_/g, '/');
@@ -25,34 +26,37 @@
 		if (text) e.textContent = text;
 		return e;
 	}
-
-	/* Button with a brand icon in front of its label. Icons are SVG strings built by the forum itself. */
-	function btn(tag, attrs, text, svg) {
+	/* A button with a brand icon in front of its label. The pictures are in the stylesheet. */
+	function btn(tag, id, attrs, text) {
+		attrs['class'] = 'button bssl_btn bssl_' + id;
 		var b = el(tag, attrs);
-		if (svg) {
-			var i = el('span', { 'class': 'bssl_icon_wrap', 'aria-hidden': 'true' });
-			i.innerHTML = svg;
-			b.appendChild(i);
-		}
+		b.appendChild(el('span', { 'class': 'bssl_icon bssl_icon_' + id, 'aria-hidden': 'true' }));
 		b.appendChild(document.createTextNode(text));
 		return b;
 	}
+	/* Messages go next to the button that was pressed. */
+	function say(near, text) {
+		var box = near.closest('.bssl_add_passkey, .bssl_alt, .bssl_chooser');
+		var s = box && box.querySelector('.bssl_status');
+		if (s) s.textContent = text;
+	}
+
+	/* ---- Signing in ---- */
 
 	/* Only one passkey request can run at a time: the username-box (autofill) request is cancelled before a button press. */
-	var autofillAbort = null;
+	var autofillAbort = null, autofillTimer = 0;
 
-	function getAssertion(conditional) {
-		return fetch(cfg.urls.loginOptions, { credentials: 'same-origin' })
+	function getAssertion(signal) {
+		return fetch(cfg.urls.loginOptions, { credentials: 'same-origin', cache: 'no-store' })
 			.then(function (r) { if (!r.ok) throw new Error(cfg.txt.failed); return r.json(); })
 			.then(function (o) {
 				var req = { publicKey: {
 					challenge: b64uToBuf(o.challenge), rpId: o.rpId, timeout: o.timeout,
 					userVerification: o.userVerification, allowCredentials: []
 				} };
-				if (conditional) {
-					autofillAbort = new AbortController();
+				if (signal) {
 					req.mediation = 'conditional';
-					req.signal = autofillAbort.signal;
+					req.signal = signal;
 				}
 				return navigator.credentials.get(req);
 			});
@@ -72,38 +76,55 @@
 		f.submit();
 	}
 
-	function passkeyLogin(btn) {
-		if (!supported()) { alert(cfg.txt.unsupported); return; }
-		if (autofillAbort) { autofillAbort.abort(); autofillAbort = null; }
-		btn.disabled = true;
-		getAssertion(false)
+	function stopAutofill() {
+		window.clearTimeout(autofillTimer);
+		if (autofillAbort) autofillAbort.abort();
+		autofillAbort = null;
+	}
+
+	/* The forum's challenge lasts 10 minutes, so ask for a new one before a login page that is left open goes stale. */
+	function runAutofill() {
+		stopAutofill();
+		var mine = autofillAbort = new AbortController();
+		autofillTimer = window.setTimeout(runAutofill, 480000);
+		getAssertion(mine.signal).then(sendAssertion).catch(function () {});
+	}
+
+	function passkeyLogin(b) {
+		if (!supported()) { say(b, cfg.txt.unsupported); return; }
+		var again = !!autofillAbort;
+		stopAutofill();
+		b.disabled = true;
+		say(b, '');
+		getAssertion(null)
 			.then(sendAssertion)
 			.catch(function (e) {
-				btn.disabled = false;
-				if (!e || e.name !== 'NotAllowedError' && e.name !== 'AbortError') alert(cfg.txt.failed);
+				b.disabled = false;
+				if (!e || e.name !== 'NotAllowedError' && e.name !== 'AbortError') say(b, cfg.txt.failed);
+				if (again) runAutofill();
 			});
 	}
 
 	/* Passkey autofill: the browser lists this site's passkeys under the username box of the login form. */
-	var autofillStarted = false;
-	function startAutofill(form) {
-		if (autofillStarted || !cfg.autofill || !supported() || !PublicKeyCredential.isConditionalMediationAvailable) return;
+	var autofill = 0;
+	function offerAutofill(form) {
 		var user = form.querySelector('input[name="user"]');
-		if (!user) return;
-		autofillStarted = true;
+		if (!user || user.getAttribute('data-bssl') || !cfg.autofill || !supported() || !window.AbortController || !PublicKeyCredential.isConditionalMediationAvailable) return;
+		user.setAttribute('data-bssl', '1');
 		PublicKeyCredential.isConditionalMediationAvailable().then(function (ok) {
 			if (!ok) return;
 			user.setAttribute('autocomplete', 'username webauthn');
-			getAssertion(true).then(sendAssertion).catch(function () {});
+			if (!autofill++) runAutofill();
 		}).catch(function () {});
 	}
 
-	function passkeyAdd(btn) {
-		var status = btn.parentNode.querySelector('.bssl_status');
-		var nameInput = document.getElementById(btn.getAttribute('data-name-input'));
-		function say(t) { if (status) status.textContent = t; }
-		if (!supported()) { say(cfg.txt.unsupported); return; }
-		btn.disabled = true;
+	/* ---- Adding a passkey ---- */
+
+	function passkeyAdd(b) {
+		var name = document.getElementById(b.getAttribute('data-name-input'));
+		if (!supported()) { say(b, cfg.txt.unsupported); return; }
+		b.disabled = true;
+		say(b, '');
 		fetch(cfg.urls.regOptions, { method: 'POST', credentials: 'same-origin' })
 			.then(function (r) { return r.json(); })
 			.then(function (o) {
@@ -120,19 +141,19 @@
 						clientDataJSON: bufToB64u(cred.response.clientDataJSON),
 						attestationObject: bufToB64u(cred.response.attestationObject),
 						transports: cred.response.getTransports ? cred.response.getTransports() : [],
-						name: nameInput ? nameInput.value : ''
+						name: name ? name.value : ''
 					})
 				});
 			})
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
 				if (res.error) throw new Error(res.error);
-				say(cfg.txt.added);
+				say(b, cfg.txt.added);
 				window.location.reload();
 			})
 			.catch(function (e) {
-				btn.disabled = false;
-				say(e && e.name === 'NotAllowedError' ? cfg.txt.cancelled : (e && e.message ? e.message : cfg.txt.cancelled));
+				b.disabled = false;
+				say(b, e && e.name === 'InvalidStateError' ? cfg.txt.already : e && e.message && e.name !== 'NotAllowedError' && e.name !== 'SyntaxError' ? e.message : cfg.txt.cancelled);
 			});
 	}
 
@@ -144,31 +165,42 @@
 		else passkeyAdd(t);
 	});
 
-	/* Adds "or continue with" buttons under SMF's login form (page and popup) and registration form. */
+	if (!cfg.guest) return;
+
+	/* ---- "Or continue with" under SMF's login form (page and popup) and registration form ---- */
+
 	function inject(form, signup) {
-		if (!form || form.getAttribute('data-bssl')) return;
-		if (signup && !cfg.signup) return;
+		if (!form || form.getAttribute('data-bssl') || (signup && !cfg.signup)) return;
 		form.setAttribute('data-bssl', '1');
+		var row = el('div', { 'class': 'bssl_buttons' });
+		if (cfg.passkeys && !signup) row.appendChild(btn('button', 'passkey', { type: 'button', 'data-bssl-passkey-login': '1' }, cfg.txt.passkey));
+		cfg.providers.forEach(function (p) {
+			row.appendChild(btn('a', p[0], { href: cfg.urls.chooser + ';sa=go;provider=' + p[0] }, (signup ? cfg.txt.signupWith : cfg.txt.continueWith).replace('%1$s', p[1])));
+		});
+		if (cfg.fediverse) row.appendChild(btn('a', 'mastodon', { href: cfg.urls.chooser }, cfg.txt.fediverse));
+		if (!row.children.length) return;
 		var box = el('div', { 'class': 'bssl_alt' });
 		box.appendChild(el('p', { 'class': 'bssl_or' }, cfg.txt.or));
-		var row = el('div', { 'class': 'bssl_buttons' });
-		cfg.providers.forEach(function (p) {
-			row.appendChild(btn('a', { 'class': 'button bssl_btn bssl_' + p.id, href: p.url }, (signup ? cfg.txt.signupWith : cfg.txt.continueWith).replace('%1$s', p.name), p.icon));
-		});
-		if (cfg.fediverse) row.appendChild(btn('a', { 'class': 'button bssl_btn bssl_mastodon', href: cfg.urls.chooser }, cfg.txt.fediverse, cfg.icons.mastodon));
-		if (cfg.passkeys && !signup) row.appendChild(btn('button', { type: 'button', 'class': 'button bssl_btn bssl_passkey', 'data-bssl-passkey-login': '1' }, cfg.txt.passkey, cfg.icons.passkey));
-		if (!row.children.length) return;
 		box.appendChild(row);
+		box.appendChild(el('p', { 'class': 'bssl_status', role: 'status', 'aria-live': 'polite' }));
 		form.appendChild(box);
 	}
 	function scan() {
-		if (!cfg.guest) return;
 		var login = document.getElementById('frmLogin');
-		inject(login, false);
-		if (login) startAutofill(login);
+		/* SMF asks for a password again in the admin area with a form of the same name. */
+		if (login && login.querySelector('input[name="user"]')) {
+			inject(login, false);
+			offerAutofill(login);
+		}
 		inject(document.getElementById('registration'), true);
 	}
 	scan();
-	if (cfg.guest && window.MutationObserver)
-		new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+	/* The login box on other pages arrives after a click. */
+	if (window.MutationObserver) {
+		var due = 0;
+		new MutationObserver(function () {
+			if (due) return;
+			due = window.setTimeout(function () { due = 0; scan(); }, 30);
+		}).observe(document.body, { childList: true, subtree: true });
+	}
 })();

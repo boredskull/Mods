@@ -8,7 +8,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 (function () {
 	'use strict';
@@ -32,18 +32,23 @@
 		time: q('.topicpeek_time'),
 		unapproved: q('.topicpeek_flag_unapproved'),
 		locked: q('.topicpeek_flag_locked'),
+		poll: q('.topicpeek_flag_poll'),
 		loading: q('.topicpeek_loading'),
 		error: q('.topicpeek_error'),
+		readError: q('.topicpeek_error_read'),
 		ignored: q('.topicpeek_ignored'),
 		reveal: q('.topicpeek_reveal'),
 		post: q('.topicpeek_post'),
 		body: q('.topicpeek_body'),
 		modified: q('.topicpeek_modified'),
+		likes: q('.topicpeek_likes'),
 		attachments: q('.topicpeek_attachments'),
 		attachList: q('.topicpeek_attachments ul'),
 		open: q('.topicpeek_open'),
 		latest: q('.topicpeek_latest'),
 		unread: q('.topicpeek_unread'),
+		reply: q('.topicpeek_reply'),
+		read: q('.topicpeek_read'),
 		prev: q('.topicpeek_prev'),
 		next: q('.topicpeek_next'),
 		close: q('.topicpeek_close')
@@ -51,7 +56,11 @@
 
 	var allowed = (sheet.getAttribute('data-allowed') || '').split(',').filter(Boolean);
 	var buttons = [];
-	var state = { index: -1, which: 'first', controller: null, trigger: null, request: 0, openedAt: 0 };
+	var start = sheet.getAttribute('data-start') === 'unread' ? 'unread' : 'first';
+	// Previews already fetched on this page, so going back to one costs no request.
+	var seen = {};
+	var KEEP = 120000;
+	var state = { index: -1, which: 'first', controller: null, trigger: null, request: 0, openedAt: 0, timer: 0, data: null };
 
 	// Move the sheet to the end of <body> so no theme container clips or transforms it.
 	document.body.appendChild(sheet);
@@ -110,30 +119,40 @@
 		e.preventDefault();
 		e.stopPropagation();
 		state.trigger = btn;
-		show(buttons.indexOf(btn), 'first');
+		show(buttons.indexOf(btn), start);
 	});
 
 	/* ---------- Loading ---------- */
 
-	function url(msg, which, reveal) {
+	function url(msg, rest) {
 		var base = typeof smf_scripturl === 'string' ? smf_scripturl : 'index.php';
-		return base + (base.indexOf('?') === -1 ? '?' : ';') + 'action=topicpeek;m=' + encodeURIComponent(msg) + ';which=' + which + (reveal ? ';reveal=1' : '');
+		return base + (base.indexOf('?') === -1 ? '?' : ';') + 'action=topicpeek;m=' + encodeURIComponent(msg) + ';' + rest;
+	}
+
+	function cancel() {
+		window.clearTimeout(state.timer);
+		if (state.controller)
+			state.controller.abort();
+		state.controller = null;
+	}
+
+	function forget(msg) {
+		['first', 'unread', 'last'].forEach(function (which) { delete seen[msg + which]; });
 	}
 
 	function load(msg, which, reveal) {
-		if (state.controller)
-			state.controller.abort();
 		var opts = { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } };
 		state.controller = window.AbortController ? new AbortController() : null;
 		if (state.controller)
 			opts.signal = state.controller.signal;
-		return fetch(url(msg, which, reveal), opts).then(function (r) {
+		return fetch(url(msg, 'which=' + which + (reveal ? ';reveal=1' : '')), opts).then(function (r) {
 			if (!r.ok)
 				throw new Error(r.status);
 			return r.json();
 		}).then(function (data) {
 			if (!data || data.error || !data.poster || !Array.isArray(data.attachments))
 				throw new Error('peek');
+			seen[msg + which] = { data: data, at: Date.now() };
 			return data;
 		});
 	}
@@ -146,7 +165,8 @@
 	}
 
 	function reset() {
-		[el.author, el.unapproved, el.locked, el.error, el.ignored, el.post, el.modified, el.attachments, el.latest, el.unread].forEach(function (n) { setHidden(n, true); });
+		state.data = null;
+		[el.author, el.unapproved, el.locked, el.poll, el.error, el.readError, el.ignored, el.post, el.modified, el.likes, el.attachments, el.latest, el.unread, el.reply, el.read].forEach(function (n) { setHidden(n, true); });
 		setHidden(el.loading, false);
 		el.body.textContent = '';
 		el.attachList.textContent = '';
@@ -191,6 +211,10 @@
 
 		el.modified.textContent = data.modified || '';
 		setHidden(el.modified, !data.modified || data.ignored);
+		if (el.likes) {
+			el.likes.textContent = data.likes || '';
+			setHidden(el.likes, !data.likes);
+		}
 
 		data.attachments.forEach(function (att) {
 			var li = document.createElement('li');
@@ -207,10 +231,12 @@
 		setHidden(el.author, false);
 		setHidden(el.unapproved, !data.unapproved);
 		setHidden(el.locked, !data.locked);
+		setHidden(el.poll, !data.poll);
 		setHidden(el.ignored, !data.ignored);
 		setHidden(el.post, !!data.ignored);
+		checkCode();
 
-		el.open.href = data.which === 'last' ? data.msg_href : data.href;
+		el.open.href = data.which === 'first' ? data.href : data.msg_href;
 		if (data.has_last) {
 			el.latest.href = data.last_href;
 			setHidden(el.latest, false);
@@ -221,11 +247,22 @@
 			el.unread.href = unreadLink.href;
 			setHidden(el.unread, false);
 		}
+		if (el.reply && safeUrl(data.reply_href)) {
+			el.reply.href = data.reply_href;
+			setHidden(el.reply, false);
+		}
+		if (el.read) {
+			el.read.disabled = false;
+			setHidden(el.read, !data.is_new || !sessionField());
+		}
 		state.which = data.which;
+		state.data = data;
 		if (el.tabs) {
-			setHidden(el.tabs, !data.has_last);
+			setHidden(el.tabs, !data.has_last && !data.has_unread);
 			Array.prototype.forEach.call(el.tabs.querySelectorAll('.topicpeek_tab'), function (tab) {
-				var active = tab.getAttribute('data-which') === data.which;
+				var name = tab.getAttribute('data-which');
+				var active = name === data.which;
+				setHidden(tab, name === 'last' ? !data.has_last : name === 'unread' && !data.has_unread);
 				tab.setAttribute('aria-pressed', active ? 'true' : 'false');
 				tab.classList.toggle('active', active);
 			});
@@ -233,7 +270,90 @@
 
 		el.scroll.scrollTop = 0;
 		sheet.removeAttribute('aria-busy');
+
+		// Lets other mods set up anything of theirs inside the post.
+		document.dispatchEvent(new CustomEvent('topicpeek:loaded', { detail: { body: el.body, topic: data.topic, msg: data.msg } }));
 	}
+
+	// SMF sets these links up when a page loads, so a post that arrives later needs it done here.
+	function checkCode() {
+		Array.prototype.forEach.call(el.body.querySelectorAll('.bbc_code'), function (code) {
+			var expand = code.previousElementSibling && code.previousElementSibling.querySelector('.smf_expand_code');
+			if (expand && code.scrollHeight > code.clientHeight + 1)
+				expand.classList.remove('hidden');
+		});
+	}
+
+	el.body.addEventListener('click', function (e) {
+		var link = e.target.closest('.smf_select_text, .smf_expand_code, .bbc_img.resized');
+		if (!link)
+			return;
+		if (link.classList.contains('bbc_img')) {
+			if (!link.closest('a'))
+				link.classList.toggle('original_size');
+			return;
+		}
+		e.preventDefault();
+		if (link.classList.contains('smf_select_text')) {
+			if (typeof window.smfSelectText === 'function')
+				window.smfSelectText(link);
+			return;
+		}
+		var open = link.parentNode.nextElementSibling.classList.toggle('expand_code');
+		link.textContent = link.getAttribute(open ? 'data-shrink-txt' : 'data-expand-txt');
+	});
+
+	/* ---------- Mark as read ---------- */
+
+	function sessionField() {
+		return typeof smf_session_var === 'string' && typeof smf_session_id === 'string' ? encodeURIComponent(smf_session_var) + '=' + encodeURIComponent(smf_session_id) : '';
+	}
+
+	if (el.read)
+		el.read.addEventListener('click', function () {
+			var data = state.data;
+			var msg = state.index > -1 && buttons[state.index].getAttribute('data-msg');
+			if (!data || !msg)
+				return;
+			el.read.disabled = true;
+			setHidden(el.readError, true);
+			fetch(url(msg, 'sa=read;last=' + data.newest), {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+				body: sessionField()
+			}).then(function (r) {
+				if (!r.ok)
+					throw new Error(r.status);
+				return r.json();
+			}).then(function (result) {
+				forget(msg);
+				if (result.read) {
+					var icon = document.getElementById('newicon' + msg);
+					if (icon)
+						icon.parentNode.removeChild(icon);
+				}
+				if (state.data === data) {
+					var focused = document.activeElement === el.read || document.activeElement === document.body;
+					setHidden(el.read, true);
+					setHidden(el.unread, true);
+					// Keep the First unread tab only if it's the one being read.
+					var tab = el.tabs && el.tabs.querySelector('[data-which="unread"]');
+					if (tab && state.which !== 'unread') {
+						setHidden(tab, true);
+						setHidden(el.tabs, !data.has_last);
+					}
+					if (focused)
+						el.open.focus();
+				}
+			}).catch(function () {
+				if (state.data === data) {
+					el.read.disabled = false;
+					setHidden(el.readError, false);
+					el.scroll.scrollTop = 0;
+				}
+			});
+		});
 
 	function fail() {
 		setHidden(el.loading, true);
@@ -241,7 +361,7 @@
 		sheet.removeAttribute('aria-busy');
 	}
 
-	function show(index, which, reveal) {
+	function show(index, which, reveal, wait) {
 		if (index < 0 || index >= buttons.length)
 			return;
 
@@ -260,7 +380,7 @@
 		el.next.disabled = index === buttons.length - 1;
 
 		// Until the post arrives, show what the list already knows.
-		if (which === 'first' && !reveal) {
+		if (msg !== state.msg) {
 			el.subject.textContent = link ? link.textContent : '';
 			el.board.textContent = '';
 			el.stats.textContent = '';
@@ -270,6 +390,8 @@
 				el.open.href = link.href;
 		}
 
+		state.msg = msg;
+		cancel();
 		reset();
 
 		if (!sheet.open) {
@@ -278,17 +400,31 @@
 			sheet.showModal();
 		}
 
-		load(msg, which, reveal).then(function (data) {
-			if (sheet.open && state.request === request) {
-				try { render(data); } catch (err) { reset(); fail(); }
-			}
-		}, function (err) {
-			if (err && err.name === 'AbortError')
-				return;
-			if (sheet.open && state.request === request)
-				fail();
-		});
+		var kept = !reveal && seen[msg + which];
+		if (kept && Date.now() - kept.at < KEEP) {
+			finish(kept.data);
+			return;
+		}
 
+		// Skimming past topics with the arrow keys only fetches the one it stops on.
+		if (wait)
+			state.timer = window.setTimeout(fetchIt, 150);
+		else
+			fetchIt();
+
+		function fetchIt() {
+			load(msg, which, reveal).then(function (data) {
+				if (sheet.open && state.request === request)
+					finish(data);
+			}, function (err) {
+				if ((!err || err.name !== 'AbortError') && sheet.open && state.request === request)
+					fail();
+			});
+		}
+
+		function finish(data) {
+			try { render(data); } catch (err) { reset(); fail(); }
+		}
 	}
 
 	function step(dir) {
@@ -296,7 +432,7 @@
 
 		if (target >= 0 && target < buttons.length) {
 			state.trigger = buttons[target];
-			show(target, 'first');
+			show(target, start, false, true);
 		}
 	}
 
@@ -356,9 +492,8 @@
 		if (sheet.open)
 			return;
 		++state.request;
-		if (state.controller)
-			state.controller.abort();
-		state.controller = null;
+		cancel();
+		state.msg = null;
 		reset();
 		sheet.removeAttribute('aria-busy');
 

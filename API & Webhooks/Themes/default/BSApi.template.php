@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull API & Webhooks 1.0.0 templates. ISC licence. */
+/** BoredSkull API & Webhooks 1.1.0 templates. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 
 function template_bsapi_e($s)
@@ -10,6 +10,19 @@ function template_bsapi_e($s)
 function template_bsapi_name($s)
 {
 	return template_bsapi_e(un_htmlspecialchars((string) $s));
+}
+
+/** The name of a key or webhook. Emoji come back as codes from databases without utf8mb4. */
+function template_bsapi_label($s)
+{
+	return template_bsapi_e(preg_replace_callback('~&#(\d{5,7});~', function ($m) { return html_entity_decode($m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8'); }, (string) $s));
+}
+
+/** What was typed in a form that couldn't be saved, or the usual value. */
+function template_bsapi_typed($button, $field, $default = '')
+{
+	global $context;
+	return isset($context['bsapi_form'][$button]) ? (isset($context['bsapi_form'][$field]) ? $context['bsapi_form'][$field] : (is_array($default) ? array() : '')) : $default;
 }
 
 function template_bsapi_token()
@@ -49,6 +62,7 @@ function template_bsapi_css()
 	<style>
 		.bsapi_actions { white-space: normal; }
 		.bsapi_actions .button { float: none; display: inline-block; margin: 2px 1px; }
+		.bsapi_said { overflow-wrap: anywhere; opacity: .75; }
 		.bsapi_actions label { display: inline-block; margin: 2px 4px; }
 	</style>';
 }
@@ -149,7 +163,7 @@ function template_bsapi_key_rows($keys, $url, $admin)
 		$dead = (int) $k['revoked'] || ((int) $k['expires_at'] && (int) $k['expires_at'] < time());
 		echo '
 				<tr class="windowbg', $dead ? ' bsapi_dead" style="opacity: .6' : '', '">
-					<td><strong>', template_bsapi_e($k['name']), '</strong><br><code class="smalltext">', template_bsapi_e($k['token_prefix']), '…</code>', $admin ? ' <span class="smalltext">' . ($k['kind'] === 'app' ? $txt['bsapi_kind_app'] : $txt['bsapi_kind_member']) . '</span>' : '', '</td>',
+					<td><strong>', template_bsapi_label($k['name']), '</strong><br><code class="smalltext">', template_bsapi_e($k['token_prefix']), '…</code>', $admin ? ' <span class="smalltext">' . ($k['kind'] === 'app' ? $txt['bsapi_kind_app'] : $txt['bsapi_kind_member']) . '</span>' : '', '</td>',
 					$admin ? '<td>' . template_bsapi_name(isset($k['real_name']) ? $k['real_name'] : '#' . (int) $k['id_member']) . '</td>' : '', '
 					<td class="smalltext">', template_bsapi_e(implode(', ', $k['scope_list'])), '</td>
 					<td class="smalltext">', (int) $k['last_used'] ? timeformat((int) $k['last_used']) . ($admin && !empty($k['last_ip']) ? '<br>' . template_bsapi_e($k['last_ip']) : '') : $txt['bsapi_never'], '</td>
@@ -178,20 +192,28 @@ function template_bsapi_tab_keys()
 	echo '
 	<div class="cat_bar"><h3 class="catbg">', $txt['bsapi_tab_keys'], '</h3></div>
 	<div class="windowbg">';
+	if (!empty($context['bsapi_member_keys_off']) && in_array('member', array_column($context['bsapi_keys'], 'kind'), true))
+		echo '<div class="noticebox">', $txt['bsapi_member_keys_off'], '</div>';
 	template_bsapi_key_rows($context['bsapi_keys'], $url, true);
 	echo '
 	</div>';
 	if (!empty($context['bsapi_key_edit']))
 	{
 		$k = $context['bsapi_key_edit'];
+		$typed = template_bsapi_typed('update', 'name', null) !== null;
+		$k['name'] = template_bsapi_typed('update', 'name', $k['name']);
+		$k['ip_allow'] = template_bsapi_typed('update', 'ip_allow', $k['ip_allow']);
+		$k['rate_limit'] = template_bsapi_typed('update', 'rate', $k['rate_limit']);
+		$k['scope_list'] = (array) template_bsapi_typed('update', 'scopes', $k['scope_list']);
+		$expires = $typed ? template_bsapi_typed('update', 'expires') : ((int) $k['expires_at'] ? gmdate('Y-m-d', (int) $k['expires_at']) : '');
 		echo '
-	<div class="cat_bar"><h3 class="catbg">', $txt['bsapi_edit_key'], ': ', template_bsapi_e($k['name']), '</h3></div>
+	<div class="cat_bar"><h3 class="catbg">', $txt['bsapi_edit_key'], ': ', template_bsapi_label($k['name']), '</h3></div>
 	<div class="windowbg">
 		<form method="post" action="', template_bsapi_e($url), '">
 			<dl class="settings">
-				<dt><label for="bsapi_ename">', $txt['bsapi_key_name'], '</label></dt><dd><input type="text" id="bsapi_ename" name="name" maxlength="80" size="40" required value="', template_bsapi_e($k['name']), '"></dd>
+				<dt><label for="bsapi_ename">', $txt['bsapi_key_name'], '</label></dt><dd><input type="text" id="bsapi_ename" name="name" maxlength="80" size="40" required value="', template_bsapi_label($k['name']), '"></dd>
 				<dt>', $txt['bsapi_owner'], '</dt><dd>', template_bsapi_name(isset($k['real_name']) ? $k['real_name'] : '#' . (int) $k['id_member']), ' <span class="smalltext">(', $k['kind'] === 'app' ? $txt['bsapi_kind_app'] : $txt['bsapi_kind_member'], ')</span></dd>
-				<dt><label for="bsapi_eexp">', $txt['bsapi_expires'], '</label><br><span class="smalltext">', $txt['bsapi_expires_date_help'], '</span></dt><dd><input type="date" id="bsapi_eexp" name="expires" value="', (int) $k['expires_at'] ? gmdate('Y-m-d', (int) $k['expires_at']) : '', '"></dd>
+				<dt><label for="bsapi_eexp">', $txt['bsapi_expires'], '</label><br><span class="smalltext">', $txt['bsapi_expires_date_help'], '</span></dt><dd><input type="date" id="bsapi_eexp" name="expires" value="', template_bsapi_e($expires), '"></dd>
 				<dt><label for="bsapi_eip">', $txt['bsapi_ip_allow'], '</label><br><span class="smalltext">', $txt['bsapi_ip_help'], '</span></dt><dd><input type="text" id="bsapi_eip" name="ip_allow" maxlength="255" size="40" value="', template_bsapi_e($k['ip_allow']), '"></dd>
 				<dt><label for="bsapi_erate">', $txt['bsapi_rate_key'], '</label></dt><dd><input type="number" id="bsapi_erate" name="rate" min="0" max="10000" value="', (int) $k['rate_limit'], '"> <span class="smalltext">', $txt['bsapi_zero_default'], '</span></dd>
 				<dt>', $txt['bsapi_scopes'], '</dt><dd>';
@@ -209,13 +231,13 @@ function template_bsapi_tab_keys()
 		<p class="smalltext">', $txt['bsapi_app_key_help'], '</p>
 		<form method="post" action="', template_bsapi_e($url), '">
 			<dl class="settings">
-				<dt><label for="bsapi_kname">', $txt['bsapi_key_name'], '</label></dt><dd><input type="text" id="bsapi_kname" name="name" maxlength="80" size="40" required></dd>
-				<dt><label for="bsapi_owner">', $txt['bsapi_owner_id'], '</label><br><span class="smalltext">', $txt['bsapi_owner_help'], '</span></dt><dd><input type="number" id="bsapi_owner" name="owner" min="1" value="', (int) $context['bsapi_owner_default'], '"></dd>
-				<dt><label for="bsapi_days">', $txt['bsapi_expires_days'], '</label></dt><dd><input type="number" id="bsapi_days" name="days" min="0" max="3650" value="365"> <span class="smalltext">', $txt['bsapi_zero_never'], '</span></dd>
-				<dt><label for="bsapi_ip">', $txt['bsapi_ip_allow'], '</label><br><span class="smalltext">', $txt['bsapi_ip_help'], '</span></dt><dd><input type="text" id="bsapi_ip" name="ip_allow" maxlength="255" size="40" placeholder="203.0.113.10, 198.51.100.0/24"></dd>
-				<dt><label for="bsapi_rate">', $txt['bsapi_rate_key'], '</label></dt><dd><input type="number" id="bsapi_rate" name="rate" min="0" max="10000" value="0"> <span class="smalltext">', $txt['bsapi_zero_default'], '</span></dd>
+				<dt><label for="bsapi_kname">', $txt['bsapi_key_name'], '</label></dt><dd><input type="text" id="bsapi_kname" name="name" maxlength="80" size="40" required value="', template_bsapi_e(template_bsapi_typed('create', 'name')), '"></dd>
+				<dt><label for="bsapi_owner">', $txt['bsapi_owner_id'], '</label><br><span class="smalltext">', $txt['bsapi_owner_help'], '</span></dt><dd><input type="text" id="bsapi_owner" name="owner" size="40" required value="', template_bsapi_e(template_bsapi_typed('create', 'owner', (int) $context['bsapi_owner_default'])), '"></dd>
+				<dt><label for="bsapi_days">', $txt['bsapi_expires_days'], '</label></dt><dd><input type="number" id="bsapi_days" name="days" min="0" max="3650" value="', (int) template_bsapi_typed('create', 'days', 365), '"> <span class="smalltext">', $txt['bsapi_zero_never'], '</span></dd>
+				<dt><label for="bsapi_ip">', $txt['bsapi_ip_allow'], '</label><br><span class="smalltext">', $txt['bsapi_ip_help'], '</span></dt><dd><input type="text" id="bsapi_ip" name="ip_allow" maxlength="255" size="40" placeholder="203.0.113.10, 198.51.100.0/24" value="', template_bsapi_e(template_bsapi_typed('create', 'ip_allow')), '"></dd>
+				<dt><label for="bsapi_rate">', $txt['bsapi_rate_key'], '</label></dt><dd><input type="number" id="bsapi_rate" name="rate" min="0" max="10000" value="', (int) template_bsapi_typed('create', 'rate', 0), '"> <span class="smalltext">', $txt['bsapi_zero_default'], '</span></dd>
 				<dt>', $txt['bsapi_scopes'], '</dt><dd>';
-	template_bsapi_scope_boxes($context['bsapi_scopes'], array('read'));
+	template_bsapi_scope_boxes($context['bsapi_scopes'], (array) template_bsapi_typed('create', 'scopes', array('read')));
 	echo '</dd>
 			</dl>
 			<button class="button floatnone" name="create" value="1">', $txt['bsapi_create_key'], '</button>
@@ -244,7 +266,7 @@ function template_bsapi_tab_webhooks()
 			$id = (int) $h['id_hook'];
 			echo '
 				<tr class="windowbg">
-					<td><strong>', template_bsapi_e($h['name']), '</strong><br><span class="smalltext">', template_bsapi_e(parse_url($h['url'], PHP_URL_HOST)), ' &middot; ', $txt['bsapi_format_' . $h['format']], '</span></td>
+					<td><strong>', template_bsapi_label($h['name']), '</strong><br><span class="smalltext">', template_bsapi_e(parse_url($h['url'], PHP_URL_HOST)), ' &middot; ', $txt['bsapi_format_' . $h['format']], '</span></td>
 					<td class="smalltext">', template_bsapi_e(implode(', ', $h['event_list'])), '</td>
 					<td class="smalltext">', (int) $h['last_sent'] ? timeformat((int) $h['last_sent']) . ' &middot; HTTP ' . (int) $h['last_status'] : $txt['bsapi_never'], (int) $h['fail_count'] ? '<br>' . sprintf($txt['bsapi_fail_count'], (int) $h['fail_count']) : '', '</td>
 					<td>', (int) $h['enabled'] ? $txt['bsapi_yes'] : $txt['bsapi_no'], '</td>
@@ -275,7 +297,7 @@ function template_bsapi_tab_webhooks()
 	<div class="windowbg">
 		<form method="post" action="', template_bsapi_e($url), '">
 			<dl class="settings">
-				<dt><label for="bsapi_hname">', $txt['bsapi_hook_name'], '</label></dt><dd><input type="text" id="bsapi_hname" name="name" maxlength="80" size="40" required value="', template_bsapi_e($h['name']), '"></dd>
+				<dt><label for="bsapi_hname">', $txt['bsapi_hook_name'], '</label></dt><dd><input type="text" id="bsapi_hname" name="name" maxlength="80" size="40" required value="', template_bsapi_label($h['name']), '"></dd>
 				<dt><label for="bsapi_hurl">', $txt['bsapi_hook_url'], '</label><br><span class="smalltext">', $txt['bsapi_url_help'], '</span></dt><dd><input type="url" id="bsapi_hurl" name="url" maxlength="255" size="60" required placeholder="https://" value="', template_bsapi_e($h['url']), '"></dd>
 				<dt><label for="bsapi_hformat">', $txt['bsapi_format'], '</label></dt><dd><select id="bsapi_hformat" name="format">';
 		foreach (array('json', 'discord', 'slack') as $f)
@@ -309,7 +331,7 @@ function template_bsapi_tab_webhooks()
 	}
 
 	echo '
-	<div class="cat_bar"><h3 class="catbg">', $txt['bsapi_deliveries'], $context['bsapi_log_hook'] && isset($context['bsapi_hooks'][$context['bsapi_log_hook']]) ? ': ' . template_bsapi_e($context['bsapi_hooks'][$context['bsapi_log_hook']]['name']) : '', '</h3></div>
+	<div class="cat_bar"><h3 class="catbg">', $txt['bsapi_deliveries'], $context['bsapi_log_hook'] && isset($context['bsapi_hooks'][$context['bsapi_log_hook']]) ? ': ' . template_bsapi_label($context['bsapi_hooks'][$context['bsapi_log_hook']]['name']) : '', '</h3></div>
 	<div class="windowbg">
 		<p class="smalltext">', $txt['bsapi_retry_help'], '</p>';
 	if (!$context['bsapi_deliveries'])
@@ -326,9 +348,9 @@ function template_bsapi_tab_webhooks()
 			echo '
 				<tr class="windowbg">
 					<td>', (int) $d['id_delivery'], '</td>
-					<td>', template_bsapi_e($hn), '</td>
+					<td>', template_bsapi_label($hn), '</td>
 					<td><code>', template_bsapi_e($d['event']), '</code><details class="smalltext"><summary>', $txt['bsapi_payload'], '</summary><pre style="white-space: pre-wrap; max-width: 40em; max-height: 16em; overflow: auto;">', template_bsapi_e(mb_substr(json_encode(json_decode((string) $d['payload'], true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 0, 6000)), '</pre></details></td>
-					<td>', isset($txt['bsapi_st_' . $d['status']]) ? $txt['bsapi_st_' . $d['status']] : template_bsapi_e($d['status']), (int) $d['response_code'] ? ' (HTTP ' . (int) $d['response_code'] . ')' : '', $d['status'] === 'pending' && (int) $d['next_try'] > time() ? '<br><span class="smalltext">' . $txt['bsapi_next_try'] . ' ' . timeformat((int) $d['next_try']) . '</span>' : '', '</td>
+					<td>', isset($txt['bsapi_st_' . $d['status']]) ? $txt['bsapi_st_' . $d['status']] : template_bsapi_e($d['status']), (int) $d['response_code'] ? ' (HTTP ' . (int) $d['response_code'] . ')' : '', $d['status'] === 'pending' && (int) $d['next_try'] > time() ? '<br><span class="smalltext">' . $txt['bsapi_next_try'] . ' ' . timeformat((int) $d['next_try']) . '</span>' : '', (string) $d['response'] !== '' ? '<br><span class="smalltext bsapi_said">' . template_bsapi_label($d['response']) . '</span>' : '', '</td>
 					<td>', (int) $d['attempts'], '</td>
 					<td class="smalltext">', timeformat((int) $d['created_at']), '</td>
 					<td>';
@@ -358,7 +380,7 @@ function template_bsapi_tab_log()
 			<input type="hidden" name="action" value="admin"><input type="hidden" name="area" value="modsettings"><input type="hidden" name="sa" value="bsapi"><input type="hidden" name="tab" value="log">
 			<label>', $txt['bsapi_log_key'], ' <select name="key"><option value="-1">', $txt['bsapi_all'], '</option><option value="0"', $f['key'] === 0 ? ' selected' : '', '>', $txt['bsapi_no_key'], '</option>';
 	foreach ($context['bsapi_log_keys'] as $id => $name)
-		echo '<option value="', $id, '"', $f['key'] === $id ? ' selected' : '', '>', template_bsapi_e($name), '</option>';
+		echo '<option value="', $id, '"', $f['key'] === $id ? ' selected' : '', '>', template_bsapi_label($name), '</option>';
 	echo '</select></label>
 			<label>', $txt['bsapi_status'], ' <select name="status"><option value="">', $txt['bsapi_all'], '</option>';
 	foreach (array('ok', 'client', 'limited', 'server') as $st)
@@ -383,7 +405,7 @@ function template_bsapi_tab_log()
 					<td class="smalltext">', timeformat((int) $l['logged_at']), '</td>
 					<td><code>', template_bsapi_e($l['method'] . ' /' . $l['route']), '</code></td>
 					<td><strong style="color: ', $colour, ';">', $st, '</strong></td>
-					<td class="smalltext">', (int) $l['id_key'] ? template_bsapi_e($l['key_name'] !== null ? $l['key_name'] : '#' . (int) $l['id_key']) : $txt['bsapi_no_key'], '</td>
+					<td class="smalltext">', (int) $l['id_key'] ? template_bsapi_label($l['key_name'] !== null ? $l['key_name'] : '#' . (int) $l['id_key']) : $txt['bsapi_no_key'], '</td>
 					<td class="smalltext">', template_bsapi_e($l['ip']), '</td>
 				</tr>';
 		}
@@ -487,13 +509,13 @@ function template_bsapi_profile()
 	<div class="windowbg">
 		<form method="post" action="', template_bsapi_e($context['bsapi_url']), '">
 			<dl class="settings">
-				<dt><label for="bsapi_pname">', $txt['bsapi_key_name'], '</label><br><span class="smalltext">', $txt['bsapi_key_name_help'], '</span></dt><dd><input type="text" id="bsapi_pname" name="name" maxlength="80" size="40" required></dd>
+				<dt><label for="bsapi_pname">', $txt['bsapi_key_name'], '</label><br><span class="smalltext">', $txt['bsapi_key_name_help'], '</span></dt><dd><input type="text" id="bsapi_pname" name="name" maxlength="80" size="40" required value="', template_bsapi_e(template_bsapi_typed('create', 'name')), '"></dd>
 				<dt><label for="bsapi_pdays">', $txt['bsapi_expires'], '</label></dt><dd><select id="bsapi_pdays" name="days">';
 	foreach (array(30, 90, 365, 0) as $d)
-		echo '<option value="', $d, '"', $d === 90 ? ' selected' : '', '>', $d ? sprintf($txt['bsapi_days_n'], $d) : $txt['bsapi_never'], '</option>';
+		echo '<option value="', $d, '"', $d === (int) template_bsapi_typed('create', 'days', 90) ? ' selected' : '', '>', $d ? sprintf($txt['bsapi_days_n'], $d) : $txt['bsapi_never'], '</option>';
 	echo '</select></dd>
 				<dt>', $txt['bsapi_scopes'], '</dt><dd>';
-	template_bsapi_scope_boxes($context['bsapi_scopes'], array('read'));
+	template_bsapi_scope_boxes($context['bsapi_scopes'], (array) template_bsapi_typed('create', 'scopes', array('read')));
 	echo '</dd>
 			</dl>
 			<button class="button floatnone" name="create" value="1">', $txt['bsapi_create_key'], '</button>

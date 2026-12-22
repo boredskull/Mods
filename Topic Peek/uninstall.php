@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
@@ -18,7 +18,7 @@ global $smcFunc;
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}settings
 	WHERE variable IN ({array_string:settings})',
-	array('settings' => array('topicpeek_enabled', 'topicpeek_guests', 'topicpeek_button', 'topicpeek_side', 'topicpeek_last', 'topicpeek_show_attachments', 'topicpeek_unread', 'topicpeek_exclude_boards'))
+	array('settings' => array('topicpeek_enabled', 'topicpeek_guests', 'topicpeek_button', 'topicpeek_side', 'topicpeek_start', 'topicpeek_last', 'topicpeek_tools', 'topicpeek_show_attachments', 'topicpeek_unread', 'topicpeek_exclude_boards'))
 );
 
 $smcFunc['db_query']('', '

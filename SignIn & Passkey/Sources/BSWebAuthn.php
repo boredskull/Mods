@@ -18,7 +18,9 @@ function BSWA_b64u_encode($bin)
 
 function BSWA_b64u_decode($s)
 {
-	$s = strtr((string) $s, '-_', '+/');
+	if (!is_string($s))
+		throw new BSWA_Error('Invalid base64url data');
+	$s = strtr($s, '-_', '+/');
 	$pad = strlen($s) % 4;
 	if ($pad)
 		$s .= str_repeat('=', 4 - $pad);
@@ -34,8 +36,11 @@ function BSWA_b64u_decode($s)
 
 function BSWA_cbor_decode($data, &$offset = 0, $depth = 0)
 {
-	if ($depth > 16)
-		throw new BSWA_Error('CBOR too deep');
+	static $items = 0;
+	if ($depth === 0)
+		$items = 0;
+	if ($depth > 16 || ++$items > 2000)
+		throw new BSWA_Error('CBOR too deep or too long');
 	if ($offset >= strlen($data))
 		throw new BSWA_Error('CBOR truncated');
 	$ib = ord($data[$offset++]);
@@ -50,6 +55,9 @@ function BSWA_cbor_decode($data, &$offset = 0, $depth = 0)
 			return true;
 		if ($info === 22 || $info === 23)
 			return null;
+		$size = array(25 => 2, 26 => 4, 27 => 8);
+		if (isset($size[$info]) && $offset + $size[$info] > strlen($data))
+			throw new BSWA_Error('CBOR truncated');
 		if ($info === 25)
 		{
 			$offset += 2;
@@ -79,7 +87,7 @@ function BSWA_cbor_decode($data, &$offset = 0, $depth = 0)
 			return -1 - $len;
 		case 2:
 		case 3:
-			if ($offset + $len > strlen($data))
+			if ($len > strlen($data) - $offset)
 				throw new BSWA_Error('CBOR truncated');
 			$v = substr($data, $offset, $len);
 			$offset += $len;
@@ -123,6 +131,9 @@ function BSWA_cbor_length($data, &$offset, $info)
 	for ($i = 0; $i < $n; $i++)
 		$v = ($v << 8) | ord($data[$offset + $i]);
 	$offset += $n;
+	// Nothing here is anywhere near this long, and an 8-byte length can come out negative.
+	if ($v < 0 && $n === 8)
+		throw new BSWA_Error('CBOR length out of range');
 	return $v;
 }
 
@@ -231,7 +242,15 @@ function BSWA_parse_auth_data($ad, $expect_credential)
 	return $out;
 }
 
-function BSWA_check_client_data($json, $type, $challenge, $origin)
+/** The challenge a browser says it is answering, to look up which of ours it was. */
+function BSWA_challenge_of($client_data)
+{
+	$c = is_string($client_data) ? json_decode((string) base64_decode(strtr($client_data, '-_', '+/')), true) : null;
+	return is_array($c) && isset($c['challenge']) && is_string($c['challenge']) && preg_match('/^[A-Za-z0-9_-]{20,100}$/', $c['challenge']) ? $c['challenge'] : '';
+}
+
+/** $origins: every address this forum answers to. */
+function BSWA_check_client_data($json, $type, $challenge, $origins)
 {
 	$c = json_decode($json, true);
 	if (!is_array($c))
@@ -240,7 +259,7 @@ function BSWA_check_client_data($json, $type, $challenge, $origin)
 		throw new BSWA_Error('Wrong ceremony type');
 	if (!isset($c['challenge']) || !hash_equals(BSWA_b64u_encode($challenge), (string) $c['challenge']))
 		throw new BSWA_Error('Challenge mismatch');
-	if (!isset($c['origin']) || !hash_equals($origin, (string) $c['origin']))
+	if (!isset($c['origin']) || !in_array($c['origin'], (array) $origins, true))
 		throw new BSWA_Error('Origin mismatch');
 	if (!empty($c['crossOrigin']))
 		throw new BSWA_Error('Cross-origin requests are not allowed');
@@ -251,10 +270,10 @@ function BSWA_check_client_data($json, $type, $challenge, $origin)
  * Verifies navigator.credentials.create() output.
  * $resp: clientDataJSON, attestationObject (base64url). Returns the credential to store.
  */
-function BSWA_verify_registration($resp, $challenge, $origin, $rp_id, $require_uv = true)
+function BSWA_verify_registration($resp, $challenge, $origins, $rp_id, $require_uv = true)
 {
 	$client_json = BSWA_b64u_decode(isset($resp['clientDataJSON']) ? $resp['clientDataJSON'] : '');
-	BSWA_check_client_data($client_json, 'webauthn.create', $challenge, $origin);
+	BSWA_check_client_data($client_json, 'webauthn.create', $challenge, $origins);
 	$off = 0;
 	$att = BSWA_cbor_decode(BSWA_b64u_decode(isset($resp['attestationObject']) ? $resp['attestationObject'] : ''), $off);
 	if (!is_array($att) || !isset($att['authData']))
@@ -283,10 +302,10 @@ function BSWA_verify_registration($resp, $challenge, $origin, $rp_id, $require_u
  * Verifies navigator.credentials.get() output against a stored credential.
  * $resp: clientDataJSON, authenticatorData, signature (base64url). Returns the new sign count.
  */
-function BSWA_verify_assertion($resp, $challenge, $origin, $rp_id, $stored, $require_uv = true)
+function BSWA_verify_assertion($resp, $challenge, $origins, $rp_id, $stored, $require_uv = true)
 {
 	$client_json = BSWA_b64u_decode(isset($resp['clientDataJSON']) ? $resp['clientDataJSON'] : '');
-	BSWA_check_client_data($client_json, 'webauthn.get', $challenge, $origin);
+	BSWA_check_client_data($client_json, 'webauthn.get', $challenge, $origins);
 	$raw_ad = BSWA_b64u_decode(isset($resp['authenticatorData']) ? $resp['authenticatorData'] : '');
 	$ad = BSWA_parse_auth_data($raw_ad, false);
 	if (!hash_equals(hash('sha256', $rp_id, true), $ad['rp_id_hash']))
@@ -304,7 +323,7 @@ function BSWA_verify_assertion($resp, $challenge, $origin, $rp_id, $stored, $req
 		throw new BSWA_Error('Signature check failed');
 	// A counter that goes backwards suggests a cloned authenticator. Many passkeys always report 0.
 	$old = (int) $stored['sign_count'];
-	if ($old > 0 && $ad['sign_count'] > 0 && $ad['sign_count'] <= $old)
+	if (($old > 0 || $ad['sign_count'] > 0) && $ad['sign_count'] <= $old)
 		throw new BSWA_Error('Signature counter did not increase');
 	return $ad['sign_count'];
 }

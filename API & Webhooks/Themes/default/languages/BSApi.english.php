@@ -1,5 +1,5 @@
 <?php
-// BoredSkull API & Webhooks 1.0.0 - English. ISC licence.
+// BoredSkull API & Webhooks 1.1.0 - English. ISC licence.
 
 $txt['bsapi_title'] = 'API & Webhooks';
 $txt['bsapi_desc'] = 'A REST API for your forum and the BoredSkull ecosystem, with signed webhooks. Every key acts as a real member and can never do more than that member is allowed to.';
@@ -9,7 +9,7 @@ $txt['bsapi_profile_help'] = 'Personal keys let apps and scripts use the forum a
 
 // Scheduled task
 $txt['scheduled_task_bsapi_deliver'] = 'API & Webhooks deliveries';
-$txt['scheduled_task_desc_bsapi_deliver'] = 'Sends queued webhook deliveries and retries failed ones.';
+$txt['scheduled_task_desc_bsapi_deliver'] = 'Sends queued webhook deliveries and retries failed ones. New events bring it forward, so it doesn\'t need to run more often.';
 
 // Automation Rules bridge
 $txt['bsapi_bsar_trigger'] = 'API: external event';
@@ -24,10 +24,12 @@ $txt['bsapi_tab_settings'] = 'Settings';
 
 // Scopes
 $txt['bsapi_scope_read'] = 'Read boards, topics and posts the owner can see';
-$txt['bsapi_scope_read_members'] = 'Read public member profiles';
-$txt['bsapi_scope_write_posts'] = 'Start topics and reply';
-$txt['bsapi_scope_read_pm'] = 'Read the owner\'s personal messages';
+$txt['bsapi_scope_read_members'] = 'Read the member list and public profiles';
+$txt['bsapi_scope_write_posts'] = 'Start topics, reply, like, and edit or delete posts';
+$txt['bsapi_scope_read_pm'] = 'Read the owner\'s personal messages and mark them read';
 $txt['bsapi_scope_write_pm'] = 'Send personal messages';
+$txt['bsapi_scope_alerts'] = 'See the owner\'s alerts and unread topics, and mark them read';
+$txt['bsapi_scope_moderate'] = 'Moderate: approve, lock, stick, move and remove topics, where the owner may';
 $txt['bsapi_scope_federation'] = 'Federation status and federated posting';
 $txt['bsapi_scope_automation'] = 'Send events to Automation Rules';
 
@@ -37,7 +39,10 @@ $txt['bsapi_ev_post_created'] = 'Post created';
 $txt['bsapi_ev_post_edited'] = 'Post edited';
 $txt['bsapi_ev_post_deleted'] = 'Post deleted';
 $txt['bsapi_ev_topic_deleted'] = 'Topic deleted';
+$txt['bsapi_ev_post_pending'] = 'Post waiting for approval (needs "private boards" ticked)';
+$txt['bsapi_ev_post_liked'] = 'Post liked';
 $txt['bsapi_ev_member_registered'] = 'Member registered';
+$txt['bsapi_ev_member_deleted'] = 'Member deleted';
 $txt['bsapi_ev_federation_follow'] = 'Remote account followed';
 $txt['bsapi_ev_federation_unfollow'] = 'Remote account unfollowed';
 $txt['bsapi_ev_federation_inbound_post'] = 'Post received from the fediverse';
@@ -57,6 +62,25 @@ $txt['bsapi_ev_blogs_entry_published'] = 'Blog entry published';
 $txt['bsapi_ev_reactions_received'] = 'Reactions received';
 $txt['bsapi_ev_forms_submitted'] = 'Topic form submitted';
 $txt['bsapi_ev_automation_rule_done'] = 'Automation rule completed';
+$txt['bsapi_ev_wiki_edited'] = 'Wiki post edited';
+$txt['bsapi_ev_member_status_changed'] = 'Member changed their status';
+$txt['bsapi_ev_reply_email_received'] = 'Email reply received';
+$txt['bsapi_ev_reply_email_published'] = 'Email reply posted';
+$txt['bsapi_ev_store_order_created'] = 'Order placed';
+$txt['bsapi_ev_store_order_paid'] = 'Order paid';
+$txt['bsapi_ev_store_order_fulfilled'] = 'Order completed';
+$txt['bsapi_ev_store_order_cancelled'] = 'Order cancelled';
+$txt['bsapi_ev_store_order_refunded'] = 'Order refunded';
+$txt['bsapi_ev_ads_order_created'] = 'Ad order placed';
+$txt['bsapi_ev_ads_order_paid'] = 'Ad order paid';
+$txt['bsapi_ev_ads_order_cancelled'] = 'Ad order cancelled';
+$txt['bsapi_ev_ads_order_refunded'] = 'Ad order refunded';
+$txt['bsapi_ev_ads_campaign_review'] = 'Campaign waiting for review';
+$txt['bsapi_ev_ads_campaign_live'] = 'Campaign started';
+$txt['bsapi_ev_ads_campaign_rejected'] = 'Campaign rejected';
+$txt['bsapi_ev_ads_campaign_expiring'] = 'Campaign ending soon';
+$txt['bsapi_ev_ads_campaign_expired'] = 'Campaign ended';
+$txt['bsapi_ev_ads_share_review'] = 'Ad share waiting for review';
 
 // Module names for reserved events
 $txt['bsapi_mod_federation'] = 'Federation';
@@ -68,10 +92,15 @@ $txt['bsapi_mod_events'] = 'Event Manager';
 $txt['bsapi_mod_gallery'] = 'Media Gallery';
 $txt['bsapi_mod_downloads'] = 'Downloads';
 $txt['bsapi_mod_classifieds'] = 'Classifieds';
-$txt['bsapi_mod_blogs'] = 'Blogs';
+$txt['bsapi_mod_blogs'] = 'Blogs Pro';
 $txt['bsapi_mod_reactions'] = 'Enhanced Reactions';
 $txt['bsapi_mod_forms'] = 'Topic Forms';
 $txt['bsapi_mod_automation'] = 'Automation Rules';
+$txt['bsapi_mod_wiki'] = 'Wiki Posts';
+$txt['bsapi_mod_status'] = 'Custom User Status';
+$txt['bsapi_mod_reply_email'] = 'Reply by Email';
+$txt['bsapi_mod_store'] = 'Skull Store';
+$txt['bsapi_mod_ads'] = 'AdPro';
 
 // Overview
 $txt['bsapi_off_notice'] = 'The API is switched off. Turn it on under Settings.';
@@ -103,13 +132,14 @@ $txt['bsapi_app_key_help'] = 'App keys are for integrations you run: bots, sites
 $txt['bsapi_key_name'] = 'Name';
 $txt['bsapi_key_name_help'] = 'So you know what it is for, e.g. "Phone app" or "Discord bot".';
 $txt['bsapi_owner'] = 'Owner';
-$txt['bsapi_owner_id'] = 'Owner member ID';
-$txt['bsapi_owner_help'] = 'The key acts as this member.';
+$txt['bsapi_owner_id'] = 'Owner';
+$txt['bsapi_member_keys_off'] = 'Personal keys are switched off under Settings, so the ones listed here don\'t work.';
+$txt['bsapi_owner_help'] = 'A member\'s name or ID. The key acts as this member.';
 $txt['bsapi_expires'] = 'Expires';
 $txt['bsapi_expires_days'] = 'Expires after (days)';
 $txt['bsapi_zero_never'] = '0 = never';
 $txt['bsapi_ip_allow'] = 'Allowed IP addresses';
-$txt['bsapi_ip_help'] = 'Optional. IPv4 addresses or ranges, comma separated, e.g. 203.0.113.10, 198.51.100.0/24.';
+$txt['bsapi_ip_help'] = 'Optional. IPv4 or IPv6 addresses or ranges, comma separated, e.g. 203.0.113.10, 198.51.100.0/24, 2001:db8::/32.';
 $txt['bsapi_rate_key'] = 'Requests per minute';
 $txt['bsapi_zero_default'] = '0 = forum default';
 $txt['bsapi_scopes'] = 'Scopes';
@@ -163,7 +193,7 @@ $txt['bsapi_ping'] = 'Send test';
 $txt['bsapi_enable'] = 'Enable';
 $txt['bsapi_disable'] = 'Disable';
 $txt['bsapi_deliveries'] = 'Recent deliveries';
-$txt['bsapi_retry_help'] = 'Failed deliveries are retried after 1 minute, 5 minutes, 30 minutes and 2 hours, then marked failed. Receivers can use X-BSAPI-Delivery to ignore repeats.';
+$txt['bsapi_retry_help'] = 'Failed deliveries are retried after 1 minute, 5 minutes, 30 minutes and 2 hours, then marked failed. If the other side asks us to slow down (HTTP 429), we wait as long as it says. Receivers can use X-BSAPI-Delivery to ignore repeats.';
 $txt['bsapi_event'] = 'Event';
 $txt['bsapi_status'] = 'Status';
 $txt['bsapi_attempts'] = 'Attempts';
@@ -224,8 +254,11 @@ $txt['bsapi_saved'] = 'Saved.';
 $txt['bsapi_err_generic'] = 'That could not be saved.';
 $txt['bsapi_err_scopes'] = 'Choose at least one scope.';
 $txt['bsapi_err_name'] = 'A name (up to 80 characters) is required.';
-$txt['bsapi_err_ip'] = 'Allowed IP addresses must be IPv4 addresses or ranges like 198.51.100.0/24.';
-$txt['bsapi_err_owner'] = 'The owner must be an active member.';
+$txt['bsapi_err_ip'] = 'Allowed IP addresses must be addresses like 203.0.113.10 or ranges like 198.51.100.0/24 or 2001:db8::/32.';
+$txt['bsapi_err_ip_long'] = 'That is too many IP addresses (up to 255 characters). Try a range instead.';
+$txt['bsapi_err_owner'] = 'There is no active member with that name or ID.';
+$txt['bsapi_err_owner_two'] = 'More than one member has that name. Use the member ID instead.';
+$txt['bsapi_err_confirm'] = 'Tick Confirm first.';
 $txt['bsapi_err_url'] = 'The URL must start with https:// and use port 443.';
 $txt['bsapi_err_events'] = 'Choose at least one event.';
 $txt['bsapi_err_base'] = 'The short API address must be a full http(s) address.';

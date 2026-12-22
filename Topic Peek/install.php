@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 if (!defined('SMF'))
@@ -19,7 +19,9 @@ $defaults = array(
 	'topicpeek_guests' => 1,
 	'topicpeek_button' => 'hover',
 	'topicpeek_side' => 'right',
+	'topicpeek_start' => 'first',
 	'topicpeek_last' => 1,
+	'topicpeek_tools' => 1,
 	'topicpeek_show_attachments' => 1,
 	'topicpeek_unread' => 1,
 	'topicpeek_exclude_boards' => '',

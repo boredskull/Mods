@@ -5,7 +5,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 .topicpeek_row .topicpeek_btn {
@@ -198,6 +198,8 @@ dialog.topicpeek img.topicpeek_avatar {
 .topicpeek_group:empty { display: none; }
 .topicpeek_group:not(:empty)::after { content: " \00b7"; }
 dialog.topicpeek .topicpeek_flag { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; }
+/* Room for the icon some themes put in an error box. */
+dialog.topicpeek .topicpeek_error_read { padding-left: 3rem; }
 .topicpeek_loading, .topicpeek_error { margin: 1.5rem 0; text-align: center; }
 [aria-busy="true"] .topicpeek_loading::before {
 	content: "";
@@ -216,7 +218,8 @@ dialog.topicpeek .topicpeek_post { margin: 0; padding: 0; background: none; bord
 dialog.topicpeek .topicpeek_body.inner { margin: 0; padding: 0; border: 0; min-height: 0; overflow-wrap: anywhere; overflow-x: auto; }
 .topicpeek_body img { max-width: 100%; height: auto; }
 .topicpeek_body pre { max-width: 100%; overflow-x: auto; }
-.topicpeek_modified { margin: 1rem 0 0; font-style: italic; }
+.topicpeek_modified, .topicpeek_likes { margin: 1rem 0 0; }
+.topicpeek_modified { font-style: italic; }
 .topicpeek_attachments { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--topicpeek-divider, currentColor); }
 .topicpeek_attachments_title { margin: 0 0 0.4rem; font-weight: bold; }
 .topicpeek_attachments ul { margin: 0; padding-left: 1.25rem; list-style: disc; overflow-wrap: anywhere; }

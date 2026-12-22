@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull Sign-in & Passkeys 1.0.2: admin area and profile page.
+ * BoredSkull Sign-in & Passkeys 1.1.0: admin area and profile page.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');
@@ -22,36 +22,30 @@ function BSSL_admin_tab(&$subActions)
 	$context[$context['admin_menu_name']]['tab_data']['tabs']['bssl'] = array('label' => $txt['bssl_title'], 'description' => $txt['bssl_desc']);
 }
 
-function BSSL_profile_areas(&$areas)
-{
-	global $txt, $modSettings;
-	loadLanguage('BSSignIn');
-	$areas['edit_profile']['areas']['bssl_methods'] = array(
-		'label' => $txt['bssl_profile_title'],
-		'file' => 'BSSignInAdmin.php',
-		'function' => 'BSSL_profile',
-		'icon' => 'login',
-		'enabled' => !empty($modSettings['bssl_enabled']),
-		'permission' => array('own' => array('is_not_guest'), 'any' => array()),
-	);
-}
-
 /** Would removing this sign-in method leave a social-only member with no way in? */
 function BSSL_would_lock_out($member, $remove_link = 0, $remove_passkey = 0)
 {
+	global $modSettings;
+	if (!BSSL_social_only($member))
+		return false;
+	// Only count ways that work: a provider or passkeys the admin has switched off are no way in.
+	$ways = 0;
+	$methods = BSSL_member_methods($member);
+	foreach ($methods['links'] as $l)
+		$ways += (int) $l['id_link'] !== (int) $remove_link && BSSL_provider_enabled($l['provider']) ? 1 : 0;
+	if (!empty($modSettings['bssl_passkeys']))
+		foreach ($methods['passkeys'] as $k)
+			$ways += (int) $k['id_passkey'] !== (int) $remove_passkey ? 1 : 0;
+	return $ways === 0;
+}
+
+function BSSL_social_only($member)
+{
 	global $smcFunc;
 	$r = $smcFunc['db_query']('', 'SELECT id_member FROM {db_prefix}bssl_social_members WHERE id_member = {int:m}', array('m' => (int) $member));
-	$social_only = $smcFunc['db_num_rows']($r);
+	$only = (bool) $smcFunc['db_num_rows']($r);
 	$smcFunc['db_free_result']($r);
-	if (!$social_only)
-		return false;
-	$r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS c FROM {db_prefix}bssl_links WHERE id_member = {int:m} AND id_link != {int:l}', array('m' => (int) $member, 'l' => (int) $remove_link));
-	$links = (int) $smcFunc['db_fetch_assoc']($r)['c'];
-	$smcFunc['db_free_result']($r);
-	$r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS c FROM {db_prefix}bssl_passkeys WHERE id_member = {int:m} AND id_passkey != {int:p}', array('m' => (int) $member, 'p' => (int) $remove_passkey));
-	$keys = (int) $smcFunc['db_fetch_assoc']($r)['c'];
-	$smcFunc['db_free_result']($r);
-	return $links + $keys === 0;
+	return $only;
 }
 
 function BSSL_member_methods($member)
@@ -69,23 +63,31 @@ function BSSL_member_methods($member)
 	return $out;
 }
 
-/** Unlink / remove passkey for a member. Throws on lock-out. */
+/** Unlinks an account or removes a passkey. Members can't lock themselves out; an administrator can remove anything. */
 function BSSL_remove_method($member, $kind, $id, $by)
 {
 	global $smcFunc;
+	$methods = BSSL_member_methods($member);
+	$found = null;
+	foreach ($methods[$kind === 'link' ? 'links' : 'passkeys'] as $m)
+		if ((int) $m[$kind === 'link' ? 'id_link' : 'id_passkey'] === (int) $id)
+			$found = $m;
+	if (!$found)
+		return;
+	if ($by === $member && BSSL_would_lock_out($member, $kind === 'link' ? $id : 0, $kind === 'link' ? 0 : $id))
+		throw new Exception('bssl_err_last_method');
+	$who = $by !== $member ? ' (by #' . (int) $by . ')' : '';
 	if ($kind === 'link')
 	{
-		if (BSSL_would_lock_out($member, $id, 0))
-			throw new Exception('bssl_err_last_method');
 		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bssl_links WHERE id_link = {int:id} AND id_member = {int:m}', array('id' => (int) $id, 'm' => (int) $member));
-		BSSL_log($member, 'unlink', 'link #' . (int) $id . ($by !== $member ? ' by #' . (int) $by : ''));
+		BSSL_log($member, 'unlink', $found['provider'] . ': ' . BSSL_label($found['display_name']) . $who);
+		BSSL_notify($member, 'link_removed', array(BSSL_provider_name($found['provider']), BSSL_label($found['display_name'])));
 	}
 	else
 	{
-		if (BSSL_would_lock_out($member, 0, $id))
-			throw new Exception('bssl_err_last_method');
 		$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bssl_passkeys WHERE id_passkey = {int:id} AND id_member = {int:m}', array('id' => (int) $id, 'm' => (int) $member));
-		BSSL_log($member, 'passkey_remove', 'passkey #' . (int) $id . ($by !== $member ? ' by #' . (int) $by : ''));
+		BSSL_log($member, 'passkey_remove', BSSL_label($found['name']) . $who);
+		BSSL_notify($member, 'passkey_removed', array(BSSL_label($found['name'])));
 	}
 }
 
@@ -93,11 +95,11 @@ function BSSL_remove_method($member, $kind, $id, $by)
 function BSSL_rename_passkey($member, $id, $name)
 {
 	global $smcFunc;
-	$name = trim(preg_replace('/[\x00-\x1f\x7f]+/u', '', (string) $name));
+	$name = BSSL_clean_label($name, 60);
 	if ($name === '')
 		throw new Exception('bssl_err_passkey_name');
 	$smcFunc['db_query']('', 'UPDATE {db_prefix}bssl_passkeys SET name = {string:n} WHERE id_passkey = {int:id} AND id_member = {int:m}',
-		array('n' => mb_substr($name, 0, 60), 'id' => (int) $id, 'm' => (int) $member));
+		array('n' => $name, 'id' => (int) $id, 'm' => (int) $member));
 }
 
 /* ------------------------------------------------------------------------
@@ -107,6 +109,7 @@ function BSSL_rename_passkey($member, $id, $name)
 function BSSL_profile($memID)
 {
 	global $context, $txt, $user_info, $modSettings, $scripturl;
+	require_once(__DIR__ . '/BSSignInCore.php');
 	loadLanguage('BSSignIn');
 	loadTemplate('BSSignIn');
 	if ((int) $memID !== (int) $user_info['id'])
@@ -136,7 +139,9 @@ function BSSL_profile($memID)
 	$context['bssl_methods'] = BSSL_member_methods($user_info['id']);
 	$context['bssl_providers'] = BSSL_enabled_providers();
 	$context['bssl_passkeys'] = !empty($modSettings['bssl_passkeys']);
-	$context['bssl_linked'] = isset($_GET['linked']) ? BSSL_provider_name((string) $_GET['linked']) : '';
+	$context['bssl_social_only'] = BSSL_social_only($user_info['id']);
+	BSSL_assets(true);
+	$context['bssl_linked'] = isset($_GET['linked']) && is_string($_GET['linked']) && isset($context['bssl_methods']['links'][$_GET['linked']]) ? BSSL_provider_name($_GET['linked']) : '';
 }
 
 /* ------------------------------------------------------------------------
@@ -147,6 +152,7 @@ function BSSL_admin()
 {
 	global $context, $txt, $smcFunc, $modSettings, $scripturl;
 	isAllowedTo('admin_forum');
+	require_once(__DIR__ . '/BSSignInCore.php');
 	loadLanguage('BSSignIn');
 	loadTemplate('BSSignIn');
 	$tabs = array('providers', 'settings', 'accounts', 'log');
@@ -157,13 +163,16 @@ function BSSL_admin()
 	$context['page_title'] = $txt['bssl_title'];
 	$context['bssl_url'] = $scripturl . '?action=admin;area=modsettings;sa=bssl';
 	$context['bssl_error'] = '';
+	loadCSSFile('bssignin.css', array('default_theme' => true, 'minimize' => false), 'bssl_css');
 
 	if ($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 		checkSession('post');
 		try
 		{
-			if ($tab === 'providers')
+			if ($tab === 'providers' && isset($_POST['forget_instance']) && is_string($_POST['forget_instance']))
+				BSSL_forget_instance($_POST['forget_instance']);
+			elseif ($tab === 'providers')
 			{
 				$set = array();
 				foreach (BSSL_providers() as $id => $p)
@@ -183,10 +192,18 @@ function BSSL_admin()
 				foreach (explode("\n", isset($_POST['mastodon_allow']) ? (string) $_POST['mastodon_allow'] : '') as $line)
 					if (($d = BSSL_clean_instance($line)) !== '')
 						$allow[] = $d;
+					// Dropping it could leave an empty list, which lets every server in.
+					elseif (trim($line) !== '')
+						throw new Exception('bssl_err_allow');
 				$set['bssl_mastodon_allow'] = implode("\n", array_unique($allow));
+				$issuer = isset($_POST['oidc_issuer']) && is_string($_POST['oidc_issuer']) ? trim($_POST['oidc_issuer']) : '';
+				$set['bssl_oidc_name'] = isset($_POST['oidc_name']) ? BSSL_clean_label($_POST['oidc_name'], 40) : '';
+				if ($issuer === '')
+					$set['bssl_oidc_meta'] = '';
+				elseif ($set['bssl_oidc_enabled'] || $set['bssl_oidc_id'] !== '')
+					$set['bssl_oidc_meta'] = json_encode(BSSL_discover($issuer), JSON_UNESCAPED_SLASHES);
+				$set['bssl_oidc_issuer'] = $issuer;
 				updateSettings($set);
-				if (!empty($_POST['forget_instance']))
-					$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bssl_instances WHERE domain = {string:d}', array('d' => (string) $_POST['forget_instance']));
 			}
 			elseif ($tab === 'settings')
 			{
@@ -220,12 +237,16 @@ function BSSL_admin()
 		catch (Exception $e)
 		{
 			$context['bssl_error'] = isset($txt[$e->getMessage()]) ? $txt[$e->getMessage()] : $txt['bssl_err_generic'];
+			// Show the form again as it was filled in.
+			$context['bssl_form'] = $_POST;
 		}
 	}
 
 	if ($tab === 'providers')
 	{
 		$context['bssl_all_providers'] = BSSL_providers();
+		$context['bssl_test'] = isset($_GET['tested'], $_SESSION['bssl_test']) ? $_SESSION['bssl_test'] : null;
+		unset($_SESSION['bssl_test']);
 		$r = $smcFunc['db_query']('', 'SELECT domain, created_at FROM {db_prefix}bssl_instances ORDER BY domain LIMIT 200', array());
 		$context['bssl_instances'] = array();
 		while ($row = $smcFunc['db_fetch_assoc']($r))
@@ -235,15 +256,16 @@ function BSSL_admin()
 	elseif ($tab === 'accounts')
 	{
 		$context['bssl_member'] = null;
-		$q = trim(isset($_REQUEST['u']) ? (string) $_REQUEST['u'] : '');
+		$q = isset($_GET['u']) && is_string($_GET['u']) ? trim(un_htmlspecialchars($_GET['u'])) : '';
+		$context['bssl_find'] = $q;
 		if ($q !== '')
 		{
 			$r = $smcFunc['db_query']('', '
 				SELECT id_member, real_name, member_name
 				FROM {db_prefix}members
-				WHERE ' . (ctype_digit($q) ? 'id_member = {int:id}' : '(member_name = {string:q} OR real_name = {string:q})') . '
+				WHERE ' . (ctype_digit($q) ? 'id_member = {int:id}' : '(LOWER(member_name) = {string:q} OR LOWER(real_name) = {string:q})') . '
 				LIMIT 1',
-				array('id' => (int) $q, 'q' => $q));
+				array('id' => (int) substr($q, 0, 9), 'q' => $smcFunc['strtolower']($smcFunc['htmlspecialchars']($q, ENT_QUOTES))));
 			$row = $smcFunc['db_fetch_assoc']($r);
 			$smcFunc['db_free_result']($r);
 			if ($row)

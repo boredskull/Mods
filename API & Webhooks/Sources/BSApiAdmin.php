@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.0.0: admin area and member profile page.
+ * BoredSkull API & Webhooks 1.1.0: admin area and member profile page.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');
@@ -25,32 +25,32 @@ function BSAPI_admin_tab(&$subActions)
 function BSAPI_profile_areas(&$areas)
 {
 	global $txt;
+	// Runs on every profile page, so do nothing unless this member can have keys.
+	if (!BSAPI_member_can_have_keys())
+		return;
 	loadLanguage('BSApi');
 	$areas['edit_profile']['areas']['bsapi_keys'] = array(
 		'label' => $txt['bsapi_profile_title'],
 		'file' => 'BSApiAdmin.php',
 		'function' => 'BSAPI_profile',
 		'icon' => 'packages',
-		'enabled' => BSAPI_member_can_have_keys(),
 		'permission' => array('own' => array('is_not_guest'), 'any' => array()),
 	);
 }
 
-function BSAPI_member_can_have_keys()
+/** A name as the database will hold it: without utf8mb4, emoji are stored as codes, which take more room. */
+function BSAPI_clean_name($name)
 {
-	global $modSettings, $user_info;
-	if (empty($modSettings['bsapi_enabled']) || empty($modSettings['bsapi_member_keys']) || $user_info['is_guest'])
-		return false;
-	if ($user_info['is_admin'])
-		return true;
-	$groups = array_filter(array_map('intval', explode(',', isset($modSettings['bsapi_member_groups']) ? $modSettings['bsapi_member_groups'] : '')));
-	return !$groups || (bool) array_intersect($groups, array_map('intval', $user_info['groups']));
+	global $smcFunc;
+	$name = is_string($name) ? trim(preg_replace('~\s+~u', ' ', $name)) : '';
+	if (empty($smcFunc['db_mb4']))
+		$name = preg_replace_callback('~[\x{10000}-\x{10FFFF}]~u', function ($m) { return '&#' . hexdec(bin2hex(mb_convert_encoding($m[0], 'UTF-32BE', 'UTF-8'))) . ';'; }, $name);
+	if ($name === '' || $name === null || mb_strlen($name, 'UTF-8') > 80)
+		throw new Exception('bsapi_err_name');
+	return $name;
 }
 
-/**
- * Creates a key and returns the plain token (shown once, never stored).
- * Member keys only get member-safe scopes.
- */
+/** Checks a key's settings. Member keys only get member-safe scopes. */
 function BSAPI_clean_key_input($kind, $name, $scopes, $ip_allow)
 {
 	global $smcFunc;
@@ -61,23 +61,25 @@ function BSAPI_clean_key_input($kind, $name, $scopes, $ip_allow)
 			$clean[] = $s;
 	if (!$clean)
 		throw new Exception('bsapi_err_scopes');
-	$name = trim((string) $name);
-	if ($name === '' || $smcFunc['strlen']($name) > 80)
-		throw new Exception('bsapi_err_name');
-	$ip_allow = trim(preg_replace('/[^0-9.\/,\s]/', '', (string) $ip_allow));
+	$name = BSAPI_clean_name($name);
 	$rules = array();
-	foreach (preg_split('/[\s,]+/', $ip_allow) as $rule)
+	foreach (preg_split('/[\s,]+/', (string) $ip_allow) as $rule)
 	{
 		if ($rule === '')
 			continue;
 		list($ip, $bits) = array_pad(explode('/', $rule, 2), 2, null);
-		if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) || ($bits !== null && (!ctype_digit($bits) || (int) $bits > 32)))
+		if (!filter_var($ip, FILTER_VALIDATE_IP) || ($bits !== null && (!ctype_digit($bits) || (int) $bits > (strpos($ip, ':') === false ? 32 : 128))))
 			throw new Exception('bsapi_err_ip');
 		$rules[] = $rule;
 	}
-	return array($name, array_values(array_unique($clean)), substr(implode(', ', $rules), 0, 255));
+	$rules = implode(', ', $rules);
+	// Cutting the list short would lock somebody out without saying so.
+	if (strlen($rules) > 255)
+		throw new Exception('bsapi_err_ip_long');
+	return array($name, array_values(array_unique($clean)), $rules);
 }
 
+/** Creates a key and returns the plain token (shown once, never stored). */
 function BSAPI_create_key($member, $name, $kind, $scopes, $days, $ip_allow, $rate)
 {
 	global $smcFunc;
@@ -139,6 +141,7 @@ function BSAPI_admin()
 {
 	global $context, $txt, $smcFunc, $modSettings, $scripturl, $user_info;
 	isAllowedTo('admin_forum');
+	require_once(__DIR__ . '/BSApiWebhooks.php');
 	loadLanguage('BSApi');
 	loadTemplate('BSApi');
 	$tabs = array('overview', 'keys', 'webhooks', 'log', 'modules', 'settings');
@@ -166,6 +169,8 @@ function BSAPI_admin()
 		{
 			$msg = $e->getMessage();
 			$context['bsapi_error'] = isset($txt[$msg]) ? $txt[$msg] : $txt['bsapi_err_generic'];
+			// Show the form again as it was filled in.
+			$context['bsapi_form'] = $_POST;
 		}
 	}
 
@@ -210,6 +215,7 @@ function BSAPI_admin_post($tab)
 			'bsapi_pretty_base' => $base,
 			'bsapi_cors' => implode("\n", array_slice(array_unique($cors), 0, 50)),
 		));
+		BSAPI_refresh_listen();
 		return ';saved';
 	}
 
@@ -222,6 +228,9 @@ function BSAPI_admin_post($tab)
 		updateSettings(array('bsapi_disabled_modules' => implode(',', $off)));
 		return ';saved';
 	}
+
+	if ((isset($_POST['delete']) || isset($_POST['regenerate'])) && empty($_POST['confirm']))
+		throw new Exception('bsapi_err_confirm');
 
 	if ($tab === 'keys')
 	{
@@ -248,12 +257,7 @@ function BSAPI_admin_post($tab)
 		}
 		if (isset($_POST['create']))
 		{
-			$owner = (int) (isset($_POST['owner']) ? $_POST['owner'] : 0);
-			$r = $smcFunc['db_query']('', 'SELECT id_member FROM {db_prefix}members WHERE id_member = {int:id} AND is_activated = {int:one}', array('id' => $owner, 'one' => 1));
-			$ok = $smcFunc['db_num_rows']($r);
-			$smcFunc['db_free_result']($r);
-			if (!$ok)
-				throw new Exception('bsapi_err_owner');
+			$owner = BSAPI_find_owner(isset($_POST['owner']) ? $_POST['owner'] : '');
 			$context['bsapi_new_token'] = BSAPI_create_key($owner, isset($_POST['name']) ? $_POST['name'] : '', 'app', isset($_POST['scopes']) ? (array) $_POST['scopes'] : array(),
 				(int) (isset($_POST['days']) ? $_POST['days'] : 0), isset($_POST['ip_allow']) ? $_POST['ip_allow'] : '', (int) (isset($_POST['rate']) ? $_POST['rate'] : 0));
 			return false;
@@ -267,12 +271,14 @@ function BSAPI_admin_post($tab)
 		if (isset($_POST['toggle']))
 		{
 			$smcFunc['db_query']('', 'UPDATE {db_prefix}bsapi_hooks SET enabled = 1 - enabled, fail_count = {int:zero} WHERE id_hook = {int:id}', array('zero' => 0, 'id' => (int) $_POST['toggle']));
+			BSAPI_refresh_listen();
 			return '';
 		}
 		if (isset($_POST['delete']) && !empty($_POST['confirm']))
 		{
 			$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsapi_deliveries WHERE id_hook = {int:id}', array('id' => (int) $_POST['delete']));
 			$smcFunc['db_query']('', 'DELETE FROM {db_prefix}bsapi_hooks WHERE id_hook = {int:id}', array('id' => (int) $_POST['delete']));
+			BSAPI_refresh_listen();
 			return '';
 		}
 		if (isset($_POST['ping']))
@@ -298,11 +304,9 @@ function BSAPI_admin_post($tab)
 		}
 		if (isset($_POST['save']))
 		{
-			$name = trim(isset($_POST['name']) ? (string) $_POST['name'] : '');
+			$name = BSAPI_clean_name(isset($_POST['name']) ? $_POST['name'] : '');
 			$url = trim(isset($_POST['url']) ? (string) $_POST['url'] : '');
 			$p = parse_url($url);
-			if ($name === '' || $smcFunc['strlen']($name) > 80)
-				throw new Exception('bsapi_err_name');
 			if (strlen($url) > 255 || !$p || strtolower(isset($p['scheme']) ? $p['scheme'] : '') !== 'https' || empty($p['host']) || isset($p['user']) || (isset($p['port']) && (int) $p['port'] !== 443))
 				throw new Exception('bsapi_err_url');
 			$known = array();
@@ -334,10 +338,28 @@ function BSAPI_admin_post($tab)
 					array('id_hook'));
 				$id = $smcFunc['db_insert_id']('{db_prefix}bsapi_hooks', 'id_hook');
 			}
+			BSAPI_refresh_listen();
 			return ';edit=' . (int) $id . ';saved';
 		}
 	}
 	return '';
+}
+
+/** The owner of a new app key, by member ID or by name. */
+function BSAPI_find_owner($who)
+{
+	global $smcFunc;
+	$who = is_string($who) ? trim($who) : '';
+	$found = $who === '' ? array() : BSAPI_rows('
+		SELECT id_member
+		FROM {db_prefix}members
+		WHERE is_activated = {int:one}
+			AND ' . (ctype_digit($who) && strlen($who) < 10 ? 'id_member = {int:id}' : '(LOWER(real_name) = {string:name} OR LOWER(member_name) = {string:name})') . '
+		LIMIT 2',
+		array('one' => 1, 'id' => (int) $who, 'name' => $smcFunc['strtolower']($smcFunc['htmlspecialchars']($who, ENT_QUOTES))));
+	if (count($found) !== 1)
+		throw new Exception($found ? 'bsapi_err_owner_two' : 'bsapi_err_owner');
+	return (int) $found[0]['id_member'];
 }
 
 function BSAPI_admin_load_overview()
@@ -409,7 +431,7 @@ function BSAPI_admin_load_modules_info()
 
 function BSAPI_admin_load_keys()
 {
-	global $context, $smcFunc, $user_info;
+	global $context, $smcFunc, $user_info, $modSettings;
 	$r = $smcFunc['db_query']('', '
 		SELECT k.*, m.real_name
 		FROM {db_prefix}bsapi_keys AS k
@@ -427,6 +449,7 @@ function BSAPI_admin_load_keys()
 	$smcFunc['db_free_result']($r);
 	$context['bsapi_scopes'] = BSAPI_all_scopes();
 	$context['bsapi_owner_default'] = (int) $user_info['id'];
+	$context['bsapi_member_keys_off'] = empty($modSettings['bsapi_member_keys']);
 	$context['bsapi_key_edit'] = null;
 	if (isset($_GET['edit']))
 		foreach ($context['bsapi_keys'] as $k)
@@ -490,6 +513,16 @@ function BSAPI_admin_load_webhooks()
 	$edit = isset($_GET['edit']) ? (int) $_GET['edit'] : -1;
 	$context['bsapi_edit'] = $edit === 0 ? array('id_hook' => 0, 'name' => '', 'url' => '', 'format' => 'json', 'event_list' => array('topic.created'), 'boards' => '', 'include_private' => 0, 'secret' => '')
 		: (isset($context['bsapi_hooks'][$edit]) ? $context['bsapi_hooks'][$edit] : null);
+	// Something was wrong with the form: keep what was typed.
+	if (isset($context['bsapi_form']['save']))
+	{
+		$f = $context['bsapi_form'];
+		$id = (int) (isset($f['hook']) ? $f['hook'] : 0);
+		$text = function ($k) use ($f) { return isset($f[$k]) && is_string($f[$k]) ? $f[$k] : ''; };
+		$context['bsapi_edit'] = array('id_hook' => $id, 'name' => $text('name'), 'url' => $text('url'), 'format' => $text('format'), 'event_list' => isset($f['events']) ? (array) $f['events'] : array(),
+			'boards' => implode(',', array_map('intval', isset($f['boards']) ? (array) $f['boards'] : array())), 'include_private' => empty($f['include_private']) ? 0 : 1,
+			'secret' => isset($context['bsapi_hooks'][$id]) ? $context['bsapi_hooks'][$id]['secret'] : '');
+	}
 
 	$r = $smcFunc['db_query']('', 'SELECT b.id_board, b.name FROM {db_prefix}boards AS b ORDER BY b.board_order', array());
 	$context['bsapi_boards'] = array();
@@ -500,7 +533,7 @@ function BSAPI_admin_load_webhooks()
 	$log = isset($_GET['log']) ? (int) $_GET['log'] : 0;
 	$context['bsapi_log_hook'] = $log;
 	$r = $smcFunc['db_query']('', '
-		SELECT id_delivery, id_hook, event, status, attempts, response_code, created_at, sent_at, next_try, payload
+		SELECT id_delivery, id_hook, event, status, attempts, response_code, response, created_at, sent_at, next_try, payload
 		FROM {db_prefix}bsapi_deliveries' . ($log ? '
 		WHERE id_hook = {int:hook}' : '') . '
 		ORDER BY id_delivery DESC
@@ -532,6 +565,7 @@ function BSAPI_admin_load_settings()
 function BSAPI_profile($memID)
 {
 	global $context, $txt, $smcFunc, $user_info, $modSettings, $scripturl;
+	require_once(__DIR__ . '/BSApiServer.php');
 	loadLanguage('BSApi');
 	loadTemplate('BSApi');
 	if ((int) $memID !== (int) $user_info['id'] || !BSAPI_member_can_have_keys())
@@ -555,8 +589,8 @@ function BSAPI_profile($memID)
 			}
 			if (isset($_POST['create']))
 			{
-				$r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS c FROM {db_prefix}bsapi_keys WHERE id_member = {int:me} AND kind = {string:member} AND revoked = {int:no}',
-					array('me' => (int) $user_info['id'], 'member' => 'member', 'no' => 0));
+				$r = $smcFunc['db_query']('', 'SELECT COUNT(*) AS c FROM {db_prefix}bsapi_keys WHERE id_member = {int:me} AND kind = {string:member} AND revoked = {int:no} AND (expires_at = {int:no} OR expires_at > {int:now})',
+					array('me' => (int) $user_info['id'], 'member' => 'member', 'no' => 0, 'now' => time()));
 				$row = $smcFunc['db_fetch_assoc']($r);
 				$smcFunc['db_free_result']($r);
 				if ((int) $row['c'] >= max(1, (int) (isset($modSettings['bsapi_max_keys']) ? $modSettings['bsapi_max_keys'] : 5)))
@@ -570,6 +604,7 @@ function BSAPI_profile($memID)
 		{
 			$msg = $e->getMessage();
 			$context['bsapi_error'] = isset($txt[$msg]) ? $txt[$msg] : $txt['bsapi_err_generic'];
+			$context['bsapi_form'] = $_POST;
 		}
 	}
 

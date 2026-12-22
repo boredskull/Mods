@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull Sign-in & Passkeys 1.0.2 installer. ISC licence. Safe to run again (upgrades from test builds). */
+/** BoredSkull Sign-in & Passkeys 1.1.0 installer. ISC licence. Safe to run again (upgrades from test builds). */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');
@@ -42,7 +42,7 @@ BSSL_table('bssl_passkeys', array(
 BSSL_table('bssl_handles', array($c('id_member', 'int', 10, 0), $c('user_handle', 'varchar', 64, '')),
 	array($i('primary', array('id_member')), $i('unique', array('user_handle'), 'handle')));
 
-BSSL_table('bssl_instances', array($c('domain', 'varchar', 190, ''), $c('client_id', 'varchar', 255, ''), $c('client_secret', 'varchar', 255, ''), $c('created_at', 'int', 10, 0)),
+BSSL_table('bssl_instances', array($c('domain', 'varchar', 190, ''), $c('client_id', 'varchar', 255, ''), $c('client_secret', 'varchar', 255, ''), $c('callback', 'varchar', 255, ''), $c('created_at', 'int', 10, 0)),
 	array($i('primary', array('domain'))));
 
 BSSL_table('bssl_social_members', array($c('id_member', 'int', 10, 0), $c('provider', 'varchar', 20, ''), $c('created_at', 'int', 10, 0)),
@@ -51,6 +51,9 @@ BSSL_table('bssl_social_members', array($c('id_member', 'int', 10, 0), $c('provi
 BSSL_table('bssl_log', array(
 	$c('id_log', 'bigint', 20, null, true), $c('id_member', 'int', 10, 0), $c('event', 'varchar', 30, ''), $c('detail', 'varchar', 255, ''), $c('ip', 'varchar', 45, ''), $c('logged_at', 'int', 10, 0),
 ), array($i('primary', array('id_log')), $i('index', array('logged_at'), 'logged')));
+
+// 1.1.0: the address each fediverse server knows this forum by. Does nothing if the column is there already.
+$smcFunc['db_add_column']('{db_prefix}bssl_instances', $c('callback', 'varchar', 255, ''), array(), 'ignore');
 
 $defaults = array('bssl_enabled' => 0, 'bssl_signup' => 0, 'bssl_signup_approval' => 0, 'bssl_lock_email' => 1, 'bssl_passkeys' => 1, 'bssl_autofill' => 1, 'bssl_notify' => 1, 'bssl_max_passkeys' => 10, 'bssl_rp_id' => '', 'bssl_mastodon_allow' => '');
 $new = array();

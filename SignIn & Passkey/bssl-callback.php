@@ -1,7 +1,7 @@
 <?php
 /**
  * BoredSkull Sign-in & Passkeys: clean return address for providers that refuse query strings
- * (Microsoft, TikTok). Passes the provider's answer on to the forum and nothing else.
+ * (Microsoft, TikTok and others). Passes the provider's answer on to the forum and nothing else.
  */
 
 // Only Settings.php is loaded: the forum itself is not started here.
@@ -15,7 +15,7 @@ require $settings;
 
 $pass = array();
 foreach (array('code', 'state', 'error', 'error_description') as $key)
-	if (isset($_GET[$key]) && is_string($_GET[$key]) && strlen($_GET[$key]) <= 2048)
+	if (isset($_GET[$key]) && is_string($_GET[$key]) && strlen($_GET[$key]) <= 6000)
 		$pass[$key] = $_GET[$key];
 
 // The target is fixed: it comes from Settings.php, never from the request.
