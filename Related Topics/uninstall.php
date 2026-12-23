@@ -13,6 +13,9 @@ elseif (!defined('SMF'))
 
 global $smcFunc;
 
+db_extend('packages');
+$smcFunc['db_drop_table']('{db_prefix}related_topics');
+
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}settings
 	WHERE variable LIKE {string:prefix}',

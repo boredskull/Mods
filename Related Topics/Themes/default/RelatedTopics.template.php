@@ -4,7 +4,7 @@
  * Related Topics for SMF 2.1 - template
  *
  * @package RelatedTopics
- * @version 1.0.3
+ * @version 1.1.0
  * @license ISC Bryan "Bored Skull" Deakin
  */
 

@@ -43,9 +43,9 @@ $txt['rtopics_stopwords'] = 'Extra words to ignore';
 $txt['rtopics_stopwords_sub'] = 'Comma separated, e.g. forum,smf,mod';
 $txt['rtopics_exclude_boards'] = 'Excluded boards';
 $txt['rtopics_exclude_boards_sub'] = 'Comma separated board IDs. Topics in these boards are never suggested and show no suggestions.';
-$txt['rtopics_cache'] = 'Cache results for';
-$txt['rtopics_cache_sub'] = 'Needs a cache enabled in Server Settings. 0 turns it off.';
-$txt['rtopics_minutes'] = 'minutes';
+$txt['rtopics_refresh'] = 'Look for new matches every';
+$txt['rtopics_refresh_sub'] = 'Looking through every subject is slow on a big forum, so each topic remembers its matches. Changing a subject or these settings looks again straight away.';
+$txt['rtopics_days'] = 'days';
 
 $txt['rtopics_section_appearance'] = 'Appearance';
 $txt['rtopics_title'] = 'Heading';

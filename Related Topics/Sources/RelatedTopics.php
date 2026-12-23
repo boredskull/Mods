@@ -6,8 +6,12 @@
  * Shows a row of topics similar to the one being viewed at the bottom
  * (or top) of the topic page. Hook-only: no core files are edited.
  *
+ * Finding topics with a similar subject means looking through every topic on the forum, so
+ * the answer is kept in a table and only worked out again now and then. Who can see what is
+ * still checked on every view.
+ *
  * @package RelatedTopics
- * @version 1.0.3
+ * @version 1.1.0
  * @license ISC Bryan "Bored Skull" Deakin
  */
 
@@ -15,7 +19,7 @@ if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('RTOPICS_VERSION'))
-	define('RTOPICS_VERSION', '1.0.3');
+	define('RTOPICS_VERSION', '1.1.0');
 
 /**
  * Default values for every setting. Also used by install.php.
@@ -37,7 +41,7 @@ function rtopics_defaults()
 		'rtopics_min_matches' => 1,
 		'rtopics_stopwords' => '',
 		'rtopics_exclude_boards' => '',
-		'rtopics_cache' => 15,
+		'rtopics_refresh' => 7,
 		// Appearance
 		'rtopics_title' => '',
 		'rtopics_position' => 'bottom',
@@ -140,7 +144,6 @@ function rtopics_display(&$messages, &$posters)
 
 	$items = rtopics_find(
 		(int) $topic,
-		isset($context['subject']) ? $context['subject'] : '',
 		(int) $board,
 		isset($board_info['cat']['id']) ? (int) $board_info['cat']['id'] : 0,
 		$excluded
@@ -151,7 +154,9 @@ function rtopics_display(&$messages, &$posters)
 
 	loadLanguage('RelatedTopics');
 	loadTemplate('RelatedTopics');
-	loadCSSFile('related_topics.css', array('minimize' => true), 'smf_related_topics');
+	// Nearly every topic has some, so it may as well join SMF's combined file. Not if only last
+	// pages have them, or each topic would need two versions of the forum's styles.
+	loadCSSFile('related_topics.css', array('minimize' => !rtopics_opt('last_page_only')), 'smf_related_topics');
 
 	// Things that depend on the viewer are done after the cache.
 	foreach ($items as &$item)
@@ -190,16 +195,6 @@ function rtopics_display(&$messages, &$posters)
 
 	$context['template_layers'][] = 'related_topics';
 }
-/** Got to add some copyrights **/
-
-function rtopics_credits()
-{
-	global $context, $txt;
-
-	loadLanguage('RelatedTopics');
-
-	$context['credits_modifications'][] = sprintf($txt['rtopics_credits'], RTOPICS_VERSION);
-}
 /**
  * Pull search keywords out of a subject.
  *
@@ -208,9 +203,14 @@ function rtopics_credits()
  */
 function rtopics_keywords($subject)
 {
-	global $smcFunc, $txt;
+	global $smcFunc, $txt, $language, $user_info;
 
-	loadLanguage('RelatedTopics');
+	// Everybody shares the result, so use the forum's own language for the words to ignore.
+	$other = !empty($user_info['language']) && $user_info['language'] !== $language;
+	loadLanguage('RelatedTopics', $language, false, $other);
+	$stop_list = isset($txt['rtopics_stopwords_list']) ? $txt['rtopics_stopwords_list'] : '';
+	if ($other)
+		loadLanguage('RelatedTopics', '', false, true);
 
 	$subject = $smcFunc['strtolower'](un_htmlspecialchars($subject));
 	$subject = preg_replace('~^\s*re:\s*~u', '', $subject);
@@ -218,7 +218,7 @@ function rtopics_keywords($subject)
 	if (!is_array($words))
 		return array();
 
-	$stop_list = (isset($txt['rtopics_stopwords_list']) ? $txt['rtopics_stopwords_list'] : '') . ',' . rtopics_opt('stopwords');
+	$stop_list .= ',' . rtopics_opt('stopwords');
 	$stop = array();
 	foreach (explode(',', $stop_list) as $word)
 	{
@@ -250,39 +250,18 @@ function rtopics_keywords($subject)
 }
 
 /**
- * Find and build the related topics for a topic.
+ * Conditions for topics that may be suggested at all, whoever is looking.
  *
- * @return array List of items ready for the template (minus viewer formatting).
+ * @return array array(string[] SQL conditions, array parameters)
  */
-function rtopics_find($id_topic, $subject, $id_board, $id_cat, $excluded)
+function rtopics_conditions($id_topic, $id_board, $id_cat, $excluded)
 {
-	global $smcFunc, $modSettings, $user_info;
-
-	$limit = rtopics_clamp(rtopics_opt('count'), 1, 12);
-	$ttl = rtopics_clamp(rtopics_opt('cache'), 0, 1440) * 60;
-
-	// Cache expensive keyword matching, but never cache personalised HTML or
-	// visibility decisions. On every hit, re-check current board permissions.
-	// Include all matching options and language to avoid stale matches after
-	// an admin edit or when two members use different language stopwords.
-	global $language;
-	$match_settings = array();
-	foreach (array('count', 'scope', 'fallback', 'min_word', 'min_matches', 'stopwords', 'exclude_boards') as $option)
-	{
-		$value = rtopics_opt($option);
-		$match_settings[] = is_scalar($value) ? (string) $value : '';
-	}
-	$cache_key = 'rtopics-v103-' . $id_topic . '-' . md5(
-		implode(',', $user_info['groups']) . '|' . $user_info['query_see_board'] . '|'
-		. (isset($modSettings['settings_updated']) ? $modSettings['settings_updated'] : '') . '|'
-		. (isset($language) && is_string($language) ? $language : '') . '|' . implode('|', $match_settings)
-	);
+	global $modSettings;
 
 	$where = array(
 		't.id_topic != {int:current_topic}',
 		't.approved = {int:is_approved}',
 		't.id_redirect_topic = {int:no_redirect}',
-		'{query_see_board}',
 	);
 	$params = array(
 		'current_topic' => $id_topic,
@@ -298,225 +277,264 @@ function rtopics_find($id_topic, $subject, $id_board, $id_cat, $excluded)
 	elseif ($scope == 'category' && !empty($id_cat))
 		$where[] = 'b.id_cat = {int:current_cat}';
 
+	if (!empty($modSettings['recycle_enable']) && !empty($modSettings['recycle_board']))
+		$excluded[] = (int) $modSettings['recycle_board'];
+
 	if (!empty($excluded))
 	{
 		$where[] = 't.id_board NOT IN ({array_int:excluded_boards})';
 		$params['excluded_boards'] = $excluded;
 	}
 
-	if (!empty($modSettings['recycle_enable']) && !empty($modSettings['recycle_board']))
-	{
-		$where[] = 't.id_board != {int:recycle_board}';
-		$params['recycle_board'] = (int) $modSettings['recycle_board'];
-	}
+	return array($where, $params);
+}
 
-	$select = '
-			t.id_topic, t.id_board, t.id_first_msg, t.num_replies, t.num_views,
-			m.subject, m.poster_time, b.name AS board_name';
-	$from = '
+/**
+ * Topics with a similar subject, best first, whether or not this member can see them.
+ *
+ * Kept in a table. Worked out again when it gets old, or if the subject or the matching
+ * settings change.
+ *
+ * @return int[] Topic IDs
+ */
+function rtopics_matches($id_topic, $id_board, $id_cat, $excluded)
+{
+	global $smcFunc, $modSettings, $language, $user_info;
+
+	// SMF has already censored the subject for this member, so get the original.
+	$request = $smcFunc['db_query']('', '
+		SELECT m.subject, rt.matches, rt.hash, rt.updated
 		FROM {db_prefix}topics AS t
 			INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)';
+			LEFT JOIN {db_prefix}related_topics AS rt ON (rt.id_topic = t.id_topic)
+		WHERE t.id_topic = {int:topic}',
+		array('topic' => $id_topic)
+	);
+	$stored = $smcFunc['db_fetch_assoc']($request);
+	$smcFunc['db_free_result']($request);
 
-	if ($ttl > 0)
+	if (empty($stored))
+		return array();
+
+	$subject = $stored['subject'];
+	$options = array($subject, $id_board, $id_cat, $language, empty($modSettings['recycle_enable']) || empty($modSettings['recycle_board']) ? 0 : $modSettings['recycle_board']);
+	foreach (array('scope', 'min_word', 'min_matches', 'stopwords', 'exclude_boards') as $option)
+		$options[] = rtopics_opt($option);
+	$hash = md5(implode('|', $options));
+
+	if ($stored['hash'] === $hash)
 	{
-		$cached = cache_get_data($cache_key, $ttl);
-		if (is_array($cached))
-		{
-			if (empty($cached))
-				return array();
-
-			// Revalidate all cached topic IDs against current board visibility,
-			// approval, recycling, category and exclusions. If anything moved
-			// or became inaccessible, recompute suggestions instead.
-			$check_where = $where;
-			$check_where[] = 't.id_topic IN ({array_int:cached_topics})';
-			$check_params = $params;
-			$check_params['cached_topics'] = array_map('intval', array_keys($cached));
-			$check_request = $smcFunc['db_query']('', '
-				SELECT' . $select . $from . '
-				WHERE ' . implode(' AND ', $check_where),
-				$check_params
-			);
-			$valid = array();
-			while ($row = $smcFunc['db_fetch_assoc']($check_request))
-			{
-				$id = (int) $row['id_topic'];
-				if (array_key_exists($id, $cached))
-				{
-					$row['score'] = (float) $cached[$id];
-					$valid[$id] = $row;
-				}
-			}
-			$smcFunc['db_free_result']($check_request);
-
-			if (count($valid) == count($cached))
-			{
-				$ordered = array();
-				foreach ($cached as $id => $score)
-					$ordered[(int) $id] = $valid[(int) $id];
-
-				return rtopics_build_items($ordered);
-			}
-		}
+		// Search engines work through every topic. An old answer is fine for them.
+		$oldest = time() - rtopics_clamp(rtopics_opt('refresh'), 1, 90) * 86400;
+		if ((int) $stored['updated'] > $oldest || !empty($user_info['possibly_robot']))
+			return $stored['matches'] === '' ? array() : array_map('intval', explode(',', $stored['matches']));
 	}
 
-	$picked = array();
+	$ids = rtopics_search($id_topic, $subject, $id_board, $id_cat, $excluded);
 
-	// 1. Keyword matches, scored in PHP.
+	$smcFunc['db_insert']('replace',
+		'{db_prefix}related_topics',
+		array('id_topic' => 'int', 'hash' => 'string-32', 'updated' => 'int', 'matches' => 'string'),
+		array($id_topic, $hash, time(), implode(',', $ids)),
+		array('id_topic')
+	);
+
+	return $ids;
+}
+
+/**
+ * The slow part: look through every topic's subject and score the ones that match.
+ *
+ * @return int[] Up to 60 topic IDs, best first
+ */
+function rtopics_search($id_topic, $subject, $id_board, $id_cat, $excluded)
+{
+	global $smcFunc;
+
 	$keywords = rtopics_keywords($subject);
-	if (!empty($keywords))
+	if (empty($keywords))
+		return array();
+
+	list ($where, $params) = rtopics_conditions($id_topic, $id_board, $id_cat, $excluded);
+
+	// PostgreSQL cares about capitals, and the keywords are in lower case.
+	$column = !empty($smcFunc['db_case_sensitive']) ? 'LOWER(m.subject)' : 'm.subject';
+	$likes = array();
+	foreach ($keywords as $i => $kw)
 	{
-		$likes = array();
-		$kw_params = $params;
-		foreach ($keywords as $i => $kw)
+		$likes[] = $column . ' LIKE {string:kw_' . $i . '}';
+		$params['kw_' . $i] = '%' . $kw . '%';
+	}
+	$params['pool'] = 500;
+
+	$request = $smcFunc['db_query']('', '
+		SELECT t.id_topic, t.id_board, t.num_replies, m.subject, m.poster_time
+		FROM {db_prefix}topics AS t
+			INNER JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
+			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
+		WHERE ' . implode('
+			AND ', $where) . '
+			AND (' . implode(' OR ', $likes) . ')
+		ORDER BY t.id_last_msg DESC
+		LIMIT {int:pool}',
+		$params
+	);
+
+	$need = min(rtopics_clamp(rtopics_opt('min_matches'), 1, 8), count($keywords));
+	$now = time();
+	$scores = array();
+
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+	{
+		$candidate = $smcFunc['strtolower'](un_htmlspecialchars($row['subject']));
+		$candidate_words = array_flip(preg_split('~[^\p{L}\p{N}]+~u', $candidate, -1, PREG_SPLIT_NO_EMPTY));
+
+		$score = 0;
+		$matched = 0;
+		foreach ($keywords as $kw)
 		{
-			$likes[] = 'm.subject LIKE {string:kw_' . $i . '}';
-			$kw_params['kw_' . $i] = '%' . strtr($kw, array('%' => '\%', '_' => '\_', '\\' => '\\\\')) . '%';
-		}
-		$kw_params['pool'] = 150;
+			$len = $smcFunc['strlen']($kw);
 
-		$request = $smcFunc['db_query']('', '
-			SELECT' . $select . $from . '
-			WHERE ' . implode('
-				AND ', $where) . '
-				AND (' . implode(' OR ', $likes) . ')
-			ORDER BY t.id_last_msg DESC
-			LIMIT {int:pool}',
-			$kw_params
-		);
-
-		$min_matches = rtopics_clamp(rtopics_opt('min_matches'), 1, 8);
-		$now = time();
-
-		while ($row = $smcFunc['db_fetch_assoc']($request))
-		{
-			$candidate = $smcFunc['strtolower'](un_htmlspecialchars($row['subject']));
-			$candidate_words = array_flip(preg_split('~[^\p{L}\p{N}]+~u', $candidate, -1, PREG_SPLIT_NO_EMPTY));
-
-			$score = 0;
-			$matched = 0;
-			foreach ($keywords as $kw)
+			// A whole-word match counts for more than a partial one.
+			if (isset($candidate_words[$kw]))
 			{
-				$len = $smcFunc['strlen']($kw);
-
-				// A whole-word match counts for more than a partial one.
-				if (isset($candidate_words[$kw]))
-				{
-					$score += 2 + $len / 4;
-					$matched++;
-				}
-				elseif (strpos($candidate, $kw) !== false)
-				{
-					$score += 1 + $len / 6;
-					$matched++;
-				}
+				$score += 2 + $len / 4;
+				$matched++;
 			}
-
-			if ($matched < min($min_matches, count($keywords)))
-				continue;
-
-			if ((int) $row['id_board'] == $id_board)
-				$score += 0.75;
-
-			// Small nudges for newer and busier topics.
-			$age_days = max(0, ($now - (int) $row['poster_time']) / 86400);
-			$score += max(0, 1 - $age_days / 365);
-			$score += log10((int) $row['num_replies'] + 1) * 0.3;
-
-			$row['score'] = $score;
-			$picked[(int) $row['id_topic']] = $row;
+			elseif (strpos($candidate, $kw) !== false)
+			{
+				$score += 1 + $len / 6;
+				$matched++;
+			}
 		}
+
+		if ($matched < $need)
+			continue;
+
+		if ((int) $row['id_board'] == $id_board)
+			$score += 0.75;
+
+		// Small nudges for newer and busier topics.
+		$age_days = max(0, ($now - (int) $row['poster_time']) / 86400);
+		$score += max(0, 1 - $age_days / 365);
+		$score += log10((int) $row['num_replies'] + 1) * 0.3;
+
+		$scores[(int) $row['id_topic']] = $score;
+	}
+	$smcFunc['db_free_result']($request);
+
+	uksort($scores, function ($a, $b) use ($scores)
+	{
+		return $scores[$a] == $scores[$b] ? $b - $a : ($scores[$a] < $scores[$b] ? 1 : -1);
+	});
+
+	// More than will be shown, as not everybody can see every board.
+	return array_slice(array_keys($scores), 0, 60);
+}
+
+/**
+ * Find and build the related topics for a topic.
+ *
+ * @return array List of items ready for the template (minus viewer formatting).
+ */
+function rtopics_find($id_topic, $id_board, $id_cat, $excluded)
+{
+	global $smcFunc;
+
+	$limit = rtopics_clamp(rtopics_opt('count'), 1, 12);
+	list ($where, $params) = rtopics_conditions($id_topic, $id_board, $id_cat, $excluded);
+	$where[] = '{query_see_board}';
+
+	$select = '
+			t.id_topic, t.id_board, t.id_first_msg, t.num_replies, t.num_views, b.name AS board_name
+		FROM {db_prefix}topics AS t
+			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)';
+
+	// 1. Topics with a similar subject. Are they still there, and can this member see them?
+	$picked = array();
+	$ids = rtopics_matches($id_topic, $id_board, $id_cat, $excluded);
+	if (!empty($ids))
+	{
+		$request = $smcFunc['db_query']('', '
+			SELECT' . $select . '
+			WHERE t.id_topic IN ({array_int:matches})
+				AND ' . implode('
+				AND ', $where),
+			array_merge($params, array('matches' => $ids))
+		);
+		$visible = array();
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+			$visible[(int) $row['id_topic']] = $row;
 		$smcFunc['db_free_result']($request);
 
-		uasort($picked, function ($a, $b)
-		{
-			if ($a['score'] == $b['score'])
-				return $b['id_topic'] - $a['id_topic'];
-
-			return $a['score'] < $b['score'] ? 1 : -1;
-		});
-
-		$picked = array_slice($picked, 0, $limit, true);
+		foreach ($ids as $id)
+			if (isset($visible[$id]) && count($picked) < $limit)
+				$picked[$id] = $visible[$id] + array('is_match' => true);
 	}
 
 	// 2. Not enough? Fill up with the latest topics.
 	$fallback = rtopics_opt('fallback');
 	if (count($picked) < $limit && in_array($fallback, array('board', 'recent')))
 	{
-		$fb_where = $where;
-		$fb_params = $params;
-
 		if ($fallback == 'board')
-			$fb_where[] = 't.id_board = {int:current_board}';
+			$where[] = 't.id_board = {int:current_board}';
 
 		if (!empty($picked))
 		{
-			$fb_where[] = 't.id_topic NOT IN ({array_int:already})';
-			$fb_params['already'] = array_keys($picked);
+			$where[] = 't.id_topic NOT IN ({array_int:already})';
+			$params['already'] = array_keys($picked);
 		}
-		$fb_params['need'] = $limit - count($picked);
+		$params['need'] = $limit - count($picked);
 
 		$request = $smcFunc['db_query']('', '
-			SELECT' . $select . $from . '
+			SELECT' . $select . '
 			WHERE ' . implode('
-				AND ', $fb_where) . '
+				AND ', $where) . '
 			ORDER BY t.id_last_msg DESC
 			LIMIT {int:need}',
-			$fb_params
+			$params
 		);
 		while ($row = $smcFunc['db_fetch_assoc']($request))
-		{
-			$row['score'] = 0;
-			$picked[(int) $row['id_topic']] = $row;
-		}
+			$picked[(int) $row['id_topic']] = $row + array('is_match' => false);
 		$smcFunc['db_free_result']($request);
-	}
-
-	// Store only topic IDs and scores. The HTML, censorship, image
-	// permissions and text excerpts must always be built for the viewer.
-	if ($ttl > 0)
-	{
-		$cache_ids = array();
-		foreach ($picked as $id => $row)
-			$cache_ids[(int) $id] = (float) $row['score'];
-		cache_put_data($cache_key, $cache_ids, $ttl);
 	}
 
 	return empty($picked) ? array() : rtopics_build_items($picked);
 }
 
 /**
- * Load first-post details and turn rows into template items.
+ * Load first-post details and turn rows into template items. Always done for the member who
+ * is looking, as censoring, pictures and what can be read all depend on them.
  *
  * @param array $picked Rows keyed by topic ID, in display order.
  * @return array
  */
 function rtopics_build_items($picked)
 {
-	global $smcFunc, $scripturl, $modSettings;
+	global $smcFunc, $scripturl, $modSettings, $board;
 
 	$msg_ids = array();
 	foreach ($picked as $row)
 		$msg_ids[] = (int) $row['id_first_msg'];
 
-	// First post bodies and authors.
+	$style = rtopics_opt('style');
+	$want_excerpt = (bool) rtopics_opt('show_excerpt');
+
+	// Overlay always has a picture area, Cards only when "Show pictures" is on.
+	$want_images = $style == 'overlay' || ($style == 'cards' && rtopics_opt('show_image'));
+
+	// First post subjects and authors, and the text if it's going to be used.
 	$details = array();
 	$request = $smcFunc['db_query']('', '
-		SELECT m.id_msg, m.body, m.id_member, COALESCE(mem.real_name, m.poster_name) AS poster_name
+		SELECT m.id_msg, m.subject, m.poster_time, m.id_member, COALESCE(mem.real_name, m.poster_name) AS poster_name' . ($want_excerpt || $want_images ? ', m.body' : '') . '
 		FROM {db_prefix}messages AS m
 			LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
 		WHERE m.id_msg IN ({array_int:msgs})',
 		array('msgs' => $msg_ids)
 	);
 	while ($row = $smcFunc['db_fetch_assoc']($request))
-		$details[(int) $row['id_msg']] = $row;
+		$details[(int) $row['id_msg']] = $row + array('body' => '');
 	$smcFunc['db_free_result']($request);
-
-	// Same rule as the display options: Overlay always has a picture area,
-	// Cards only when "Show pictures" is on.
-	$style = rtopics_opt('style');
-	$want_images = $style == 'overlay' || ($style == 'cards' && rtopics_opt('show_image'));
 
 	// First image attachment of each first post.
 	$attachments = array();
@@ -545,16 +563,21 @@ function rtopics_build_items($picked)
 		$smcFunc['db_free_result']($request);
 	}
 
+	// Where can they see attachments? We already know for this board.
+	$allowed_here = !empty($attachments) && allowedTo('view_attachments');
+	$allowed_boards = null;
+
 	$title_len = rtopics_clamp(rtopics_opt('title_length'), 20, 200);
 	$excerpt_len = rtopics_clamp(rtopics_opt('excerpt_length'), 30, 400);
-	$want_excerpt = (bool) rtopics_opt('show_excerpt');
 
 	$items = array();
 	foreach ($picked as $id_topic => $row)
 	{
-		$detail = isset($details[(int) $row['id_first_msg']]) ? $details[(int) $row['id_first_msg']] : array('body' => '', 'id_member' => 0, 'poster_name' => '');
+		if (!isset($details[(int) $row['id_first_msg']]))
+			continue;
+		$detail = $details[(int) $row['id_first_msg']];
 
-		$subject = $row['subject'];
+		$subject = $detail['subject'];
 		censorText($subject);
 
 		$plain = un_htmlspecialchars($subject);
@@ -565,7 +588,20 @@ function rtopics_build_items($picked)
 		$is_video = false;
 		if ($want_images)
 		{
-			if (isset($attachments[(int) $row['id_first_msg']]) && allowedTo('view_attachments', (int) $row['id_board']))
+			$can_view = false;
+			if (isset($attachments[(int) $row['id_first_msg']]))
+			{
+				if ((int) $row['id_board'] === (int) $board)
+					$can_view = $allowed_here;
+				else
+				{
+					if ($allowed_boards === null)
+						$allowed_boards = boardsAllowedTo('view_attachments');
+					$can_view = $allowed_boards === array(0) || in_array((int) $row['id_board'], $allowed_boards);
+				}
+			}
+
+			if ($can_view)
 				$image = $scripturl . '?action=dlattach;topic=' . $id_topic . '.0;attach=' . $attachments[(int) $row['id_first_msg']] . ';image';
 			else
 				list($image, $is_video) = rtopics_body_image($detail['body']);
@@ -591,10 +627,10 @@ function rtopics_build_items($picked)
 				'id' => (int) $detail['id_member'],
 				'name' => rtopics_escape($detail['poster_name']),
 			),
-			'timestamp' => (int) $row['poster_time'],
+			'timestamp' => (int) $detail['poster_time'],
 			'replies' => (int) $row['num_replies'],
 			'views' => (int) $row['num_views'],
-			'is_match' => $row['score'] > 0,
+			'is_match' => $row['is_match'],
 		);
 	}
 
@@ -668,148 +704,4 @@ function rtopics_sanitize_color($color)
 		return $color;
 
 	return '#3a70c0';
-}
-
-/**
- * Hook: integrate_admin_areas
- */
-function rtopics_admin_areas(&$admin_areas)
-{
-	global $txt;
-
-	loadLanguage('RelatedTopics');
-
-	$admin_areas['config']['areas']['modsettings']['subsections']['relatedtopics'] = array($txt['rtopics_admin_title']);
-}
-
-/**
- * Hook: integrate_modify_modifications
- */
-function rtopics_modify_modifications(&$sub_actions)
-{
-	$sub_actions['relatedtopics'] = 'rtopics_settings';
-}
-
-/**
- * Hook: integrate_admin_search
- */
-function rtopics_admin_search(&$language_files, &$include_files, &$settings_search)
-{
-	$language_files[] = 'RelatedTopics';
-	$settings_search[] = array('rtopics_settings', 'area=modsettings;sa=relatedtopics');
-}
-
-/**
- * Admin settings page: Admin > Configuration > Modification Settings > Related Topics
- */
-function rtopics_settings($return_config = false)
-{
-	global $txt, $scripturl, $context;
-
-	loadLanguage('RelatedTopics');
-
-	$config_vars = array(
-		array('title', 'rtopics_section_general'),
-		array('check', 'rtopics_enabled'),
-		array('check', 'rtopics_guests'),
-		array('check', 'rtopics_last_page_only'),
-
-		array('title', 'rtopics_section_matching'),
-		array('int', 'rtopics_count', 'min' => 1, 'max' => 12, 'subtext' => $txt['rtopics_count_sub']),
-		array('select', 'rtopics_scope', array(
-			'any' => $txt['rtopics_scope_any'],
-			'category' => $txt['rtopics_scope_category'],
-			'board' => $txt['rtopics_scope_board'],
-		)),
-		array('select', 'rtopics_fallback', array(
-			'board' => $txt['rtopics_fallback_board'],
-			'recent' => $txt['rtopics_fallback_recent'],
-			'none' => $txt['rtopics_fallback_none'],
-		), 'subtext' => $txt['rtopics_fallback_sub']),
-		array('int', 'rtopics_min_word', 'min' => 2, 'max' => 10, 'subtext' => $txt['rtopics_min_word_sub']),
-		array('int', 'rtopics_min_matches', 'min' => 1, 'max' => 8, 'subtext' => $txt['rtopics_min_matches_sub']),
-		array('text', 'rtopics_stopwords', 'size' => 50, 'subtext' => $txt['rtopics_stopwords_sub']),
-		array('text', 'rtopics_exclude_boards', 'size' => 30, 'subtext' => $txt['rtopics_exclude_boards_sub']),
-		array('int', 'rtopics_cache', 'min' => 0, 'max' => 1440, 'postinput' => $txt['rtopics_minutes'], 'subtext' => $txt['rtopics_cache_sub']),
-
-		array('title', 'rtopics_section_appearance'),
-		array('text', 'rtopics_title', 'size' => 40, 'subtext' => $txt['rtopics_title_sub']),
-		array('select', 'rtopics_position', array(
-			'bottom' => $txt['rtopics_position_bottom'],
-			'before_reply' => $txt['rtopics_position_before_reply'],
-			'top' => $txt['rtopics_position_top'],
-		)),
-		array('select', 'rtopics_style', array(
-			'cards' => $txt['rtopics_style_cards'],
-			'overlay' => $txt['rtopics_style_overlay'],
-			'gradient' => $txt['rtopics_style_gradient'],
-			'minimal' => $txt['rtopics_style_minimal'],
-		)),
-		array('select', 'rtopics_scheme', array(
-			'light' => $txt['rtopics_scheme_light'],
-			'dark' => $txt['rtopics_scheme_dark'],
-		), 'subtext' => $txt['rtopics_scheme_sub']),
-		array('select', 'rtopics_columns', array(
-			2 => '2',
-			3 => '3',
-			4 => '4',
-		)),
-		array('select', 'rtopics_ratio', array(
-			'wide' => $txt['rtopics_ratio_wide'],
-			'classic' => $txt['rtopics_ratio_classic'],
-			'square' => $txt['rtopics_ratio_square'],
-		)),
-		array('select', 'rtopics_hover', array(
-			'lift' => $txt['rtopics_hover_lift'],
-			'glow' => $txt['rtopics_hover_glow'],
-			'zoom' => $txt['rtopics_hover_zoom'],
-			'none' => $txt['rtopics_hover_none'],
-		)),
-		array('select', 'rtopics_mobile', array(
-			'scroll' => $txt['rtopics_mobile_scroll'],
-			'stack' => $txt['rtopics_mobile_stack'],
-		)),
-		array('text', 'rtopics_accent', 'size' => 10, 'subtext' => $txt['rtopics_accent_sub']),
-		array('check', 'rtopics_animate'),
-
-		array('title', 'rtopics_section_content'),
-		array('check', 'rtopics_show_image', 'subtext' => $txt['rtopics_show_image_sub']),
-		array('check', 'rtopics_show_board'),
-		array('check', 'rtopics_show_excerpt'),
-		array('int', 'rtopics_excerpt_length', 'min' => 30, 'max' => 400, 'postinput' => $txt['rtopics_characters']),
-		array('int', 'rtopics_title_length', 'min' => 20, 'max' => 200, 'postinput' => $txt['rtopics_characters']),
-		array('check', 'rtopics_show_meta'),
-		array('check', 'rtopics_new_window'),
-	);
-
-	if ($return_config)
-		return $config_vars;
-
-	$context['post_url'] = $scripturl . '?action=admin;area=modsettings;save;sa=relatedtopics';
-	$context['settings_title'] = $txt['rtopics_admin_title'];
-
-	if (isset($_GET['save']))
-	{
-		checkSession();
-
-		// Tidy free-text values before saving.
-		$_POST['rtopics_accent'] = rtopics_sanitize_color(isset($_POST['rtopics_accent']) ? $_POST['rtopics_accent'] : '');
-
-		$boards = array();
-		$raw_boards = isset($_POST['rtopics_exclude_boards']) && is_string($_POST['rtopics_exclude_boards']) ? $_POST['rtopics_exclude_boards'] : '';
-		foreach (explode(',', $raw_boards) as $part)
-		{
-			$part = trim($part);
-			if ($part !== '' && ctype_digit($part) && (int) $part > 0 && (string) (int) $part === ltrim($part, '0'))
-				$boards[(int) $part] = (int) $part;
-		}
-		$_POST['rtopics_exclude_boards'] = implode(',', $boards);
-
-		saveDBSettings($config_vars);
-		$_SESSION['adm-save'] = true;
-
-		redirectexit('action=admin;area=modsettings;sa=relatedtopics');
-	}
-
-	prepareDBSettingContext($config_vars);
 }
