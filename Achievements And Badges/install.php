@@ -355,6 +355,14 @@ foreach (array(
 		);
 }
 
+// Before 1.0.4, deleting a member left their badges and counters behind.
+foreach (array('bsa_awards', 'bsa_counters', 'bsa_distinct') as $table)
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}' . $table . '
+		WHERE id_member NOT IN (SELECT id_member FROM {db_prefix}members)',
+		array()
+	);
+
 // Start with a clean badge cache.
 cache_put_data('bsa_trigger_map', null);
 

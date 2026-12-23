@@ -1,4 +1,4 @@
-[size=4][b]Achievements and Badges[/b][/size] 1.0.3 by [url=https://boredskull.net]BoredSkull[/url]
+[size=4][b]Achievements and Badges[/b][/size] 1.0.4 by [url=https://boredskull.net]BoredSkull[/url]
 
 Automatic badges for SMF 2.1. Members earn badges for posting, starting topics, likes, polls, streaks, anniversaries and more. Tiered badges go from Bronze to Silver to Gold, and show how rare they are across the forum.
 
@@ -39,6 +39,12 @@ Register triggers with the integrate_bs_achievements_triggers hook, raise them w
 
 [b]Licence[/b]
 ISC. Badge glyphs adapted from Lucide (ISC).
+
+[b]1.0.4[/b]
+[list]
+[li]Fixed: deleting a member left their badges behind, so the leaderboard logged "member id not previously loaded" errors and skipped a place[/li]
+[li]Fixed: upgrading clears badges left behind by members who were already deleted. The daily task and the retroactive scan now check for them too[/li]
+[/list]
 
 [b]1.0.3[/b]
 [list]

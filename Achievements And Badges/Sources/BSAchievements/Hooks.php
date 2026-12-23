@@ -596,6 +596,26 @@ function bsa_after_approve_posts($approve, $msgs, $topic_changes = array(), $mem
 }
 
 /**
+ * integrate_delete_members: a deleted member's badges and counters go with them.
+ * The award log is kept as a record; it shows their member ID.
+ */
+function bsa_delete_members($users)
+{
+	global $smcFunc;
+
+	$users = array_filter(array_map('intval', (array) $users));
+	if (empty($users))
+		return;
+
+	foreach (array('bsa_awards', 'bsa_counters', 'bsa_distinct') as $table)
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}' . $table . '
+			WHERE id_member IN ({array_int:users})',
+			array('users' => $users)
+		);
+}
+
+/**
  * integrate_load_custom_profile_fields: featured badges and a count on the profile summary.
  */
 function bsa_profile_custom_fields($memID, $area = 'summary')

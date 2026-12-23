@@ -19,7 +19,7 @@ if (!class_exists('BSA', false))
 {
 class BSA
 {
-	const VERSION = '1.0.3';
+	const VERSION = '1.0.4';
 	const CACHE_MAP = 'bsa_trigger_map';
 	const CACHE_TTL = 3600;
 
@@ -1165,6 +1165,7 @@ class BSA
 				FROM {db_prefix}bsa_awards AS a
 					INNER JOIN {db_prefix}bsa_tiers AS t ON (t.id_badge = a.id_badge AND t.level <= a.level)
 					INNER JOIN {db_prefix}bsa_badges AS b ON (b.id_badge = a.id_badge AND b.status != {int:disabled})
+					INNER JOIN {db_prefix}members AS mem ON (mem.id_member = a.id_member)
 				GROUP BY a.id_member
 				ORDER BY points DESC, badges DESC
 				LIMIT {int:limit}',
@@ -1178,6 +1179,7 @@ class BSA
 				SELECT l.id_member, SUM(t.points) AS points, COUNT(DISTINCT l.id_badge) AS badges
 				FROM {db_prefix}bsa_log AS l
 					INNER JOIN {db_prefix}bsa_tiers AS t ON (t.id_badge = l.id_badge AND t.level = l.level)
+					INNER JOIN {db_prefix}members AS mem ON (mem.id_member = l.id_member)
 				WHERE l.action IN ({array_string:actions})
 					AND l.log_time >= {int:since}
 				GROUP BY l.id_member

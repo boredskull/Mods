@@ -136,6 +136,8 @@ function bsa_prune()
 {
 	global $smcFunc;
 
+	bsa_prune_deleted_members();
+
 	// Like pairs only matter for the day they were made.
 	$smcFunc['db_query']('', '
 		DELETE FROM {db_prefix}bsa_distinct
@@ -157,6 +159,22 @@ function bsa_prune()
 			'cutoff' => time() - 365 * 86400,
 		)
 	);
+}
+
+/**
+ * Remove badges and counters left behind by members who no longer exist. Deleting a member
+ * normally does this straight away (bsa_delete_members); this catches any removed another way.
+ */
+function bsa_prune_deleted_members()
+{
+	global $smcFunc;
+
+	foreach (array('bsa_awards', 'bsa_counters', 'bsa_distinct') as $table)
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}' . $table . '
+			WHERE id_member NOT IN (SELECT id_member FROM {db_prefix}members)',
+			array()
+		);
 }
 
 /**

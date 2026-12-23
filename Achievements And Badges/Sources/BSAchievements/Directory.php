@@ -255,8 +255,8 @@ function bsa_directory_badge()
 	$ids = array_unique($ids);
 	if (!empty($ids))
 	{
-		loadMemberData($ids);
-		foreach ($ids as $m)
+		// Only the members SMF could load: asking for one that's gone logs an error.
+		foreach (loadMemberData($ids) as $m)
 			loadMemberContext($m);
 	}
 
@@ -344,8 +344,8 @@ function bsa_directory_leaders()
 	$ids = array_map(function ($r) { return $r['id_member']; }, $rows);
 	if (!empty($ids))
 	{
-		loadMemberData($ids);
-		foreach ($ids as $m)
+		// Only the members SMF could load: asking for one that's gone logs an error.
+		foreach (loadMemberData($ids) as $m)
 			loadMemberContext($m);
 	}
 

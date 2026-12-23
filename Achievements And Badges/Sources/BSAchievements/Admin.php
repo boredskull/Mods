@@ -1115,6 +1115,7 @@ function bsa_admin_tools_step($job)
 	if ($done)
 	{
 		require_once(__DIR__ . '/Scheduled.php');
+		bsa_prune_deleted_members();
 		bsa_rebuild_rarity();
 		$context['bsa_tool_msg'] = $job === 'retro' ? $txt['bsa_tool_retro_done'] : $txt['bsa_tool_recheck_done'];
 		return false;
