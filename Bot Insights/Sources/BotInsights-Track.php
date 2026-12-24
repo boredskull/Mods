@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -206,7 +206,8 @@ function bi_client_ip()
 }
 
 /**
- * Count this crawler, then block or limit it. Runs before the theme is loaded, so a refused request costs very little.
+ * Block or limit this crawler, or let it through and count it once the page is done.
+ * Runs before the theme is loaded, so a refused request costs very little.
  */
 function bi_request()
 {
@@ -233,31 +234,198 @@ function bi_request()
 	call_integration_hook('integrate_bi_request', array($bot, $verified, &$blocked));
 	$limited = !$blocked && $ip !== '' && bi_limit($bot, $ip);
 
-	bi_record($bot, $id_board, $id_topic, $verified, $blocked, $limited);
+	$row = array('day' => (int) gmdate('Ymd'), 'bot' => substr($bot, 0, 40), 'board' => $id_board, 'topic' => $id_topic,
+		'hits' => 1, 'verified' => $verified === 1 ? 1 : 0, 'failed' => $verified === 0 ? 1 : 0);
 	if ($blocked || $limited)
+	{
+		// Nothing was read, so it doesn't matter which topic it was after. That keeps this to one row a day.
+		$row = array('board' => 0, 'topic' => 0, $blocked ? 'blocked' : 'limited' => 1) + $row;
+		if (!bi_tally($row))
+			bi_add('bi_daily', array($row));
 		bi_deny($blocked ? 403 : 429);
+	}
+	register_shutdown_function('bi_after', $row, bi_wasted() ? 1 : 0, bi_page());
 }
 
-/** Add one request to today's figures. */
-function bi_record($bot, $id_board, $id_topic, $verified, $blocked, $limited)
+/** After the page: how it went, what it took, and any DNS check that was put off until the crawler had its answer. */
+function bi_after($row, $wasted, $page)
 {
-	global $smcFunc;
+	global $modSettings;
 
-	$row = array('day' => (int) gmdate('Ymd'), 'bot' => substr($bot, 0, 40), 'board' => $id_board, 'topic' => $id_topic);
-	for ($try = 0; $try < 2; $try++)
+	$ms = (int) round((microtime(true) - ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000);
+	$status = (int) http_response_code();
+	$row[$status === 304 ? 'unchanged' : ($status >= 400 ? 'errors' : 'ok')] = 1;
+	$row['wasted'] = $wasted;
+
+	$pending = $GLOBALS['bi_pending'] ?? null;
+	if ($pending)
 	{
-		$smcFunc['db_query']('', '
-			UPDATE {db_prefix}bi_daily
-			SET hits = hits + 1, verified = verified + {int:v}, failed = failed + {int:f},
-				blocked = blocked + {int:bl}, limited = limited + {int:li}
-			WHERE day = {int:day} AND bot = {string:bot} AND board = {int:board} AND topic = {int:topic}',
-			$row + array('v' => $verified === 1 ? 1 : 0, 'f' => $verified === 0 ? 1 : 0, 'bl' => $blocked ? 1 : 0, 'li' => $limited ? 1 : 0)
-		);
-		if ($try || $smcFunc['db_affected_rows']() > 0)
-			return;
-		// The first one today.
-		$smcFunc['db_insert']('ignore', '{db_prefix}bi_daily', array('day' => 'int', 'bot' => 'string-40', 'board' => 'int', 'topic' => 'int'), array_values($row), array('day', 'bot', 'board', 'topic'));
+		$finish = bi_finisher();
+		if ($finish !== '')
+			$finish();
+		$verified = bi_look_up($pending[0], $pending[1], $pending[2]);
+		if ($verified !== null)
+			$row[$verified ? 'verified' : 'failed'] = 1;
 	}
+	bi_add('bi_daily', array($row));
+
+	$sample = (int) ($modSettings['bi_sample'] ?? 0);
+	if ($sample > 0 && mt_rand(1, 100) <= $sample)
+	{
+		$kb = (int) round(memory_get_peak_usage() / 1024);
+		bi_add('bi_usage', array(array('day' => $row['day'], 'bot' => $row['bot'], 'page' => $page, 'samples' => 1, 'ms' => $ms, 'kb' => $kb, 'ms_max' => $ms, 'kb_max' => $kb)));
+	}
+}
+
+/** The function that ends the response but lets PHP carry on, or '' where the server has none. */
+function bi_finisher()
+{
+	return function_exists('fastcgi_finish_request') ? 'fastcgi_finish_request' : (function_exists('litespeed_finish_request') ? 'litespeed_finish_request' : '');
+}
+
+/** The action asked for, as plain text. */
+function bi_action()
+{
+	return isset($_REQUEST['action']) && is_string($_REQUEST['action']) ? $_REQUEST['action'] : '';
+}
+
+/** What each kind of rate limit covers: browse, search, files or print. */
+function bi_kinds()
+{
+	return array('browse', 'search', 'files', 'print');
+}
+function bi_kind()
+{
+	$kinds = array('search' => 'search', 'search2' => 'search', 'dlattach' => 'files', 'printpage' => 'print');
+	return $kinds[bi_action()] ?? 'browse';
+}
+
+/** The kind of page, for the resource use report. A short list, so that made-up actions can't fill the table. */
+function bi_page()
+{
+	global $board, $topic;
+
+	$action = bi_action();
+	if ($action === '')
+		return !empty($topic) ? 'topic' : (!empty($board) ? 'board' : 'front');
+	$pages = array('search' => 'search', 'search2' => 'search', 'dlattach' => 'files', 'printpage' => 'print', 'profile' => 'profile', '.xml' => 'feed', 'sitemap' => 'sitemap',
+		'recent' => 'lists', 'unread' => 'lists', 'stats' => 'lists', 'mlist' => 'lists', 'who' => 'lists', 'calendar' => 'lists', 'login' => 'login', 'signup' => 'login', 'reminder' => 'login');
+	return $pages[$action] ?? 'other';
+}
+
+/**
+ * Is this an address no search engine needs? Forms, lists and profiles; the same topic by way of one of its
+ * posts; a board in another order. With Skull SEO, whatever it keeps out of search results as well.
+ */
+function bi_wasted()
+{
+	global $modSettings, $topic, $board;
+
+	$action = bi_action();
+	if ($action !== '')
+		return in_array($action, array('activate', 'admin', 'agreement', 'calendar', 'coppa', 'emailuser', 'findmember', 'groups', 'help', 'helpadmin', 'likes', 'login', 'login2', 'logout', 'markasread', 'mlist', 'moderate',
+				'notify', 'notifyboard', 'notifytopic', 'pm', 'post', 'post2', 'printpage', 'profile', 'quotefast', 'recent', 'reminder', 'reporttm', 'search', 'search2', 'signup', 'signup2', 'stats', 'theme', 'unread', 'unreadreplies', 'verificationcode', 'who'), true)
+			|| (!empty($modSettings['skseo_noindex']) && in_array($action, explode(',', $modSettings['skseo_noindex_actions'] ?? ''), true));
+	if (!empty($topic))
+		return isset($_GET['prev_next']) || !is_numeric($_REQUEST['start'] ?? 0);
+	return !empty($board) && (isset($_GET['sort']) || isset($_GET['desc']) || isset($_GET['asc']));
+}
+
+/**
+ * Add to counters, making the rows that aren't there yet. One statement, so requests at the same moment can't lose each other's.
+ *
+ * @param string $table bi_daily or bi_usage
+ * @param array $rows Columns that are left out count as 0.
+ */
+function bi_add($table, array $rows)
+{
+	global $smcFunc, $db_type;
+
+	$usage = $table === 'bi_usage';
+	$keys = $usage ? array('day' => 'int', 'bot' => 'string', 'page' => 'string') : array('day' => 'int', 'bot' => 'string', 'board' => 'int', 'topic' => 'int');
+	$add = $usage ? array('samples', 'ms', 'kb') : array('hits', 'verified', 'failed', 'blocked', 'limited', 'ok', 'unchanged', 'errors', 'wasted');
+	$most = $usage ? array('ms_max', 'kb_max') : array();
+
+	$values = $params = array();
+	foreach ($rows as $i => $row)
+	{
+		$line = array();
+		foreach ($keys + array_fill_keys(array_merge($add, $most), 'int') as $column => $type)
+		{
+			$line[] = '{' . $type . ':' . $column . '_' . $i . '}';
+			$params[$column . '_' . $i] = $row[$column] ?? 0;
+		}
+		$values[] = '(' . implode(', ', $line) . ')';
+	}
+	if (!$values)
+		return;
+
+	$postgre = $db_type === 'postgresql';
+	$set = array();
+	foreach ($add as $column)
+		$set[] = $column . ' = ' . ($postgre ? 'cur.' . $column . ' + EXCLUDED.' . $column : $column . ' + VALUES(' . $column . ')');
+	foreach ($most as $column)
+		$set[] = $column . ' = GREATEST(' . ($postgre ? 'cur.' . $column . ', EXCLUDED.' . $column : $column . ', VALUES(' . $column . ')') . ')';
+	$smcFunc['db_query']('', '
+		INSERT INTO {db_prefix}' . $table . ($postgre ? ' AS cur' : '') . '
+			(' . implode(', ', array_merge(array_keys($keys), $add, $most)) . ')
+		VALUES ' . implode(', ', $values) . ($postgre ? '
+		ON CONFLICT (' . implode(', ', array_keys($keys)) . ') DO UPDATE SET ' : '
+		ON DUPLICATE KEY UPDATE ') . implode(', ', $set),
+		$params
+	);
+}
+
+/**
+ * Refused requests are added up in a small file in SMF's cache folder, and only go to the database once there are
+ * 50 of them or a minute has passed. A crawler that keeps knocking then costs the database next to nothing.
+ *
+ * @param array|null $row What to add, or null to send on whatever is there.
+ * @return bool False when the file can't be used.
+ */
+function bi_tally($row = null)
+{
+	global $cachedir;
+
+	$guard = '<' . '?php die; ?' . '>';
+	$file = $cachedir . '/bi_refused.php';
+	if ($row === null && !is_file($file))
+		return true;
+	$handle = @fopen($file, 'c+b');
+	if (!$handle)
+		return false;
+	// One at a time, so nothing is counted twice or lost.
+	if (!flock($handle, LOCK_EX))
+	{
+		fclose($handle);
+		return false;
+	}
+	$data = json_decode(substr((string) stream_get_contents($handle), strlen($guard)), true);
+	if (!is_array($data) || !isset($data['since'], $data['n'], $data['rows']))
+		$data = array('since' => time(), 'n' => 0, 'rows' => array());
+	if ($row !== null)
+	{
+		$key = $row['day'] . '|' . $row['bot'];
+		$have = $data['rows'][$key] ?? array('day' => $row['day'], 'bot' => $row['bot'], 'board' => 0, 'topic' => 0);
+		foreach (array('hits', 'verified', 'failed', 'blocked', 'limited') as $column)
+			$have[$column] = ($have[$column] ?? 0) + ($row[$column] ?? 0);
+		$data['rows'][$key] = $have;
+		$data['n']++;
+	}
+	$send = $row === null || $data['n'] >= 50 || $data['since'] < time() - 60 ? $data['rows'] : array();
+	$text = $send ? '' : $guard . json_encode($data);
+	rewind($handle);
+	$saved = ftruncate($handle, 0) && fwrite($handle, $text) === strlen($text) && fflush($handle);
+	flock($handle, LOCK_UN);
+	fclose($handle);
+
+	if ($send)
+	{
+		// Always in the same order, so two of these at once can't end up waiting for each other.
+		ksort($send);
+		bi_add('bi_daily', array_values($send));
+	}
+	return $saved;
 }
 
 /**
@@ -285,20 +453,19 @@ function bi_deny($code)
 }
 
 /**
- * Forward-confirmed reverse DNS for crawlers that publish their hostnames.
- * Results are cached in the database (and SMF's cache if enabled), so a
- * lookup happens at most once a day per crawler and IP.
+ * Forward-confirmed reverse DNS for crawlers that publish their hostnames. Results are kept in the database
+ * (and SMF's cache if enabled) for a day. A new address is looked up once the crawler has its page, where the
+ * server allows that; and only so many are looked up in a minute, however many turn up.
  *
  * @param string $bot
  * @param string $ip
- * @return int|null 1 verified, 0 failed, null not verifiable
+ * @return int|null 1 verified, 0 failed, null not verifiable, or not yet
  */
 function bi_verify($bot, $ip)
 {
-	global $smcFunc;
+	global $smcFunc, $modSettings;
 
-	$bots = bi_bots();
-	if (empty($bots[$bot][2]) || !filter_var($ip, FILTER_VALIDATE_IP))
+	if (empty(bi_bots()[$bot][2]) || !filter_var($ip, FILTER_VALIDATE_IP))
 		return null;
 
 	$ident = bi_hash('dns|' . $bot . '|' . $ip);
@@ -306,32 +473,64 @@ function bi_verify($bot, $ip)
 	if ($cached !== null)
 		return (int) $cached === 2 ? null : (int) $cached;
 
+	$now = time();
 	$request = $smcFunc['db_query']('', '
-		SELECT ok
+		SELECT ok, expires
 		FROM {db_prefix}bi_dns
-		WHERE ident = {string:ident}
-			AND expires > {int:now}
-		LIMIT 1',
-		array('ident' => $ident, 'now' => time())
+		WHERE ident = {string:ident}',
+		array('ident' => $ident)
 	);
 	$row = $smcFunc['db_fetch_assoc']($request);
 	$smcFunc['db_free_result']($request);
-
-	if (!empty($row))
-		$ok = (int) $row['ok'];
-	else
+	if ($row && (int) $row['expires'] > $now)
 	{
-		// 2 = the name servers didn't answer. That says nothing about the crawler, so ask again soon.
-		$check = bi_dns_check($ip, $bots[$bot][2]);
-		$ok = $check === null ? 2 : (int) $check;
-		$smcFunc['db_insert']('replace',
-			'{db_prefix}bi_dns',
-			array('ident' => 'string-64', 'ok' => 'int', 'expires' => 'int'),
-			array($ident, $ok, time() + ($ok === 1 ? 86400 : ($ok === 2 ? 300 : 21600))),
-			array('ident')
-		);
+		if ((int) $row['ok'] !== 2)
+			cache_put_data('bi_dns_' . $ident, (int) $row['ok'], min(3600, (int) $row['expires'] - $now));
+		return (int) $row['ok'] === 2 ? null : (int) $row['ok'];
 	}
 
+	// Whoever gets to write this down does the looking up. The rest carry on. 2 = not known.
+	if ($row)
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}bi_dns
+			SET ok = 2, expires = {int:soon}
+			WHERE ident = {string:ident} AND expires = {int:was}',
+			array('ident' => $ident, 'soon' => $now + 60, 'was' => (int) $row['expires'])
+		);
+	else
+		$smcFunc['db_insert']('ignore', '{db_prefix}bi_dns', array('ident' => 'string-64', 'ok' => 'int', 'expires' => 'int'), array($ident, 2, $now + 60), array('ident'));
+	if ($smcFunc['db_affected_rows']() < 1 || bi_count((int) floor($now / 60), bi_hash('dns-lookups')) > max(1, (int) ($modSettings['bi_dns_max'] ?? 30)))
+		return null;
+
+	if (!empty($modSettings['bi_dns_later'] ?? 1) && bi_finisher() !== '')
+	{
+		$GLOBALS['bi_pending'] = array($bot, $ip, $ident);
+		return null;
+	}
+	return bi_look_up($bot, $ip, $ident);
+}
+
+/** Do the DNS check and keep the answer. */
+function bi_look_up($bot, $ip, $ident)
+{
+	global $smcFunc;
+
+	// Name servers that don't answer are given two seconds, once, instead of the usual five, twice.
+	$before = getenv('RES_OPTIONS');
+	if (function_exists('putenv'))
+		@putenv('RES_OPTIONS=timeout:2 attempts:1');
+	$check = bi_dns_check($ip, bi_bots()[$bot][2]);
+	if (function_exists('putenv'))
+		@putenv($before === false ? 'RES_OPTIONS' : 'RES_OPTIONS=' . $before);
+
+	// No answer says nothing about the crawler, so ask again soon.
+	$ok = $check === null ? 2 : (int) $check;
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}bi_dns
+		SET ok = {int:ok}, expires = {int:expires}
+		WHERE ident = {string:ident}',
+		array('ident' => $ident, 'ok' => $ok, 'expires' => time() + ($ok === 1 ? 86400 : ($ok === 2 ? 300 : 21600)))
+	);
 	cache_put_data('bi_dns_' . $ident, $ok, $ok === 2 ? 300 : 3600);
 	return $ok === 2 ? null : $ok;
 }
@@ -371,6 +570,37 @@ function bi_dns_check($ip, array $suffixes)
 }
 
 /**
+ * The rate limits: crawler => array(kind => requests a minute). '*' is for crawlers without their own.
+ * Before 1.3.0 there was one number for each crawler, for everything.
+ */
+function bi_limits()
+{
+	global $modSettings;
+
+	$limits = !empty($modSettings['bi_limits']) ? json_decode($modSettings['bi_limits'], true) : array();
+	$out = array();
+	foreach (is_array($limits) ? $limits : array() as $bot => $limit)
+		$out[$bot] = array_map('intval', is_array($limit) ? $limit : array('browse' => $limit));
+	return $out;
+}
+
+/**
+ * The limit for one crawler and kind of request.
+ * Searches, attachments and print pages without a limit of their own count towards browsing.
+ * Search engines never get the general limit: slowing them down has to be a choice.
+ *
+ * @return array array(requests a minute or 0, the kind they are counted as)
+ */
+function bi_limit_for($bot, $kind)
+{
+	$limits = bi_limits();
+	foreach ((bi_bots()[$bot][0] ?? 'other') === 'search' ? array($bot) : array($bot, '*') as $who)
+		if (isset($limits[$who][$kind]))
+			return array($limits[$who][$kind], $kind);
+	return $kind === 'browse' ? array(0, 'browse') : bi_limit_for($bot, 'browse');
+}
+
+/**
  * Requests allowed per minute, for each address or for the crawler as a whole.
  *
  * @return bool True when over the limit.
@@ -379,36 +609,49 @@ function bi_limit($bot, $ip)
 {
 	global $modSettings, $smcFunc;
 
-	$limits = !empty($modSettings['bi_limits']) ? json_decode($modSettings['bi_limits'], true) : array();
-	$limit = is_array($limits) && isset($limits[$bot]) ? (int) $limits[$bot] : 0;
+	list ($limit, $kind) = bi_limit_for($bot, bi_kind());
 	if ($limit <= 0)
 		return false;
 
 	// One machine usually has a whole /64 of IPv6 addresses to itself.
 	$raw = inet_pton($ip);
 	$who = !empty($modSettings['bi_limit_together']) ? '*' : (strlen($raw) === 16 ? bin2hex(substr($raw, 0, 8)) : $ip);
-	$row = array('bucket' => (int) floor(time() / 60), 'ident' => bi_hash('rate|' . $bot . '|' . $who));
+	$bucket = (int) floor(time() / 60);
+	$ident = bi_hash('rate|' . $bot . '|' . $kind . '|' . $who);
 
+	// Already over? Then there is nothing to write.
 	$request = $smcFunc['db_query']('', '
 		SELECT hits
 		FROM {db_prefix}bi_rate
 		WHERE bucket = {int:bucket} AND identity = {string:ident}',
-		$row
+		array('bucket' => $bucket, 'ident' => $ident)
 	);
 	$found = $smcFunc['db_fetch_row']($request);
 	$smcFunc['db_free_result']($request);
-	if ($found && (int) $found[0] >= $limit)
-		return true;
 
-	if (!$found)
-		$smcFunc['db_insert']('ignore', '{db_prefix}bi_rate', array('bucket' => 'int', 'identity' => 'string-64'), array_values($row), array('bucket', 'identity'));
-	$smcFunc['db_query']('', '
-		UPDATE {db_prefix}bi_rate
-		SET hits = hits + 1
-		WHERE bucket = {int:bucket} AND identity = {string:ident}',
-		$row
+	// Otherwise count first and look at the number that came back. No two requests can get the same one.
+	return ($found && (int) $found[0] >= $limit) || bi_count($bucket, $ident) > $limit;
+}
+
+/** Add one to a counter for this minute, and return what it is now, in a single step. */
+function bi_count($bucket, $ident)
+{
+	global $smcFunc, $db_type;
+
+	$postgre = $db_type === 'postgresql';
+	$request = $smcFunc['db_query']('', '
+		INSERT INTO {db_prefix}bi_rate' . ($postgre ? ' AS cur' : '') . ' (bucket, identity, hits)
+		VALUES ({int:bucket}, {string:ident}, 1)' . ($postgre ? '
+		ON CONFLICT (bucket, identity) DO UPDATE SET hits = cur.hits + 1
+		RETURNING hits' : '
+		ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(hits + 1)'),
+		array('bucket' => $bucket, 'ident' => $ident)
 	);
-	return false;
+	if (!$postgre)
+		return $smcFunc['db_affected_rows']() === 1 ? 1 : (int) $smcFunc['db_insert_id']('{db_prefix}bi_rate');
+	list ($hits) = $smcFunc['db_fetch_row']($request);
+	$smcFunc['db_free_result']($request);
+	return (int) $hits;
 }
 
 /**
@@ -417,6 +660,8 @@ function bi_limit($bot, $ip)
 function bi_prune()
 {
 	global $smcFunc, $modSettings;
+
+	bi_tally();
 
 	// Five minutes' grace, for requests that began before midnight.
 	$today = (int) gmdate('Ymd', time() - 300);
@@ -431,8 +676,8 @@ function bi_prune()
 			$range
 		);
 		$smcFunc['db_query']('', '
-			INSERT INTO {db_prefix}bi_totals (day, bot, hits, verified, failed, blocked, limited)
-			SELECT day, bot, SUM(hits), SUM(verified), SUM(failed), SUM(blocked), SUM(limited)
+			INSERT INTO {db_prefix}bi_totals (day, bot, hits, verified, failed, blocked, limited, ok, unchanged, errors, wasted)
+			SELECT day, bot, SUM(hits), SUM(verified), SUM(failed), SUM(blocked), SUM(limited), SUM(ok), SUM(unchanged), SUM(errors), SUM(wasted)
 			FROM {db_prefix}bi_daily
 			WHERE day > {int:rolled} AND day < {int:today}
 			GROUP BY day, bot',
@@ -444,7 +689,7 @@ function bi_prune()
 
 	$days = max(7, min(730, (int) ($modSettings['bi_retention'] ?? 90)));
 	$totals = max($days, min(1830, (int) ($modSettings['bi_keep_totals'] ?? 730)));
-	foreach (array('bi_daily' => $days, 'bi_totals' => $totals) as $table => $keep)
+	foreach (array('bi_daily' => $days, 'bi_usage' => $days, 'bi_totals' => $totals) as $table => $keep)
 		$smcFunc['db_query']('', '
 			DELETE FROM {db_prefix}' . $table . '
 			WHERE day < {int:day}',

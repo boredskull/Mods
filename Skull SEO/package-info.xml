@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullSEO</id>
 	<name>Skull SEO</name>
-	<version>1.1.0</version>
+	<version>1.2.0</version>
 	<type>modification</type>
 	<author>BoredSkull</author>
 
@@ -15,6 +15,8 @@
 		<require-file name="Sources/SkullSEO-Sitemap.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullSEO-IndexNow.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullSEO-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullSEO-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullSEO-Checks.php" destination="$sourcedir" />
 		<require-file name="Themes/default/SkullSEO.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/skull-seo.css" destination="$themedir/css" />
 		<require-file name="Themes/default/languages/SkullSEO.english.php" destination="$languagedir" />
@@ -31,12 +33,14 @@
 		<hook hook="integrate_modify_post" function="skseo_modify_post" file="$sourcedir/SkullSEO-IndexNow.php" />
 		<hook hook="integrate_after_approve_posts" function="skseo_after_approve_posts" file="$sourcedir/SkullSEO-IndexNow.php" />
 		<hook hook="integrate_remove_topics_before" function="skseo_remove_topics" file="$sourcedir/SkullSEO-IndexNow.php" />
+		<hook hook="integrate_remove_topics" function="skseo_removed_topics" file="$sourcedir/SkullSEO-IndexNow.php" />
+		<hook hook="integrate_skseo_sitemap" function="skseo_ecosystem" file="$sourcedir/SkullSEO-Ecosystem.php" />
 		<hook hook="integrate_admin_areas" function="skseo_admin_areas" file="$sourcedir/SkullSEO-Admin.php" />
 		<hook hook="integrate_credits" function="skseo_credits" file="$sourcedir/SkullSEO-Admin.php" />
 		<redirect url="?action=admin;area=skullseo" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0" for="2.1 - 2.1.99">
+	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
 		<readme parsebbc="true">readme.txt</readme>
 		<license type="file" parsebbc="false">license.txt</license>
 		<require-file name="Sources/SkullSEO.php" destination="$sourcedir" />
@@ -44,6 +48,8 @@
 		<require-file name="Sources/SkullSEO-Sitemap.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullSEO-IndexNow.php" destination="$sourcedir" />
 		<require-file name="Sources/SkullSEO-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullSEO-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullSEO-Checks.php" destination="$sourcedir" />
 		<require-file name="Themes/default/SkullSEO.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/skull-seo.css" destination="$themedir/css" />
 		<require-file name="Themes/default/languages/SkullSEO.english.php" destination="$languagedir" />
@@ -70,6 +76,8 @@
 		<hook hook="integrate_modify_post" function="skseo_modify_post" file="$sourcedir/SkullSEO-IndexNow.php" />
 		<hook hook="integrate_after_approve_posts" function="skseo_after_approve_posts" file="$sourcedir/SkullSEO-IndexNow.php" />
 		<hook hook="integrate_remove_topics_before" function="skseo_remove_topics" file="$sourcedir/SkullSEO-IndexNow.php" />
+		<hook hook="integrate_remove_topics" function="skseo_removed_topics" file="$sourcedir/SkullSEO-IndexNow.php" />
+		<hook hook="integrate_skseo_sitemap" function="skseo_ecosystem" file="$sourcedir/SkullSEO-Ecosystem.php" />
 		<hook hook="integrate_admin_areas" function="skseo_admin_areas" file="$sourcedir/SkullSEO-Admin.php" />
 		<hook hook="integrate_credits" function="skseo_credits" file="$sourcedir/SkullSEO-Admin.php" />
 		<redirect url="?action=admin;area=skullseo" timeout="3000" />
@@ -88,6 +96,8 @@
 		<hook hook="integrate_modify_post" function="skseo_modify_post" file="$sourcedir/SkullSEO-IndexNow.php" reverse="true" />
 		<hook hook="integrate_after_approve_posts" function="skseo_after_approve_posts" file="$sourcedir/SkullSEO-IndexNow.php" reverse="true" />
 		<hook hook="integrate_remove_topics_before" function="skseo_remove_topics" file="$sourcedir/SkullSEO-IndexNow.php" reverse="true" />
+		<hook hook="integrate_remove_topics" function="skseo_removed_topics" file="$sourcedir/SkullSEO-IndexNow.php" reverse="true" />
+		<hook hook="integrate_skseo_sitemap" function="skseo_ecosystem" file="$sourcedir/SkullSEO-Ecosystem.php" reverse="true" />
 		<hook hook="integrate_admin_areas" function="skseo_admin_areas" file="$sourcedir/SkullSEO-Admin.php" reverse="true" />
 		<hook hook="integrate_credits" function="skseo_credits" file="$sourcedir/SkullSEO-Admin.php" reverse="true" />
 		<code>uninstall.php</code>
@@ -97,6 +107,8 @@
 		<remove-file name="$sourcedir/SkullSEO-Sitemap.php" />
 		<remove-file name="$sourcedir/SkullSEO-IndexNow.php" />
 		<remove-file name="$sourcedir/SkullSEO-Admin.php" />
+		<remove-file name="$sourcedir/SkullSEO-Ecosystem.php" />
+		<remove-file name="$sourcedir/SkullSEO-Checks.php" />
 		<remove-file name="$themedir/SkullSEO.template.php" />
 		<remove-file name="$themedir/css/skull-seo.css" />
 		<remove-file name="$languagedir/SkullSEO.english.php" />

@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -32,6 +32,7 @@ function bi_admin_areas(&$admin_areas)
 		'subsections' => array(
 			'overview' => array($txt['bi_overview']),
 			'content' => array($txt['bi_content']),
+			'load' => array($txt['bi_load']),
 			'money' => array($txt['bi_money']),
 			'robots' => array($txt['bi_robots']),
 			'cloud' => array($txt['bi_cloud']),
@@ -63,10 +64,13 @@ function bi_admin()
 	loadTemplate('BotInsights');
 	loadCSSFile('bot-insights.css', array('default_theme' => true), 'bi_css');
 	bi_load('Track');
+	// Refused requests are added up elsewhere first. Reports should have them all.
+	bi_tally();
 
 	$subactions = array(
 		'overview' => 'bi_admin_overview',
 		'content' => 'bi_admin_content',
+		'load' => 'bi_admin_load',
 		'money' => 'bi_admin_money',
 		'robots' => 'bi_admin_robots',
 		'cloud' => 'bi_admin_cloud',
@@ -83,6 +87,7 @@ function bi_admin()
 		'tabs' => array(
 			'overview' => array('description' => $txt['bi_desc']),
 			'content' => array('description' => $txt['bi_content_desc']),
+			'load' => array('description' => $txt['bi_load_desc']),
 			'money' => array('description' => $txt['bi_money_desc']),
 			'robots' => array('description' => $txt['bi_robots_desc']),
 			'cloud' => array('description' => $txt['bi_cloud_desc']),
@@ -149,6 +154,13 @@ function bi_admin_overview()
 {
 	global $context, $smcFunc, $txt;
 
+	if (isset($_POST['bi_do']) && is_string($_POST['bi_do']))
+	{
+		checkSession('post');
+		$_SESSION['bi_done'] = bi_advice_act($_POST['bi_do'], !empty($_POST['bi_no']));
+		redirectexit('action=admin;area=botinsights;sa=overview');
+	}
+
 	bi_admin_filters();
 	if (isset($_GET['export']))
 	{
@@ -163,6 +175,7 @@ function bi_admin_overview()
 	for ($i = $context['bi_days'] - 1; $i >= 0; $i--)
 		$daily[(int) gmdate('Ymd', time() - $i * 86400)] = $types;
 	$previous = 0;
+	$shown = array();
 	foreach (bi_admin_days($context['bi_prev_from']) as $row)
 	{
 		$type = bi_type($row['bot']);
@@ -173,6 +186,7 @@ function bi_admin_overview()
 			$previous += (int) $row['hits'];
 			continue;
 		}
+		$shown[] = $row;
 		if (!isset($rows[$row['bot']]))
 			$rows[$row['bot']] = array('bot' => $row['bot'], 'type' => $type, 'last_day' => 0) + array_fill_keys(array_keys($totals), 0);
 		foreach ($totals as $k => $v)
@@ -211,13 +225,18 @@ function bi_admin_overview()
 		'verified_share' => $verifiable > 0 ? round($totals['verified'] / $verifiable * 100, 1) : null,
 		'crawlers' => count($rows),
 		'top' => !empty($rows) ? $rows[0]['bot'] : '',
+		'results' => bi_results($shown),
+		'spikes' => bi_spikes(),
+		'advice' => bi_advice(),
+		'done' => $_SESSION['bi_done'] ?? '',
 	);
+	unset($_SESSION['bi_done']);
 
 	$context['sub_template'] = 'bi_overview';
 }
 
 /**
- * Requests per day and crawler. Days that are over have been added up already; only the rest are counted here.
+ * Requests per day and crawler. Skull SEO reads its figures with this too. Days that are over have been added up already; only the rest are counted here.
  *
  * @param int $from YYYYMMDD
  * @return array
@@ -228,11 +247,12 @@ function bi_admin_days($from)
 
 	$rolled = (int) ($modSettings['bi_rolled'] ?? 0);
 	$request = $smcFunc['db_query']('', '
-		SELECT day, bot, hits, verified, failed, blocked, limited
+		SELECT day, bot, hits, verified, failed, blocked, limited, ok, unchanged, errors, wasted
 		FROM {db_prefix}bi_totals
 		WHERE day >= {int:from} AND day <= {int:rolled}
 		UNION ALL
-		SELECT day, bot, SUM(hits) AS hits, SUM(verified) AS verified, SUM(failed) AS failed, SUM(blocked) AS blocked, SUM(limited) AS limited
+		SELECT day, bot, SUM(hits) AS hits, SUM(verified) AS verified, SUM(failed) AS failed, SUM(blocked) AS blocked, SUM(limited) AS limited,
+			SUM(ok) AS ok, SUM(unchanged) AS unchanged, SUM(errors) AS errors, SUM(wasted) AS wasted
 		FROM {db_prefix}bi_daily
 		WHERE day >= {int:from} AND day > {int:rolled}
 		GROUP BY day, bot',
@@ -257,21 +277,47 @@ function bi_admin_first_day()
 }
 
 /**
- * Which crawlers the forum's robots.txt keeps out altogether, if this server can read it.
+ * Where robots.txt is, and where it should be. Crawlers only ever ask for it at the root of the domain,
+ * so a copy in the forum's own folder does nothing when that is somewhere else.
+ *
+ * @return array state: ok, misplaced (only in the forum's folder), both, missing, or unknown (can't look there);
+ *	file: the one crawlers get, or ''; url: the address they ask for; root and forum: the two folders
+ */
+function bi_robots_place()
+{
+	global $boarddir, $boardurl;
+
+	$parts = parse_url($boardurl);
+	$path = rtrim($parts['path'] ?? '', '/');
+	$forum = rtrim(str_replace('\\', '/', $boarddir), '/');
+	if ($path === '')
+		$root = $forum;
+	elseif (substr($forum, -strlen($path)) === $path)
+		$root = substr($forum, 0, -strlen($path));
+	else
+		$root = rtrim(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+
+	$here = $root !== $forum && @is_file($forum . '/robots.txt');
+	if ($root === '' || !@is_dir($root))
+		$state = 'unknown';
+	elseif (@is_file($root . '/robots.txt'))
+		$state = $here ? 'both' : 'ok';
+	else
+		$state = $here ? 'misplaced' : 'missing';
+	return array('state' => $state, 'root' => $root, 'forum' => $forum, 'file' => $state === 'ok' || $state === 'both' ? $root . '/robots.txt' : '',
+		'url' => ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '') . '/robots.txt');
+}
+
+/**
+ * Which crawlers the site's robots.txt keeps out altogether, if this server can read it.
  *
  * @return array away: crawler names; since: the day (YYYYMMDD) by which they should have noticed.
  */
 function bi_robots_file()
 {
-	global $boarddir;
-
-	$none = array('away' => array(), 'since' => 0);
-	$file = '';
-	foreach (array(rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/\\'), $boarddir) as $dir)
-		if ($file === '' && $dir !== '' && @is_readable($dir . '/robots.txt'))
-			$file = $dir . '/robots.txt';
-	if ($file === '')
-		return $none;
+	$file = bi_robots_place()['file'];
+	if ($file === '' || !@is_readable($file))
+		return array('away' => array(), 'since' => 0);
 
 	$groups = array();
 	$agents = array();
@@ -328,7 +374,7 @@ function bi_admin_export($where, $params)
 	checkSession('get');
 
 	$request = $smcFunc['db_query']('', '
-		SELECT day, bot, board, topic, hits, verified, failed, blocked, limited
+		SELECT day, bot, board, topic, hits, verified, failed, blocked, limited, ok, unchanged, errors, wasted
 		FROM {db_prefix}bi_daily
 		WHERE day >= {int:from}' . $where . '
 		ORDER BY day, bot, board, topic',
@@ -343,7 +389,7 @@ function bi_admin_export($where, $params)
 
 	$out = fopen('php://output', 'w');
 	$put = function ($line) use ($out) { fputcsv($out, $line, ',', '"', ''); };
-	$put(array('date', 'crawler', 'category', 'board_id', 'topic_id', 'requests', 'dns_verified', 'dns_failed', 'blocked', 'rate_limited'));
+	$put(array('date', 'crawler', 'category', 'board_id', 'topic_id', 'requests', 'dns_verified', 'dns_failed', 'blocked', 'rate_limited', 'answered', 'not_modified', 'errors', 'low_value'));
 	while ($row = $smcFunc['db_fetch_assoc']($request))
 	{
 		$d = (string) $row['day'];
@@ -351,6 +397,7 @@ function bi_admin_export($where, $params)
 			substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6, 2),
 			bi_csv_safe($row['bot']), bi_type($row['bot']), (int) $row['board'], (int) $row['topic'],
 			(int) $row['hits'], (int) $row['verified'], (int) $row['failed'], (int) $row['blocked'], (int) $row['limited'],
+			(int) $row['ok'], (int) $row['unchanged'], (int) $row['errors'], (int) $row['wasted'],
 		));
 	}
 	$smcFunc['db_free_result']($request);
@@ -385,8 +432,8 @@ function bi_admin_content()
 			$params['ai'][] = $name;
 
 	$request = $smcFunc['db_query']('', '
-		SELECT d.topic, SUM(d.hits) AS hits,
-			SUM(CASE WHEN d.bot IN ({array_string:ai}) THEN d.hits ELSE 0 END) AS ai_hits,
+		SELECT d.topic, SUM(d.hits - d.blocked - d.limited) AS hits,
+			SUM(CASE WHEN d.bot IN ({array_string:ai}) THEN d.hits - d.blocked - d.limited ELSE 0 END) AS ai_hits,
 			COUNT(DISTINCT d.bot) AS crawlers
 		FROM {db_prefix}bi_daily AS d
 		WHERE d.day >= {int:from} AND d.topic > 0' . $where . '
@@ -401,8 +448,8 @@ function bi_admin_content()
 	$smcFunc['db_free_result']($request);
 
 	$request = $smcFunc['db_query']('', '
-		SELECT d.board, SUM(d.hits) AS hits,
-			SUM(CASE WHEN d.bot IN ({array_string:ai}) THEN d.hits ELSE 0 END) AS ai_hits
+		SELECT d.board, SUM(d.hits - d.blocked - d.limited) AS hits,
+			SUM(CASE WHEN d.bot IN ({array_string:ai}) THEN d.hits - d.blocked - d.limited ELSE 0 END) AS ai_hits
 		FROM {db_prefix}bi_daily AS d
 		WHERE d.day >= {int:from}' . $where . '
 		GROUP BY d.board
@@ -540,6 +587,8 @@ function bi_admin_robots()
 		if ($submitted ? !empty($_GET['tok'][$token]) : false)
 			$tokens[] = $token;
 
+	// Rules are read from the root of the domain, wherever the forum is.
+	$folder = rtrim((string) parse_url($GLOBALS['boardurl'], PHP_URL_PATH), '/');
 	$mode = isset($_GET['mode']) && $_GET['mode'] === 'paths' ? 'paths' : 'all';
 	$paths = array();
 	if ($mode === 'paths' && isset($_GET['paths']) && is_string($_GET['paths']))
@@ -550,7 +599,7 @@ function bi_admin_robots()
 				$paths[] = $path;
 		}
 	if ($mode === 'paths' && empty($paths))
-		$paths = array('/index.php?action=');
+		$paths = array($folder . '/index.php?action=');
 
 	$delay = isset($_GET['delay']) ? max(0, min(60, (int) $_GET['delay'])) : 0;
 
@@ -585,6 +634,8 @@ function bi_admin_robots()
 		'delay' => $delay,
 		'text' => trim($text) === '' ? '' : $text,
 		'query' => $_SERVER['QUERY_STRING'] ?? '',
+		'folder' => $folder,
+		'place' => bi_robots_place(),
 	);
 	$context['sub_template'] = 'bi_robots';
 }
@@ -716,6 +767,7 @@ function bi_admin_settings()
 		$smcFunc['db_query']('truncate_table', 'TRUNCATE {db_prefix}bi_daily', array());
 		$smcFunc['db_query']('truncate_table', 'TRUNCATE {db_prefix}bi_totals', array());
 		$smcFunc['db_query']('truncate_table', 'TRUNCATE {db_prefix}bi_rate', array());
+		$smcFunc['db_query']('truncate_table', 'TRUNCATE {db_prefix}bi_usage', array());
 		$_SESSION['bi_saved'] = true;
 		redirectexit('action=admin;area=botinsights;sa=settings');
 	}
@@ -724,7 +776,6 @@ function bi_admin_settings()
 	$context['bi_skipped'] = $_SESSION['bi_skipped'] ?? array();
 	unset($_SESSION['bi_saved'], $_SESSION['bi_skipped']);
 
-	$limits = !empty($modSettings['bi_limits']) ? json_decode($modSettings['bi_limits'], true) : array();
 	$custom = array();
 	foreach (bi_custom_bots() as $row)
 		$custom[] = $row['name'] . ' | ' . $row['match'] . ' | ' . $row['type'];
@@ -737,7 +788,8 @@ function bi_admin_settings()
 	$context['bi_settings'] = array(
 		'seen' => $seen,
 		'blocked' => bi_list('bi_blocked'),
-		'limits' => is_array($limits) ? $limits : array(),
+		'limits' => bi_limits(),
+		'later' => bi_finisher() !== '',
 		'custom' => implode("\n", $custom),
 		'paid_types' => bi_list('bi_paid_types') ?: array('training'),
 	);
@@ -787,11 +839,14 @@ function bi_admin_save()
 			if (is_string($bot) && in_array($bot, $names, true))
 				$blocked[] = $bot;
 
+	// An empty box is "no limit of its own". A 0 is "never limit".
 	$limits = array();
 	if (!empty($_POST['bi_limits']) && is_array($_POST['bi_limits']))
-		foreach ($_POST['bi_limits'] as $bot => $value)
-			if (is_string($bot) && in_array($bot, $names, true) && (int) $value > 0)
-				$limits[$bot] = min(10000, (int) $value);
+		foreach ($_POST['bi_limits'] as $bot => $values)
+			if (is_array($values) && ((string) $bot === '*' || in_array((string) $bot, $names, true)))
+				foreach (bi_kinds() as $kind)
+					if (isset($values[$kind]) && is_string($values[$kind]) && ctype_digit(trim($values[$kind])))
+						$limits[$bot][$kind] = min(10000, (int) $values[$kind]);
 
 	$paid = array();
 	if (!empty($_POST['bi_paid_types']) && is_array($_POST['bi_paid_types']))
@@ -814,9 +869,13 @@ function bi_admin_save()
 		'bi_verify' => empty($_POST['bi_verify']) && empty($_POST['bi_block_spoofed']) ? 0 : 1,
 		'bi_limit_together' => empty($_POST['bi_limit_together']) ? 0 : 1,
 		'bi_keep_totals' => max($retention, min(1830, (int) ($_POST['bi_keep_totals'] ?? 730))),
+		'bi_dns_later' => empty($_POST['bi_dns_later']) ? 0 : 1,
+		'bi_dns_max' => max(1, min(600, (int) ($_POST['bi_dns_max'] ?? 30))),
+		'bi_sample' => max(0, min(100, (int) ($_POST['bi_sample'] ?? 0))),
+		'bi_spike' => max(0, min(100, round((float) ($_POST['bi_spike'] ?? 3), 1))),
 		'bi_block_spoofed' => empty($_POST['bi_block_spoofed']) ? 0 : 1,
 		'bi_blocked' => implode(',', array_unique($blocked)),
-		'bi_limits' => json_encode($limits),
+		'bi_limits' => $limits ? json_encode($limits) : '{}',
 		'bi_custom' => $custom,
 		'bi_paid_types' => implode(',', $paid ?: array('training')),
 		'bi_price' => isset($_POST['bi_price']) ? max(0, min(10, round((float) $_POST['bi_price'], 6))) : 0.001,
@@ -828,4 +887,226 @@ function bi_admin_save()
 
 	bi_prune();
 	return array_slice($skipped, 0, 10);
+}
+
+
+/**
+ * How requests went: handed over, "not modified", errors, blocked and limited, and how many were for pages worth reading.
+ * Days from before 1.3.0 didn't keep this, so they are left out.
+ *
+ * @param array $rows From bi_admin_days().
+ * @return array|null Null when there is nothing to go by yet.
+ */
+function bi_results($rows)
+{
+	$known = array();
+	foreach ($rows as $row)
+		$known[$row['day']] = ($known[$row['day']] ?? 0) + $row['ok'] + $row['unchanged'] + $row['errors'];
+	$sum = array('ok' => 0, 'unchanged' => 0, 'errors' => 0, 'blocked' => 0, 'limited' => 0);
+	$wasted = 0;
+	foreach ($rows as $row)
+		if ($known[$row['day']] > 0)
+		{
+			foreach ($sum as $k => $n)
+				$sum[$k] += (int) $row[$k];
+			$wasted += (int) $row['wasted'];
+		}
+	$served = $sum['ok'] + $sum['unchanged'] + $sum['errors'];
+	return $served ? array('sum' => $sum, 'total' => array_sum($sum), 'served' => $served, 'wasted' => $wasted, 'useful' => round(($served - $wasted) / $served * 100, 1)) : null;
+}
+
+/**
+ * Crawlers far busier today, or yesterday, than on an average day of the two weeks before.
+ * Today isn't over, so if it's already past the mark, it really is.
+ *
+ * @return array List of array(bot, day, hits, average)
+ */
+function bi_spikes()
+{
+	global $modSettings;
+	static $spikes = null;
+
+	if ($spikes !== null)
+		return $spikes;
+	$spikes = array();
+	$times = (float) ($modSettings['bi_spike'] ?? 3);
+	$start = max(bi_admin_first_day(), (int) gmdate('Ymd', time() - 15 * 86400));
+	$today = (int) gmdate('Ymd');
+	$yesterday = (int) gmdate('Ymd', time() - 86400);
+	$days = 0;
+	for ($i = 2; $i <= 15; $i++)
+		$days += (int) gmdate('Ymd', time() - $i * 86400) >= $start ? 1 : 0;
+	// Three whole days, or there is no telling what's usual.
+	if ($times <= 0 || $days < 3)
+		return $spikes;
+
+	$before = $now = array();
+	foreach (bi_admin_days($start) as $row)
+		if ((int) $row['day'] >= $yesterday)
+			$now[$row['bot']][(int) $row['day']] = (int) $row['hits'];
+		else
+			$before[$row['bot']] = ($before[$row['bot']] ?? 0) + (int) $row['hits'];
+	foreach ($now as $bot => $hits)
+		foreach (array($today, $yesterday) as $day)
+			if (($hits[$day] ?? 0) >= max(100, $times * ($before[$bot] ?? 0) / $days))
+			{
+				$spikes[] = array('bot' => (string) $bot, 'day' => $day, 'hits' => $hits[$day], 'average' => ($before[$bot] ?? 0) / $days);
+				break;
+			}
+	usort($spikes, function ($a, $b) { return $b['hits'] - $a['hits']; });
+	return $spikes;
+}
+
+/**
+ * Suggestions from what crawlers did over the last seven whole days. Nothing changes until one is applied.
+ *
+ * @return array key => array(do, bot, value, text, urgent)
+ */
+function bi_advice()
+{
+	global $modSettings, $txt;
+
+	$today = (int) gmdate('Ymd');
+	$from = max(bi_admin_first_day(), (int) gmdate('Ymd', time() - 7 * 86400));
+	$days = 0;
+	for ($i = 1; $i <= 7; $i++)
+		$days += (int) gmdate('Ymd', time() - $i * 86400) >= $from ? 1 : 0;
+	if (!$days)
+		return array();
+
+	$bots = array();
+	$all = 0;
+	foreach (bi_admin_days($from) as $row)
+	{
+		if (!isset($bots[$row['bot']]))
+			$bots[$row['bot']] = array('hits' => 0, 'refused' => 0, 'limited' => 0, 'failed' => 0, 'last' => 0);
+		$b = &$bots[$row['bot']];
+		$b['last'] = max($b['last'], (int) $row['day']);
+		if ((int) $row['day'] < $today)
+		{
+			$b['hits'] += (int) $row['hits'];
+			$b['refused'] += $row['blocked'] + $row['limited'];
+			$b['limited'] += (int) $row['limited'];
+			$b['failed'] += (int) $row['failed'];
+			$all += (int) $row['hits'];
+		}
+		unset($b);
+	}
+	$spiking = array_column(bi_spikes(), 'hits', 'bot');
+	$blocked = bi_list('bi_blocked');
+	$robots = bi_robots_file();
+	$advice = array();
+	$failed = 0;
+	foreach ($bots as $bot => $b)
+	{
+		$bot = (string) $bot;
+		$name = '<strong>' . htmlspecialchars($bot, ENT_QUOTES, 'UTF-8') . '</strong>';
+		$type = bi_type($bot);
+		$failed += $b['failed'];
+		$a_day = (int) round($b['hits'] / $days);
+		list ($limit) = bi_limit_for($bot, 'browse');
+		$is_blocked = in_array($bot, $blocked, true);
+
+		// Search engines bring people in. Warn when they are being turned away, and never suggest it.
+		if ($type === 'search')
+		{
+			if ($is_blocked)
+				$advice['unblock-' . $bot] = array('do' => 'unblock', 'bot' => $bot, 'value' => 0, 'urgent' => true, 'text' => sprintf($txt['bi_adv_unblock'], $name));
+			elseif ($b['limited'] > 0)
+				$advice['unlimit-' . $bot] = array('do' => 'unlimit', 'bot' => $bot, 'value' => 0, 'urgent' => true, 'text' => sprintf($txt['bi_adv_unlimit'], $name, comma_format($b['limited'])));
+			continue;
+		}
+		if ($is_blocked)
+			continue;
+		// Somebody is waiting for these, and they come one page at a time.
+		$people = $type === 'ai_user' || $type === 'social';
+		if (in_array($bot, $robots['away'], true) && $b['last'] >= $robots['since'] && $b['hits'] > 0)
+			$advice['block-' . $bot] = array('do' => 'block', 'bot' => $bot, 'value' => 0, 'urgent' => false, 'text' => sprintf($txt['bi_adv_robots'], $name));
+		elseif (!$people && $bot !== 'unknown' && $a_day >= 500 && $b['limited'] > $b['hits'] / 2)
+			$advice['block-' . $bot] = array('do' => 'block', 'bot' => $bot, 'value' => 0, 'urgent' => false, 'text' => sprintf($txt['bi_adv_stubborn'], $name, (int) round($b['limited'] / $b['hits'] * 100)));
+		elseif (!$people && !$limit && (($spike = $spiking[$bot] ?? 0) || $a_day >= 1000 || ($a_day >= 300 && $b['hits'] >= $all / 4)))
+		{
+			// About its usual pace, spread evenly. That takes the peaks off without shutting it out.
+			$value = max(5, min(60, (int) ceil($a_day / 1440)));
+			$advice['limit-' . $bot] = array('do' => 'limit', 'bot' => $bot, 'value' => $value, 'urgent' => (bool) $spike,
+				'text' => $spike ? sprintf($txt['bi_adv_spike'], $name, comma_format($spike), $value) : sprintf($txt['bi_adv_busy'], $name, comma_format($a_day), (int) round($b['hits'] / max(1, $all) * 100), $value));
+		}
+	}
+	if ($failed >= 20 && empty($modSettings['bi_block_spoofed']))
+		$advice['spoofed'] = array('do' => 'spoofed', 'bot' => '', 'value' => 0, 'urgent' => false, 'text' => sprintf($txt['bi_adv_spoofed'], comma_format($failed)));
+
+	$dismissed = json_decode($modSettings['bi_dismissed'] ?? '{}', true) ?: array();
+	foreach ($advice as $key => $item)
+		if (($dismissed[$key] ?? 0) > time() - 30 * 86400)
+			unset($advice[$key]);
+	uasort($advice, function ($a, $b) { return (int) $b['urgent'] - (int) $a['urgent']; });
+	return array_slice($advice, 0, 8, true);
+}
+
+/** Apply a suggestion, or put it away for 30 days. Only ones that still stand. */
+function bi_advice_act($key, $dismiss)
+{
+	global $modSettings;
+
+	$item = bi_advice()[$key] ?? null;
+	if (!$item)
+		return 'bi_adv_gone';
+	if ($dismiss)
+	{
+		$dismissed = array_filter(json_decode($modSettings['bi_dismissed'] ?? '{}', true) ?: array(), function ($t) { return $t > time() - 30 * 86400; });
+		updateSettings(array('bi_dismissed' => json_encode(array($key => time()) + $dismissed)));
+		return 'bi_adv_dismissed';
+	}
+	$limits = bi_limits();
+	switch ($item['do'])
+	{
+		case 'block':
+			updateSettings(array('bi_blocked' => implode(',', array_merge(bi_list('bi_blocked'), array($item['bot'])))));
+			break;
+		case 'unblock':
+			updateSettings(array('bi_blocked' => implode(',', array_diff(bi_list('bi_blocked'), array($item['bot'])))));
+			break;
+		case 'limit':
+			$limits[$item['bot']]['browse'] = $item['value'];
+			updateSettings(array('bi_limits' => json_encode($limits)));
+			break;
+		case 'unlimit':
+			unset($limits[$item['bot']]);
+			updateSettings(array('bi_limits' => $limits ? json_encode($limits) : '{}'));
+			break;
+		case 'spoofed':
+			updateSettings(array('bi_verify' => 1, 'bi_block_spoofed' => 1));
+	}
+	return 'bi_adv_applied';
+}
+
+/**
+ * Resource use: time and memory by crawler and by kind of page, from the sampled requests.
+ */
+function bi_admin_load()
+{
+	global $context, $smcFunc, $modSettings;
+
+	bi_admin_filters(true);
+	list ($where, $params) = bi_admin_where();
+	$context['bi_usage'] = array('sample' => (int) ($modSettings['bi_sample'] ?? 0), 'bot' => array(), 'page' => array());
+	foreach (array('bot', 'page') as $by)
+	{
+		$request = $smcFunc['db_query']('', '
+			SELECT ' . $by . ' AS name, SUM(samples) AS samples, SUM(ms) AS ms, MAX(ms_max) AS ms_max, SUM(kb) AS kb, MAX(kb_max) AS kb_max
+			FROM {db_prefix}bi_usage
+			WHERE day >= {int:from}' . $where . '
+			GROUP BY ' . $by . '
+			ORDER BY ms DESC
+			LIMIT 50',
+			$params + array('from' => $context['bi_from'])
+		);
+		$rows = $smcFunc['db_fetch_all']($request);
+		$smcFunc['db_free_result']($request);
+		$total = max(1, array_sum(array_column($rows, 'ms')));
+		foreach ($rows as $row)
+			$context['bi_usage'][$by][] = array('name' => $row['name'], 'samples' => (int) $row['samples'], 'ms' => $row['ms'] / $row['samples'], 'ms_max' => (int) $row['ms_max'],
+				'mb' => $row['kb'] / $row['samples'] / 1024, 'mb_max' => $row['kb_max'] / 1024, 'share' => round($row['ms'] / $total * 100, 1));
+	}
+	$context['sub_template'] = 'bi_load';
 }

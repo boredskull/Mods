@@ -6,13 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('SKSEO_VERSION', '1.1.0');
+define('SKSEO_VERSION', '1.2.0');
 
 /**
  * Defaults for every setting.
@@ -37,6 +37,9 @@ function skseo_defaults()
 		'skseo_noindex_actions' => 'profile,search,search2,login,login2,signup,signup2,reminder,help,who,printpage,recent,unread,unreadreplies,stats,calendar,mlist,findmember',
 		'skseo_noindex_thin' => 0,
 		'skseo_lastmod' => 1,
+		'skseo_eco_kb' => 1,
+		'skseo_eco_downloads' => 1,
+		'skseo_eco_qa' => 1,
 		'skseo_indexnow' => 1,
 		'skseo_verify_google' => '',
 		'skseo_verify_bing' => '',
@@ -94,12 +97,12 @@ function skseo_is_crawler()
 }
 
 /**
- * Hook: integrate_pre_load_theme. Sitemaps that are ready, and crawlers asking about a topic that
- * hasn't changed, are answered here: neither needs the theme, or the topic page to be put together.
+ * Hook: integrate_pre_load_theme. Sitemaps that are ready, and crawlers asking about a page that
+ * hasn't changed, are answered here: neither needs the theme, or the page to be put together.
  */
 function skseo_pre_load_theme()
 {
-	global $user_info, $board_info, $topic, $maintenance, $modSettings;
+	global $user_info, $board_info, $topic, $board, $maintenance, $modSettings;
 
 	// SMF can load the theme once before it knows who is asking.
 	if (!isset($board_info) || empty($user_info['is_guest']) || !empty($maintenance) || empty($modSettings['allow_guestAccess']) || SMF === 'SSI' || !empty($_POST))
@@ -110,11 +113,14 @@ function skseo_pre_load_theme()
 		skseo_load('Sitemap');
 		skseo_sitemap(true);
 	}
-	elseif ($action === '' && !empty($topic) && empty($board_info['error']) && !empty($board_info['cur_topic_approved']) && !isset($_SESSION['ban']['cannot_access'])
+	elseif ($action === '' && empty($board_info['error']) && (empty($topic) || !empty($board_info['cur_topic_approved'])) && !isset($_SESSION['ban']['cannot_access'])
 		&& (!empty($_SERVER['HTTP_IF_NONE_MATCH']) || !empty($_SERVER['HTTP_IF_MODIFIED_SINCE'])) && !empty(skseo_opt('skseo_lastmod')) && skseo_is_crawler())
 	{
 		skseo_load('Pages');
-		skseo_unchanged();
+		if (!empty($topic))
+			skseo_unchanged();
+		elseif (!empty($board) ? empty($board_info['redirect']) : empty($modSettings['integrate_default_action']))
+			skseo_unchanged_list(!empty($board) ? (int) $board : 0);
 	}
 }
 
@@ -216,6 +222,39 @@ function skseo_iso($ts)
 	return gmdate('Y-m-d\TH:i:s\Z', (int) $ts);
 }
 
+/**
+ * Does the crawler already have this version? Servers that compress pages add to the tag, so only the part that is ours counts.
+ *
+ * @param string $tag The tag without quotes
+ * @param int $changed
+ * @return bool
+ */
+function skseo_has_version($tag, $changed)
+{
+	if (!empty($_SERVER['HTTP_IF_NONE_MATCH']))
+		return strpos($_SERVER['HTTP_IF_NONE_MATCH'], $tag) !== false;
+	if (empty($_SERVER['HTTP_IF_MODIFIED_SINCE']))
+		return false;
+	$since = strtotime(preg_replace('~;.*$~', '', $_SERVER['HTTP_IF_MODIFIED_SINCE']));
+	return $since !== false && $since >= $changed;
+}
+
+function skseo_version_headers($tag, $changed)
+{
+	header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $changed) . ' GMT');
+	header('ETag: W/"' . $tag . '"');
+}
+
+/** Say that nothing has changed, and stop. */
+function skseo_not_modified($tag, $changed)
+{
+	while (ob_get_level() > 0)
+		@ob_end_clean();
+	http_response_code(304);
+	skseo_version_headers($tag, $changed);
+	exit;
+}
+
 /** Output something other than a page, and stop. */
 function skseo_send($type, $body, $status = 200)
 {
@@ -224,7 +263,9 @@ function skseo_send($type, $body, $status = 200)
 	http_response_code($status);
 	header('Content-Type: ' . $type . '; charset=UTF-8');
 	header('X-Robots-Tag: noindex');
-	header('Cache-Control: public, max-age=3600');
+	header('Cache-Control: ' . ($status === 200 ? 'public, max-age=3600' : 'no-store'));
+	header_remove('Expires');
+	header_remove('Pragma');
 	echo $body;
 	exit;
 }

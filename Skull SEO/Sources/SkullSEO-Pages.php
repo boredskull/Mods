@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -101,7 +101,7 @@ function skseo_page_version($topic, $start, $posts, $replies, $last_msg)
 		$changed = max($changed, (int) $post['poster_time'], (int) $post['modified_time']);
 		$parts[] = $id . ':' . $post['modified_time'] . ':' . $post['likes'];
 	}
-	return array($changed, 'W/"' . substr(md5(json_encode($parts)), 0, 20) . '"');
+	return array($changed, substr(md5(json_encode($parts)), 0, 20));
 }
 
 /** Tell a crawler that already has this version so, and stop. Browsers never get this: theirs may be a page from before somebody logged out. */
@@ -134,21 +134,69 @@ function skseo_unchanged()
 		return;
 	list($changed, $tag) = skseo_page_version($topic, $start, $posts, $last['num_replies'], $last['id_last_msg']);
 	$changed = max($changed, (int) $last['last_time']);
-	if (!empty($_SERVER['HTTP_IF_NONE_MATCH']))
-		$same = strpos($_SERVER['HTTP_IF_NONE_MATCH'], substr($tag, 2)) !== false;
-	else
+	if (skseo_has_version($tag, $changed))
+		skseo_not_modified($tag, $changed);
+}
+
+/**
+ * The same for a page of a board (or, with 0, the front page): array(last change, tag), or null.
+ * Goes by the totals SMF keeps for each board, so it never looks through the topics. What those totals
+ * can't show, like a topic made sticky, is picked up within a week.
+ */
+function skseo_list_version($board, $start)
+{
+	global $smcFunc, $modSettings;
+
+	$public = skseo_public_boards();
+	if (!$public || ($board && !isset($public[$board])))
+		return null;
+	$request = $smcFunc['db_query']('', '
+		SELECT b.id_board, b.id_last_msg, b.id_msg_updated, b.num_topics, b.num_posts, COALESCE(m.poster_time, 0) AS last_time, COALESCE(m.modified_time, 0) AS last_edited
+		FROM {db_prefix}boards AS b
+			LEFT JOIN {db_prefix}messages AS m ON (m.id_msg = b.id_last_msg)
+		WHERE b.id_board IN ({array_int:public})' . ($board ? ' AND (b.id_board = {int:board} OR b.id_parent = {int:board})' : '') . '
+		ORDER BY b.id_board',
+		array('public' => array_keys($public), 'board' => $board));
+	$week = (int) floor(time() / 604800);
+	$changed = max($week * 604800, (int) ($modSettings['skseo_changed'] ?? 0));
+	$parts = array($board, $start, $week, $modSettings['theme_guests'] ?? 1, $modSettings['skseo_changed'] ?? 0, $modSettings['news'] ?? '', SKSEO_VERSION);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
 	{
-		$since = strtotime(preg_replace('~;.*$~', '', $_SERVER['HTTP_IF_MODIFIED_SINCE']));
-		$same = $since !== false && $since >= $changed;
+		$changed = max($changed, (int) $row['last_time'], (int) $row['last_edited']);
+		$parts[] = array_values($row);
+		$parts[] = $public[(int) $row['id_board']];
 	}
-	if (!$same)
+	$smcFunc['db_free_result']($request);
+	return array($changed, substr(md5(json_encode($parts)), 0, 20));
+}
+
+/** The page of a board that was asked for, or null for one in another order. */
+function skseo_list_start()
+{
+	$start = $_REQUEST['start'] ?? 0;
+	// Not from $_REQUEST: SMF fills in the usual order there.
+	return isset($_GET['sort']) || isset($_GET['desc']) || isset($_GET['asc']) || !is_numeric($start) || $start < 0 ? null : (int) $start;
+}
+
+function skseo_unchanged_list($board)
+{
+	$start = skseo_list_start();
+	if ($start !== null && ($version = skseo_list_version($board, $start)) && skseo_has_version($version[1], $version[0]))
+		skseo_not_modified($version[1], $version[0]);
+}
+
+/** Give a crawler the version of the board or front page it's about to get, to ask about next time. */
+function skseo_list_headers($board)
+{
+	global $context;
+	if (empty(skseo_opt('skseo_lastmod')) || headers_sent() || !skseo_is_crawler())
 		return;
-	while (ob_get_level() > 0)
-		@ob_end_clean();
-	http_response_code(304);
-	header('ETag: ' . $tag);
-	header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $changed) . ' GMT');
-	exit;
+	$start = skseo_list_start();
+	if ($start !== null && ($version = skseo_list_version($board, $start)))
+	{
+		skseo_version_headers($version[1], $version[0]);
+		$context['no_last_modified'] = true;
+	}
 }
 
 /* Topics */
@@ -243,12 +291,12 @@ function skseo_topic_page()
 	{
 		list($changed, $tag) = skseo_page_version($topic, $start, array_intersect_key($posts, array_flip($context['skseo_messages'])), $info['num_replies'], $info['id_last_msg']);
 		$changed = max($changed, (int) ($posts[(int) $info['id_last_msg']]['poster_time'] ?? 0));
-		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $changed) . ' GMT');
-		header('ETag: ' . $tag);
+		skseo_version_headers($tag, $changed);
 		// SMF would put the time right now instead.
 		$context['no_last_modified'] = true;
 	}
-	if ($t['page'] > 1 && !empty(skseo_opt('skseo_titles')))
+	// SMF numbers most pages itself.
+	if ($t['page'] > 1 && empty($context['current_page']) && !empty(skseo_opt('skseo_titles')))
 		$context['page_title'] .= ' - ' . skseo_page_label($t['page'], $t['pages']);
 	if (!empty(skseo_opt('skseo_meta')) && $about['description'] !== '')
 		$context['meta_description'] = htmlspecialchars($about['description'], ENT_QUOTES, 'UTF-8');
@@ -363,9 +411,10 @@ function skseo_board_page()
 		$context['robot_no_index'] = true;
 		return;
 	}
+	skseo_list_headers((int) $board);
 	$page = (int) ($context['page_info']['current_page'] ?? 1);
 	$pages = (int) ($context['page_info']['num_pages'] ?? 1);
-	if ($page > 1 && !empty(skseo_opt('skseo_titles')))
+	if ($page > 1 && empty($context['current_page']) && !empty(skseo_opt('skseo_titles')))
 		$context['page_title'] .= ' - ' . skseo_page_label($page, $pages);
 	if (!empty(skseo_opt('skseo_meta')))
 	{
@@ -386,6 +435,7 @@ function skseo_front_page()
 {
 	global $context, $scripturl;
 
+	skseo_list_headers(0);
 	$desc = trim(skseo_text(skseo_opt('skseo_index_desc')));
 	if (!empty(skseo_opt('skseo_meta')) && $desc !== '')
 		$context['meta_description'] = htmlspecialchars($desc, ENT_QUOTES, 'UTF-8');

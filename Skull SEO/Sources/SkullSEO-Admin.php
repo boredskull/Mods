@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (!defined('SMF'))
@@ -37,6 +37,8 @@ function skseo_admin_areas(&$admin_areas)
 			'settings' => array($txt['skseo_settings']),
 			'preview' => array($txt['skseo_preview_tab']),
 			'indexnow' => array($txt['skseo_indexnow_tab']),
+			'checks' => array($txt['skseo_checks_tab']),
+			'crawlers' => array($txt['skseo_crawlers_tab']),
 		),
 	);
 }
@@ -63,7 +65,7 @@ function skseo_admin()
 	loadLanguage('SkullSEO');
 	loadTemplate('SkullSEO');
 	loadCSSFile('skull-seo.css', array('default_theme' => true), 'skseo_css');
-	foreach (array('Pages', 'Sitemap', 'IndexNow') as $part)
+	foreach (array('Pages', 'Sitemap', 'IndexNow', 'Ecosystem', 'Checks') as $part)
 		skseo_load($part);
 
 	foreach (skseo_defaults() as $key => $value)
@@ -75,6 +77,8 @@ function skseo_admin()
 		'settings' => 'skseo_admin_settings',
 		'preview' => 'skseo_admin_preview',
 		'indexnow' => 'skseo_admin_indexnow',
+		'checks' => 'skseo_admin_checks',
+		'crawlers' => 'skseo_admin_crawlers',
 	);
 	$sa = isset($_REQUEST['sa']) && is_string($_REQUEST['sa']) && isset($subactions[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
 
@@ -89,6 +93,8 @@ function skseo_admin()
 			'settings' => array('description' => $txt['skseo_settings_desc']),
 			'preview' => array('description' => $txt['skseo_preview_desc']),
 			'indexnow' => array('description' => $txt['skseo_indexnow_desc']),
+			'checks' => array('description' => $txt['skseo_checks_desc']),
+			'crawlers' => array('description' => $txt['skseo_crawlers_desc']),
 		),
 	);
 
@@ -121,6 +127,8 @@ function skseo_admin_overview()
 	$add(empty($maintenance) ? 'ok' : 'bad', 'maint');
 	$add(count($boards) > 0 ? 'ok' : 'bad', 'boards', array(count($boards), (int) $all_boards));
 	$add(stripos($boardurl, 'https://') === 0 ? 'ok' : 'warn', 'https');
+	// SMF asks the name servers about every visitor without a cookie, before the page. Crawlers never have one.
+	$add(!empty($modSettings['disableHostnameLookup']) ? 'ok' : 'warn', 'hostname');
 	$add(!empty(skseo_opt('skseo_sitemap')) ? 'ok' : 'warn', 'sitemap', array(comma_format($topics)));
 
 	// robots.txt at the web root.
@@ -129,7 +137,8 @@ function skseo_admin_overview()
 		$add('warn', 'robots_missing');
 	else
 	{
-		$add(skseo_robots_blocks_all($robots) ? 'bad' : 'ok', 'robots_block');
+		list ($groups) = skseo_robots_parse($robots);
+		$add(skseo_robots_allows($groups, 'Googlebot', $scripturl) && skseo_robots_allows($groups, '*', $scripturl) ? 'ok' : 'bad', 'robots_block');
 		$add(stripos($robots, 'action=sitemap') !== false ? 'ok' : 'warn', 'robots_sitemap');
 	}
 
@@ -140,6 +149,11 @@ function skseo_admin_overview()
 	}
 	else
 		$add('warn', 'indexnow_off');
+
+	// The rest of the checks have a page of their own. Say so here if they found something.
+	$found = array_count_values(array_column(skseo_consistency(), 0));
+	$found = ($found['bad'] ?? 0) + ($found['warn'] ?? 0);
+	$add($found ? 'warn' : 'ok', 'agree', array($found));
 
 	$verified = array();
 	foreach (array('google' => 'Google', 'bing' => 'Bing', 'yandex' => 'Yandex') as $k => $name)
@@ -186,9 +200,16 @@ function skseo_admin_overview()
 		$add($activity['this'] > 0 ? 'ok' : 'warn', 'crawlers', array(comma_format($activity['this'])));
 	}
 
-	$request = $smcFunc['db_query']('', 'SELECT COUNT(*) FROM {db_prefix}skseo_queue', array());
-	list ($queued) = $smcFunc['db_fetch_row']($request);
-	$smcFunc['db_free_result']($request);
+	if (skseo_bot_insights())
+	{
+		$held = skseo_crawl_report()['held'];
+		if ($held)
+			$add(in_array('bad', array_column($held, 0), true) ? 'bad' : 'warn', 'held', array(implode(', ', array_keys($held))));
+	}
+
+	list ($queued, $failed) = skseo_queue_counts();
+	if ($failed)
+		$add('warn', 'failed', array(comma_format($failed)));
 
 	$log = json_decode(isset($modSettings['skseo_indexnow_log']) ? $modSettings['skseo_indexnow_log'] : '[]', true);
 
@@ -202,68 +223,13 @@ function skseo_admin_overview()
 		'sitemap_url' => $sitemap_url,
 		'boards' => count($boards),
 		'topics' => $topics,
-		'files' => 1 + count($files) + (skseo_more_urls() ? 1 : 0),
+		'files' => 1 + ($files ? 1 : 0) + count($files) + (skseo_more_urls() ? 1 : 0),
 		'queued' => (int) $queued,
 		'last' => is_array($log) && !empty($log) ? $log[0] : null,
 		'activity' => $activity,
 		'robots_snippet' => 'Sitemap: ' . $sitemap_url,
 	);
 	$context['sub_template'] = 'skseo_overview';
-}
-
-/**
- * robots.txt from the web root, if this server can read it.
- *
- * @return string|null
- */
-function skseo_read_robots()
-{
-	global $boarddir;
-
-	$candidates = array();
-	if (!empty($_SERVER['DOCUMENT_ROOT']))
-		$candidates[] = rtrim($_SERVER['DOCUMENT_ROOT'], '/\\') . '/robots.txt';
-	$candidates[] = $boarddir . '/robots.txt';
-
-	foreach ($candidates as $file)
-		if (@is_readable($file))
-			return (string) @file_get_contents($file, false, null, 0, 512000);
-
-	return null;
-}
-
-/**
- * Does robots.txt shut out every crawler from the whole site?
- *
- * @param string $robots
- * @return bool
- */
-function skseo_robots_blocks_all($robots)
-{
-	$agents = array();
-	$in_rules = false;
-	foreach (preg_split('~\R~', $robots) as $line)
-	{
-		$line = trim(preg_replace('~#.*$~', '', $line));
-		if ($line === '' || strpos($line, ':') === false)
-			continue;
-		list ($field, $value) = array_map('trim', explode(':', $line, 2));
-		$field = strtolower($field);
-		if ($field === 'user-agent')
-		{
-			if ($in_rules)
-				$agents = array();
-			$in_rules = false;
-			$agents[] = $value;
-		}
-		elseif ($field === 'disallow' || $field === 'allow')
-		{
-			$in_rules = true;
-			if ($field === 'disallow' && $value === '/' && in_array('*', $agents, true))
-				return true;
-		}
-	}
-	return false;
 }
 
 /**
@@ -283,6 +249,7 @@ function skseo_admin_settings($return_config = false)
 		array('check', 'skseo_sitemap', 'subtext' => $txt['skseo_sitemap_sub']),
 		array('int', 'skseo_sitemap_per', 'subtext' => $txt['skseo_sitemap_per_sub'], 'min' => 1000, 'max' => 50000),
 		array('callback', 'skseo_boards'),
+		array('callback', 'skseo_eco'),
 		'',
 		array('title', 'skseo_h_meta'),
 		array('check', 'skseo_titles', 'subtext' => $txt['skseo_titles_sub']),
@@ -341,7 +308,12 @@ function skseo_admin_settings($return_config = false)
 					$off[(int) $id] = (int) $id;
 		sort($off);
 
+		$eco = array();
+		foreach (array_filter(skseo_ecosystem_mods()) as $key => $yes)
+			$eco[$key] = empty($_POST[$key]) ? 0 : 1;
+
 		saveDBSettings($config_vars);
+		updateSettings($eco);
 		updateSettings(array('skseo_sitemap_boards_off' => implode(',', $off)));
 		// Pages may read differently now, so crawlers should fetch them again.
 		updateSettings(array('skseo_changed' => time()));
@@ -386,6 +358,14 @@ function skseo_admin_indexnow()
 		$message = '';
 		switch ($_POST['skseo_do'])
 		{
+			case 'retry':
+				$smcFunc['db_query']('', 'UPDATE {db_prefix}skseo_queue SET tries = 0, due = 0 WHERE tries >= {int:tries}', array('tries' => SKSEO_TRIES));
+				$message = 'skseo_msg_retry';
+				break;
+			case 'clear':
+				$smcFunc['db_query']('', 'DELETE FROM {db_prefix}skseo_queue WHERE tries >= {int:tries}', array('tries' => SKSEO_TRIES));
+				$message = 'skseo_msg_clear';
+				break;
 			case 'keyfile':
 				$message = skseo_write_key_file() ? 'skseo_msg_keyfile_ok' : 'skseo_msg_keyfile_fail';
 				break;
@@ -402,7 +382,7 @@ function skseo_admin_indexnow()
 				$message = $status === 200 || $status === 202 ? 'skseo_msg_test_ok' : 'skseo_msg_test_fail';
 				break;
 			case 'flush':
-				list ($status, , $count) = skseo_indexnow_send();
+				list ($status, , $count) = skseo_indexnow_send(null, true);
 				$message = $count === 0 ? 'skseo_msg_queue_empty' : ($status === 200 || $status === 202 ? 'skseo_msg_flush_ok' : 'skseo_msg_test_fail');
 				break;
 		}
@@ -410,24 +390,32 @@ function skseo_admin_indexnow()
 		redirectexit('action=admin;area=skullseo;sa=indexnow');
 	}
 
-	$request = $smcFunc['db_query']('', '
-		SELECT q.kind, q.id, q.added, COALESCE(b.name, m.subject, {string:none}) AS title
-		FROM {db_prefix}skseo_queue AS q
-			LEFT JOIN {db_prefix}boards AS b ON (q.kind = {string:board} AND b.id_board = q.id)
-			LEFT JOIN {db_prefix}topics AS t ON (q.kind = {string:topic} AND t.id_topic = q.id)
-			LEFT JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
-		ORDER BY q.added DESC
-		LIMIT 25',
-		array('board' => 'board', 'topic' => 'topic', 'none' => '')
-	);
-	$queue = array();
-	while ($row = $smcFunc['db_fetch_assoc']($request))
-		$queue[] = array('url' => skseo_url($row['kind'], $row['id'], $row['title']), 'title' => $row['title'] !== '' ? skseo_text($row['title']) : $txt['skseo_deleted'], 'added' => $row['added']);
-	$smcFunc['db_free_result']($request);
-
-	$request = $smcFunc['db_query']('', 'SELECT COUNT(*) FROM {db_prefix}skseo_queue', array());
-	list ($queued) = $smcFunc['db_fetch_row']($request);
-	$smcFunc['db_free_result']($request);
+	$queue = $failures = array();
+	foreach (array('<', '>=') as $which)
+	{
+		$request = $smcFunc['db_query']('', '
+			SELECT q.kind, q.id, q.added, q.tries, q.status, q.due, q.tried, COALESCE(b.name, m.subject, {string:none}) AS title
+			FROM {db_prefix}skseo_queue AS q
+				LEFT JOIN {db_prefix}boards AS b ON (q.kind = {string:board} AND b.id_board = q.id)
+				LEFT JOIN {db_prefix}topics AS t ON (q.kind = {string:topic} AND t.id_topic = q.id)
+				LEFT JOIN {db_prefix}messages AS m ON (m.id_msg = t.id_first_msg)
+			WHERE q.tries ' . $which . ' {int:tries}
+			ORDER BY q.added DESC
+			LIMIT 25',
+			array('board' => 'board', 'topic' => 'topic', 'none' => '', 'tries' => SKSEO_TRIES)
+		);
+		while ($row = $smcFunc['db_fetch_assoc']($request))
+		{
+			$item = array('url' => skseo_url($row['kind'], $row['id'], $row['title']), 'title' => $row['title'] !== '' ? skseo_text($row['title']) : $txt['skseo_deleted'],
+				'added' => (int) $row['added'], 'tries' => (int) $row['tries'], 'status' => (int) $row['status'], 'due' => (int) $row['due'], 'tried' => (int) $row['tried']);
+			if ($which === '<')
+				$queue[] = $item;
+			else
+				$failures[] = $item;
+		}
+		$smcFunc['db_free_result']($request);
+	}
+	list ($queued, $failed) = skseo_queue_counts();
 
 	list ($path, $url) = skseo_key_file();
 	$log = json_decode(isset($modSettings['skseo_indexnow_log']) ? $modSettings['skseo_indexnow_log'] : '[]', true);
@@ -439,7 +427,9 @@ function skseo_admin_indexnow()
 		'file_url' => $url,
 		'location' => skseo_key_location(),
 		'queue' => $queue,
-		'queued' => (int) $queued,
+		'queued' => $queued,
+		'failures' => $failures,
+		'failed' => $failed,
 		'log' => is_array($log) ? $log : array(),
 		'message' => !empty($_SESSION['skseo_msg']) ? $_SESSION['skseo_msg'] : '',
 	);
@@ -510,4 +500,46 @@ function skseo_admin_preview()
 
 	$context['skseo_preview']['found'] = array('id' => (int) $id, 'title' => $about['title'], 'url' => $about['canonical'], 'host' => preg_replace('~^www\.~', '', (string) parse_url($scripturl, PHP_URL_HOST)), 'forum' => skseo_text($context['forum_name']),
 		'board' => skseo_text($row['board_name']), 'description' => $desc_on ? $about['description'] : $about['title'], 'image' => $about['image'] !== '' ? $about['image'] : $default, 'date' => (int) $row['poster_time'], 'replies' => (int) $row['num_replies'], 'notes' => $notes);
+}
+
+
+/** Addresses waiting for IndexNow, and ones that were given up on. */
+function skseo_queue_counts()
+{
+	global $smcFunc;
+	$request = $smcFunc['db_query']('', '
+		SELECT COUNT(*), SUM(CASE WHEN tries >= {int:tries} THEN 1 ELSE 0 END)
+		FROM {db_prefix}skseo_queue', array('tries' => SKSEO_TRIES));
+	list ($all, $failed) = $smcFunc['db_fetch_row']($request);
+	$smcFunc['db_free_result']($request);
+	return array((int) $all - (int) $failed, (int) $failed);
+}
+
+/**
+ * Checks: do robots.txt, the sitemap, noindex and canonical addresses agree?
+ */
+function skseo_admin_checks()
+{
+	global $context;
+
+	$visit = null;
+	if (isset($_POST['skseo_visit']))
+	{
+		checkSession('post');
+		$visit = skseo_visit();
+	}
+	$context['skseo_checks'] = array('rules' => skseo_consistency(), 'visit' => $visit, 'curl' => function_exists('curl_init'));
+	$context['sub_template'] = 'skseo_checks';
+}
+
+/**
+ * Search crawlers, from Bot Insights.
+ */
+function skseo_admin_crawlers()
+{
+	global $context;
+
+	$context['skseo_crawl'] = skseo_bot_insights() ? skseo_crawl_report() : null;
+	$context['skseo_old_bi'] = function_exists('bi_types');
+	$context['sub_template'] = 'skseo_crawlers';
 }

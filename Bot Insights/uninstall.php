@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -23,3 +23,7 @@ $smcFunc['db_query']('', '
 );
 
 remove_integration_function('integrate_scheduled_tasks', 'bi_tasks');
+
+// Refused requests that were still being added up.
+if (is_file($GLOBALS['cachedir'] . '/bi_refused.php'))
+	@unlink($GLOBALS['cachedir'] . '/bi_refused.php');

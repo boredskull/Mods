@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -18,6 +18,7 @@ global $smcFunc, $modSettings, $boarddir;
 
 db_extend('packages');
 $smcFunc['db_drop_table']('{db_prefix}skseo_queue');
+$smcFunc['db_drop_table']('{db_prefix}skseo_edits');
 
 if (!empty($modSettings['skseo_indexnow_key']) && preg_match('~^[a-f0-9]{32}$~', $modSettings['skseo_indexnow_key']))
 	@unlink($boarddir . '/' . $modSettings['skseo_indexnow_key'] . '.txt');

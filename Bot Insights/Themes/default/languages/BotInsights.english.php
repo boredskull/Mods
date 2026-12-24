@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -134,7 +134,7 @@ $txt['bi_general'] = 'General';
 $txt['bi_disabled'] = 'Pause tracking and enforcement';
 $txt['bi_disabled_sub'] = 'Stops counting, blocking and rate limiting. Existing statistics are kept.';
 $txt['bi_verify'] = 'Verify search crawlers by DNS';
-$txt['bi_verify_sub'] = 'Forward-confirmed reverse DNS for crawlers marked "Supported" below. Each crawler and IP is checked at most once a day, so the cost is small.';
+$txt['bi_verify_sub'] = 'Forward-confirmed reverse DNS for crawlers marked "Supported" below. Each crawler and IP is checked at most once a day.';
 $txt['bi_block_spoofed'] = 'Block requests that fail DNS verification';
 $txt['bi_block_spoofed_sub'] = 'Anything claiming to be Googlebot, bingbot and so on without passing the check gets HTTP 403. Turns on DNS verification. If the name servers don\'t answer, nobody is blocked.';
 $txt['bi_retention'] = 'Keep topic and board details for';
@@ -148,7 +148,7 @@ $txt['bi_per_min'] = 'per minute';
 $txt['bi_block_x'] = 'Block %1$s';
 $txt['bi_limit_x'] = 'Rate limit for %1$s';
 $txt['bi_unknown_sub'] = 'Unlisted bots, scripts and empty user agents';
-$txt['bi_limit_help'] = 'Over the limit gets HTTP 429 with Retry-After. Empty means no limit. If the forum sits behind a proxy or CDN, set up SMF\'s reverse-proxy settings so real IP addresses are used.';
+$txt['bi_limit_help'] = 'Over the limit gets HTTP 429 with Retry-After. An empty box has no limit of its own: searches, attachments and print pages then count towards browsing. 0 means never limit. If the forum sits behind a proxy or CDN, set up SMF\'s reverse-proxy settings so real IP addresses are used.';
 $txt['bi_custom'] = 'Custom crawlers';
 $txt['bi_custom_help'] = 'One per line: Name | text to find in the user agent | category. Categories: search, training, ai_search, ai_user, seo, social, other. Up to 50. If several crawlers match, the longest text wins.';
 $txt['bi_currency'] = 'Currency symbol';
@@ -172,3 +172,81 @@ $txt['bi_quick_block'] = 'Tick to block';
 $txt['bi_all_ai'] = 'All AI';
 $txt['bi_quick_help'] = 'Nothing changes until you save. Blocking a search engine takes the forum out of its results.';
 $txt['bi_ignores'] = 'Sent away by robots.txt, but still coming';
+
+// 1.3.0
+$txt['bi_load'] = 'Resource use';
+$txt['bi_load_desc'] = 'How long pages take for crawlers and how much memory they need, measured on a sample of requests.';
+$txt['bi_load_off'] = 'Measuring is switched off.';
+$txt['bi_load_on'] = 'Turn it on in Settings';
+$txt['bi_load_none'] = 'Nothing has been measured for this period yet.';
+$txt['bi_load_by_page'] = 'By kind of page';
+$txt['bi_load_by_bot'] = 'By crawler';
+$txt['bi_load_page'] = 'Page';
+$txt['bi_load_share'] = 'Share of time';
+$txt['bi_load_time'] = 'Average';
+$txt['bi_load_slowest'] = 'Slowest';
+$txt['bi_load_memory'] = 'Memory';
+$txt['bi_load_samples'] = 'Measured';
+$txt['bi_load_note'] = 'Time is from the start of the request until the page is finished, so it includes waiting for the database. For attachments it can include sending the file.';
+$txt['bi_page_topic'] = 'Topics';
+$txt['bi_page_board'] = 'Boards';
+$txt['bi_page_front'] = 'Front page';
+$txt['bi_page_search'] = 'Searches';
+$txt['bi_page_files'] = 'Attachments';
+$txt['bi_page_print'] = 'Print pages';
+$txt['bi_page_profile'] = 'Profiles';
+$txt['bi_page_feed'] = 'Feeds';
+$txt['bi_page_sitemap'] = 'Sitemaps';
+$txt['bi_page_lists'] = 'Lists and statistics';
+$txt['bi_page_login'] = 'Login and registration';
+$txt['bi_page_other'] = 'Everything else';
+$txt['bi_results'] = 'How requests were answered';
+$txt['bi_res_ok'] = 'Page sent';
+$txt['bi_res_unchanged'] = 'Not modified (304)';
+$txt['bi_res_errors'] = 'Error or no access';
+$txt['bi_res_blocked'] = 'Blocked (403)';
+$txt['bi_res_limited'] = 'Rate-limited (429)';
+$txt['bi_useful'] = 'of the requests let through were for useful addresses. The other %1$s went to forms, lists, profiles, print pages and duplicate links.';
+$txt['bi_spikes'] = 'Unusually busy';
+$txt['bi_spike'] = '%1$s made %2$s requests %3$s. The average day before that was %4$s, so that is %5$s times as many.';
+$txt['bi_spike_new'] = '%1$s made %2$s requests %3$s, and hardly any in the two weeks before.';
+$txt['bi_today'] = 'today';
+$txt['bi_yesterday'] = 'yesterday';
+$txt['bi_advice'] = 'Suggestions';
+$txt['bi_advice_help'] = 'From the last seven days. Nothing changes until you choose it, and you can change it back in Settings. "Not now" hides a suggestion for 30 days.';
+$txt['bi_adv_busy'] = '%1$s makes about %2$s requests a day, %3$d%% of all crawler traffic, with no limit. %4$d a minute for each IP address would take the peaks off.';
+$txt['bi_adv_spike'] = '%1$s is unusually busy (%2$s requests in a day) and has no limit. Try %3$d a minute for each IP address.';
+$txt['bi_adv_robots'] = '%1$s keeps coming although robots.txt sends it away. Blocking stops it.';
+$txt['bi_adv_stubborn'] = '%1$s doesn\'t slow down when it\'s told to: %2$d%% of its requests are over the limit. Blocking it costs the server less.';
+$txt['bi_adv_unblock'] = '%1$s is a search engine, and it is blocked. Your forum will drop out of its results.';
+$txt['bi_adv_unlimit'] = '%1$s is a search engine, and your rate limit turned it away %2$s times. It may be missing new topics.';
+$txt['bi_adv_spoofed'] = '%1$s requests claimed to be a search engine and failed the DNS check. You can block those.';
+$txt['bi_adv_do_limit'] = 'Set this limit';
+$txt['bi_adv_do_block'] = 'Block it';
+$txt['bi_adv_do_unblock'] = 'Stop blocking it';
+$txt['bi_adv_do_unlimit'] = 'Remove its limits';
+$txt['bi_adv_do_spoofed'] = 'Block impostors';
+$txt['bi_adv_no'] = 'Not now';
+$txt['bi_adv_applied'] = 'Done. You can change it back in Settings.';
+$txt['bi_adv_dismissed'] = 'Hidden for 30 days.';
+$txt['bi_adv_gone'] = 'That suggestion no longer applies.';
+$txt['bi_place_ok'] = 'Crawlers read %1$s, and there is a file there.';
+$txt['bi_place_missing'] = 'There is no robots.txt at %1$s. If your server makes one some other way, you can ignore this.';
+$txt['bi_place_misplaced'] = 'Your robots.txt is in the forum folder, %2$s, where crawlers never look. They only read %1$s. Move the file to %3$s.';
+$txt['bi_place_both'] = 'Crawlers read %1$s. There is another robots.txt in the forum folder, %2$s, which they never look at.';
+$txt['bi_place_unknown'] = 'This server can\'t check for the file. It has to be at %1$s: crawlers don\'t look anywhere else.';
+$txt['bi_dns_later'] = 'Check new addresses after the page is sent';
+$txt['bi_dns_later_sub'] = 'The crawler doesn\'t wait for the name servers. The first request from a new address is let through, even if it turns out to be an impostor.';
+$txt['bi_dns_later_yes'] = 'Your server can do this.';
+$txt['bi_dns_later_no'] = 'Your server can\'t do this (it needs PHP-FPM or LiteSpeed), so checks are made straight away.';
+$txt['bi_dns_max'] = 'New addresses to check at most';
+$txt['bi_spike_at'] = 'Point out crawlers with';
+$txt['bi_spike_unit'] = 'times their usual requests (0 = never)';
+$txt['bi_sample'] = 'Measure time and memory for';
+$txt['bi_sample_unit'] = '% of requests (0 = off; 5 is plenty)';
+$txt['bi_everyone'] = 'Everyone else';
+$txt['bi_everyone_sub'] = 'For crawlers without their own number. Search engines are left out.';
+$txt['bi_kind_browse'] = 'Browsing';
+$txt['bi_kind_search'] = 'Searches';
+$txt['bi_kind_files'] = 'Attachments';
+$txt['bi_kind_print'] = 'Print pages';

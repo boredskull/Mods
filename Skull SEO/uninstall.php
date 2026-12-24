@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -24,5 +24,5 @@ $smcFunc['db_query']('', '
 
 // Sitemaps kept in the cache folder.
 global $cachedir;
-foreach (glob($cachedir . '/skseo_*.xml*') ?: array() as $file)
+foreach (glob($cachedir . '/skseo_*') ?: array() as $file)
 	@unlink($file);

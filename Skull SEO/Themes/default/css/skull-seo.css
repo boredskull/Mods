@@ -1,5 +1,5 @@
 /*!
- * Skull SEO 1.1.0 for SMF 2.1
+ * Skull SEO 1.2.0 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net - ISC License
  * Layout only; panels, tables and buttons use the theme's classes.
  */
@@ -82,3 +82,21 @@
 .skseo-share strong { color: #202124; font-size: 16px; }
 .skseo-share span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @media (max-width: 480px) { .skseo-grid { grid-template-columns: 1fr; } }
+
+.skseo-six { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.skseo-checks { margin-bottom: 12px !important; }
+.skseo-plain.button { float: none; margin: 0; }
+.skseo-panel h4 { margin: 4px 0 8px; }
+.skseo-two span { position: relative; background: #93c5fd; overflow: hidden; }
+.skseo-two i { position: absolute; inset: auto 0 0 0; background: #1d4ed8; }
+.skseo-sent { height: 50px; margin-bottom: 4px; }
+.skseo-sent span { background: #16a34a; }
+.skseo-days { display: flex; gap: 4px; margin-bottom: 10px; font-size: 0.72em; opacity: 0.7; }
+.skseo-days span { flex: 1; min-width: 4px; text-align: center; white-space: nowrap; }
+.skseo-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.9em; }
+.skseo-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.skseo-key .is-told { background: #1d4ed8; }
+.skseo-key .is-rest { background: #93c5fd; }
+.skseo-key .is-sent { background: #16a34a; }
+.skseo-scroll { overflow-x: auto; }
+@media (max-width: 600px) { .skseo-days span:nth-child(4n+3) { visibility: hidden; } }

@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 /**
@@ -110,7 +110,48 @@ function template_bi_overview()
 	$o = $context['bi_overview'];
 	$t = $o['totals'];
 
+	if ($o['done'] !== '')
+		echo '
+	<div class="infobox">', $txt[$o['done']], '</div>';
+
 	bi_filter_bar('overview');
+
+	if ($o['spikes'])
+	{
+		echo '
+	<div class="noticebox bi-spikes"><strong>', $txt['bi_spikes'], '</strong>
+		<ul>';
+		foreach ($o['spikes'] as $spike)
+			echo '
+			<li>', sprintf($txt[$spike['average'] >= 1 ? 'bi_spike' : 'bi_spike_new'], '<a href="' . bi_e($context['bi_url'] . ';sa=overview;days=30;bot=' . urlencode($spike['bot'])) . '">' . bi_e($spike['bot']) . '</a>',
+				bi_n($spike['hits']), $txt[$spike['day'] === (int) gmdate('Ymd') ? 'bi_today' : 'bi_yesterday'], bi_n(round($spike['average'])), $spike['average'] >= 1 ? round($spike['hits'] / $spike['average'], 1) : ''), '</li>';
+		echo '
+		</ul>
+	</div>';
+	}
+
+	if ($o['advice'])
+	{
+		echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['bi_advice'], '</h3></div>
+	<div class="windowbg bi-panel">
+		<ul class="bi-advice">';
+		foreach ($o['advice'] as $key => $item)
+			echo '
+			<li', $item['urgent'] ? ' class="is-urgent"' : '', '>
+				<span>', $item['text'], '</span>
+				<form method="post" action="', bi_e($context['bi_url'] . ';sa=overview'), '">
+					<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+					<input type="hidden" name="bi_do" value="', bi_e($key), '">
+					<button type="submit" class="button">', $txt['bi_adv_do_' . $item['do']], '</button>
+					<button type="submit" class="button" name="bi_no" value="1">', $txt['bi_adv_no'], '</button>
+				</form>
+			</li>';
+		echo '
+		</ul>
+		<p class="smalltext bi-muted">', $txt['bi_advice_help'], '</p>
+	</div>';
+	}
 
 	echo '
 	<div class="bi-cards">
@@ -186,6 +227,27 @@ function template_bi_overview()
 	echo '
 		</div>
 	</div>';
+
+	if ($o['results'])
+	{
+		$res = $o['results'];
+		echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['bi_results'], '</h3></div>
+	<div class="windowbg bi-panel">
+		<div class="bi-bar" role="img" aria-label="', bi_e($txt['bi_results']), '">';
+		foreach ($res['sum'] as $k => $n)
+			if ($n > 0)
+				echo '<span class="bi-r-', $k, '" style="flex-grow:', $n, '" title="', bi_e($txt['bi_res_' . $k] . ': ' . bi_n($n)), '"></span>';
+		echo '</div>
+		<div class="bi-legend">';
+		foreach ($res['sum'] as $k => $n)
+			echo '
+			<span><i class="bi-dot bi-r-', $k, '"></i>', $txt['bi_res_' . $k], ' <b>', bi_n($n), '</b> <small>', round($n / $res['total'] * 100, 1), '%</small></span>';
+		echo '
+		</div>
+		<p class="bi-worth"><strong>', $res['useful'], '%</strong> ', sprintf($txt['bi_useful'], bi_n($res['wasted'])), '</p>
+	</div>';
+	}
 
 	// Crawler table.
 	echo '
@@ -297,6 +359,58 @@ function template_bi_content()
 }
 
 /**
+ * Resource use.
+ */
+function template_bi_load()
+{
+	global $context, $txt;
+
+	$u = $context['bi_usage'];
+	if (!$u['sample'])
+		echo '
+	<div class="noticebox">', $txt['bi_load_off'], ' <a href="', bi_e($context['bi_url'] . ';sa=settings#bi-sample'), '">', $txt['bi_load_on'], '</a></div>';
+	bi_filter_bar('load');
+	if (!$u['bot'])
+	{
+		echo '
+	<div class="bi-empty windowbg">', $txt['bi_load_none'], '</div>';
+		return;
+	}
+	echo '
+	<div class="bi-grid2 bi-stacked">';
+	foreach (array('page', 'bot') as $by)
+	{
+		echo '
+		<div>
+			<div class="cat_bar"><h3 class="catbg">', $txt['bi_load_by_' . $by], '</h3></div>
+			<table class="table_grid bi-table bi-usage">
+				<thead><tr class="title_bar">
+					<th scope="col">', $txt[$by === 'bot' ? 'bi_bot' : 'bi_load_page'], '</th><th scope="col" class="bi-share-col">', $txt['bi_load_share'], '</th>
+					<th scope="col" class="bi-num">', $txt['bi_load_time'], '</th><th scope="col" class="bi-num">', $txt['bi_load_slowest'], '</th>
+					<th scope="col" class="bi-num">', $txt['bi_load_memory'], '</th><th scope="col" class="bi-num">', $txt['bi_load_samples'], '</th>
+				</tr></thead>
+				<tbody>';
+		foreach ($u[$by] as $row)
+			echo '
+					<tr class="windowbg">
+						<td><strong>', $by === 'bot' ? bi_e($row['name']) : ($txt['bi_page_' . $row['name']] ?? bi_e($row['name'])), '</strong></td>
+						<td class="bi-share-col"><div class="bi-meter"><span', $by === 'bot' ? ' class="bi-t-' . bi_type($row['name']) . '"' : '', ' style="width:', $row['share'], '%"></span></div><small>', $row['share'], '%</small></td>
+						<td class="bi-num">', bi_n(round($row['ms'])), ' ms</td>
+						<td class="bi-num">', bi_n($row['ms_max']), ' ms</td>
+						<td class="bi-num">', number_format($row['mb'], 1), ' MB</td>
+						<td class="bi-num">', bi_n($row['samples']), '</td>
+					</tr>';
+		echo '
+				</tbody>
+			</table>
+		</div>';
+	}
+	echo '
+	</div>
+	<p class="bi-note smalltext">', $txt['bi_load_note'], '</p>';
+}
+
+/**
  * Monetisation.
  */
 function template_bi_money()
@@ -349,6 +463,11 @@ function template_bi_robots()
 	$r = $context['bi_robots'];
 	$bots = bi_bots();
 
+	$state = $r['place']['state'];
+	echo '
+	<div class="', $state === 'ok' ? 'infobox' : ($state === 'misplaced' ? 'errorbox' : 'noticebox'), '">', sprintf($txt['bi_place_' . $state], '<a href="' . bi_e($r['place']['url']) . '" target="_blank" rel="noopener">' . bi_e($r['place']['url']) . '</a>',
+		'<code>' . bi_e($r['place']['forum']) . '</code>', '<code>' . bi_e($r['place']['root']) . '</code>'), '</div>';
+
 	echo '
 	<form class="bi-robots" method="get" action="', bi_e($scripturl), '">
 		<input type="hidden" name="action" value="admin">
@@ -394,7 +513,7 @@ function template_bi_robots()
 				<h4 class="bi-h">', bi_e($txt['bi_robots_rules']), '</h4>
 				<label class="bi-check"><input type="radio" name="mode" value="all"', $r['mode'] === 'all' ? ' checked' : '', '> ', bi_e($txt['bi_robots_all']), '</label>
 				<label class="bi-check"><input type="radio" name="mode" value="paths"', $r['mode'] === 'paths' ? ' checked' : '', '> ', bi_e($txt['bi_robots_paths']), '</label>
-				<textarea name="paths" rows="3" class="bi-mono" placeholder="/index.php?action=&#10;/index.php?action=printpage">', bi_e($r['paths']), '</textarea>
+				<textarea name="paths" rows="3" class="bi-mono" placeholder="', bi_e($r['folder']), '/index.php?action=&#10;', bi_e($r['folder']), '/index.php?action=printpage">', bi_e($r['paths']), '</textarea>
 				<label class="bi-field">', bi_e($txt['bi_robots_delay']), ' <input type="number" name="delay" min="0" max="60" value="', (int) $r['delay'], '"></label>
 				<p><button type="submit" class="button">', bi_e($txt['bi_robots_generate']), '</button></p>
 				<h4 class="bi-h">', bi_e($txt['bi_robots_output']), '</h4>';
@@ -481,6 +600,21 @@ function template_bi_cloud()
 	</table>';
 }
 
+/** One box for each kind of limit. What applies to an empty one is shown in grey. */
+function bi_limit_boxes($bot, $mine, $everyone = array())
+{
+	global $txt;
+
+	$out = '';
+	foreach (bi_kinds() as $kind)
+	{
+		$else = $everyone[$kind] ?? ($kind === 'browse' ? 0 : '');
+		$out .= '<label><small>' . $txt['bi_kind_' . $kind] . '</small><input type="number" class="bi-limit" min="0" max="10000" name="bi_limits[' . bi_e($bot) . '][' . $kind . ']" value="' . (isset($mine[$kind]) ? (int) $mine[$kind] : '')
+			. '" placeholder="' . ($else === '' ? '' : ($else > 0 ? (int) $else : '&infin;')) . '" aria-label="' . bi_e(sprintf($txt['bi_limit_x'], $bot === '*' ? $txt['bi_everyone'] : $bot) . ': ' . $txt['bi_kind_' . $kind]) . '"></label>';
+	}
+	return $out;
+}
+
 /**
  * Settings.
  */
@@ -505,6 +639,10 @@ function template_bi_settings()
 			<label class="bi-toggle"><input type="checkbox" name="bi_disabled" value="1"', !empty($modSettings['bi_disabled']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_disabled']), '</strong><small>', bi_e($txt['bi_disabled_sub']), '</small></span></label>
 			<label class="bi-toggle"><input type="checkbox" name="bi_verify" value="1"', !empty($modSettings['bi_verify']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_verify']), '</strong><small>', bi_e($txt['bi_verify_sub']), '</small></span></label>
 			<label class="bi-toggle"><input type="checkbox" name="bi_block_spoofed" value="1"', !empty($modSettings['bi_block_spoofed']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_block_spoofed']), '</strong><small>', bi_e($txt['bi_block_spoofed_sub']), '</small></span></label>
+			<label class="bi-toggle"><input type="checkbox" name="bi_dns_later" value="1"', !empty($modSettings['bi_dns_later'] ?? 1) ? ' checked' : '', '> <span><strong>', $txt['bi_dns_later'], '</strong><small>', $txt['bi_dns_later_sub'], ' ', $txt[$s['later'] ? 'bi_dns_later_yes' : 'bi_dns_later_no'], '</small></span></label>
+			<label class="bi-field">', $txt['bi_dns_max'], ' <input type="number" name="bi_dns_max" min="1" max="600" value="', (int) ($modSettings['bi_dns_max'] ?? 30), '"> ', $txt['bi_per_min'], '</label>
+			<label class="bi-field">', $txt['bi_spike_at'], ' <input type="number" name="bi_spike" min="0" max="100" step="0.5" value="', (float) ($modSettings['bi_spike'] ?? 3), '"> ', $txt['bi_spike_unit'], '</label>
+			<label class="bi-field" id="bi-sample">', $txt['bi_sample'], ' <input type="number" name="bi_sample" min="0" max="100" value="', (int) ($modSettings['bi_sample'] ?? 0), '"> ', $txt['bi_sample_unit'], '</label>
 			<label class="bi-field">', bi_e($txt['bi_retention']), ' <input type="number" name="bi_retention" min="7" max="730" value="', (int) ($modSettings['bi_retention'] ?? 90), '"> ', bi_e($txt['bi_days_unit']), '</label>
 			<label class="bi-field">', bi_e($txt['bi_keep_totals']), ' <input type="number" name="bi_keep_totals" min="7" max="1830" value="', (int) ($modSettings['bi_keep_totals'] ?? 730), '"> ', bi_e($txt['bi_days_unit']), '</label>
 			<label class="bi-toggle"><input type="checkbox" name="bi_limit_together" value="1"', !empty($modSettings['bi_limit_together']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_limit_together']), '</strong><small>', bi_e($txt['bi_limit_together_sub']), '</small></span></label>
@@ -529,10 +667,15 @@ function template_bi_settings()
 					<th scope="col" class="bi-num">', bi_e($txt['bi_days_30']), '</th>
 					<th scope="col">', bi_e($txt['bi_dns']), '</th>
 					<th scope="col" class="bi-center">', bi_e($txt['bi_block']), '</th>
-					<th scope="col">', bi_e($txt['bi_limit']), '</th>
+					<th scope="col" class="bi-limits">', bi_e($txt['bi_limit']), ' <small>', $txt['bi_per_min'], '</small></th>
 				</tr>
 			</thead>
-			<tbody>';
+			<tbody>
+				<tr class="windowbg bi-everyone">
+					<td><strong>', $txt['bi_everyone'], '</strong><div class="bi-sub">', $txt['bi_everyone_sub'], '</div></td>
+					<td></td><td></td><td></td><td></td>
+					<td class="bi-limits">', bi_limit_boxes('*', $s['limits']['*'] ?? array()), '</td>
+				</tr>';
 	foreach (bi_types() as $type)
 		foreach ($bots as $name => $info)
 		{
@@ -545,7 +688,7 @@ function template_bi_settings()
 					<td class="bi-num">', !empty($s['seen'][$name]) ? bi_n($s['seen'][$name]) : '<span class="bi-muted">&ndash;</span>', '</td>
 					<td>', !empty($info[2]) ? '<span class="bi-ok">' . bi_e($txt['bi_dns_yes']) . '</span>' : '<span class="bi-muted">&ndash;</span>', '</td>
 					<td class="bi-center"><input type="checkbox" name="bi_blocked[]" data-type="', $type, '" value="', bi_e($name), '"', in_array($name, $s['blocked'], true) ? ' checked' : '', ' aria-label="', bi_e(sprintf($txt['bi_block_x'], $name)), '"></td>
-					<td><input type="number" class="bi-limit" min="0" max="10000" name="bi_limits[', bi_e($name), ']" value="', !empty($s['limits'][$name]) ? (int) $s['limits'][$name] : '', '" placeholder="&infin;" aria-label="', bi_e(sprintf($txt['bi_limit_x'], $name)), '"> <small class="bi-muted">', bi_e($txt['bi_per_min']), '</small></td>
+					<td class="bi-limits">', bi_limit_boxes($name, $s['limits'][$name] ?? array(), $type === 'search' ? array() : ($s['limits']['*'] ?? array())), '</td>
 				</tr>';
 		}
 	echo '

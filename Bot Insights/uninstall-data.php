@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -18,7 +18,7 @@ global $smcFunc, $modSettings;
 
 db_extend('packages');
 
-foreach (array('bi_daily', 'bi_totals', 'bi_rate', 'bi_dns') as $table)
+foreach (array('bi_daily', 'bi_totals', 'bi_rate', 'bi_dns', 'bi_usage') as $table)
 	$smcFunc['db_drop_table']('{db_prefix}' . $table);
 
 $smcFunc['db_query']('', '

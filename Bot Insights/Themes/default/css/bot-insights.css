@@ -1,5 +1,5 @@
 /*!
- * Bot Insights 1.2.0 for SMF 2.1
+ * Bot Insights 1.3.0 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net - ISC License
  * Layout only; panels, tables and buttons use the theme's own classes.
  */
@@ -123,4 +123,41 @@ textarea.bi-mono { width: 100%; box-sizing: border-box; }
 	.bi-by-crawler th:nth-child(2), .bi-by-crawler td:nth-child(2), .bi-by-crawler th:last-child, .bi-by-crawler td:last-child { display: none; }
 	.bi-by-crawler .bi-num { white-space: normal; }
 	.bi-by-crawler td:first-child { overflow-wrap: anywhere; }
+}
+
+/* How requests were answered */
+.bi-r-ok { --bi-c: #16a34a; }
+.bi-r-unchanged { --bi-c: #0ea5e9; }
+.bi-r-errors { --bi-c: #94a3b8; }
+.bi-r-blocked { --bi-c: #dc2626; }
+.bi-r-limited { --bi-c: #f59e0b; }
+.bi-bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; background: rgba(127, 127, 127, 0.15); }
+.bi-bar span { flex: 1 1 0; min-width: 2px; background: var(--bi-c); }
+.bi-worth { margin: 10px 0 0; }
+
+/* Suggestions and spikes */
+.bi-advice { list-style: none; margin: 0 0 8px; padding: 0; }
+.bi-advice li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0 8px 12px; border-left: 3px solid rgba(127, 127, 127, 0.4); margin-bottom: 8px; }
+.bi-advice li.is-urgent { border-left-color: #d97706; }
+.bi-advice li > span { flex: 1 1 320px; }
+.bi-advice form { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.bi-advice .button { margin: 0; float: none; }
+.bi-spikes ul { margin: 6px 0 0; padding-left: 20px; list-style: disc; }
+
+/* Limits */
+.bi-limits { white-space: nowrap; }
+.bi-limits label { display: inline-flex; flex-direction: column; margin-right: 6px; }
+.bi-limits label small { opacity: 0.65; font-size: 0.75em; }
+.bi-limits .bi-limit { width: 74px; box-sizing: border-box; }
+.bi-stacked { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 720px) {
+	.bi-controls, .bi-controls tbody { display: block; }
+	.bi-controls thead { display: none; }
+	.bi-controls tbody tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+	.bi-controls tbody td { border: 0 !important; }
+	.bi-controls td:first-child { flex: 1 1 50%; }
+	.bi-controls td:empty { display: none; }
+	.bi-controls td.bi-limits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; }
+	.bi-limits .bi-limit { width: 100%; }
+	.bi-usage th:nth-child(4), .bi-usage td:nth-child(4), .bi-usage th:last-child, .bi-usage td:last-child { display: none; }
 }

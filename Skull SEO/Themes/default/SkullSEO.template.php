@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 /**
@@ -174,7 +174,7 @@ function template_skseo_indexnow()
 		echo '
 				<ul class="skseo-queue">';
 		foreach ($n['queue'] as $row)
-			echo '<li><a href="', skseo_e($row['url']), '" target="_blank" rel="noopener">', skseo_e($row['title']), '</a> <small class="skseo-muted">', timeformat($row['added']), '</small></li>';
+			echo '<li><a href="', skseo_e($row['url']), '" target="_blank" rel="noopener">', skseo_e($row['title']), '</a> <small class="skseo-muted">', timeformat($row['added']), $row['tries'] ? ' &middot; ' . sprintf($txt['skseo_next_try'], $row['tries'], timeformat($row['due'])) : '', '</small></li>';
 		echo '
 				</ul>';
 	}
@@ -184,6 +184,23 @@ function template_skseo_indexnow()
 		</div>
 	</div>
 
+	';
+	if ($n['failures'])
+	{
+		echo '
+	<div class="cat_bar"><h3 class="catbg">', sprintf($txt['skseo_failed_title'], comma_format($n['failed'])), '</h3></div>
+	<div class="windowbg skseo-panel">
+		<p class="smalltext">', $txt['skseo_failed_help'], '</p>
+		<ul class="skseo-queue">';
+		foreach ($n['failures'] as $row)
+			echo '
+			<li><a href="', skseo_e($row['url']), '" target="_blank" rel="noopener">', skseo_e($row['title']), '</a> <small><span class="skseo-warn">', $row['status'] ?: '&ndash;', '</span> ', $txt['skseo_status_' . $row['status']] ?? '', ' &middot; ', timeformat($row['tried']), '</small></li>';
+		echo '
+		</ul>
+		<div class="skseo-actions">', $form('retry', $txt['skseo_retry']), $form('clear', $txt['skseo_clear']), '</div>
+	</div>';
+	}
+	echo '
 	<div class="cat_bar"><h3 class="catbg">', skseo_e($txt['skseo_log']), '</h3></div>
 	<table class="table_grid skseo-table">
 		<thead><tr class="title_bar"><th scope="col">', skseo_e($txt['skseo_when']), '</th><th scope="col">', skseo_e($txt['skseo_urls']), '</th><th scope="col">', skseo_e($txt['skseo_result']), '</th></tr></thead>
@@ -288,4 +305,159 @@ function template_skseo_preview()
 				<p class="smalltext skseo-muted">', $txt['skseo_pv_note'], '</p></div>
 		</div>
 	</div>';
+}
+
+
+/**
+ * Settings callback: pages from the other mods that are installed.
+ */
+function template_callback_skseo_eco()
+{
+	global $txt;
+
+	$mods = array_filter(skseo_ecosystem_mods());
+	echo '
+		<dt>
+			<strong>', $txt['skseo_eco'], '</strong><br>
+			<span class="smalltext">', $txt['skseo_eco_sub'], '</span>
+		</dt>
+		<dd>';
+	if (!$mods)
+		echo '
+			<span class="skseo-muted">', $txt['skseo_eco_none'], '</span>';
+	foreach ($mods as $key => $yes)
+		echo '
+			<label><input type="checkbox" name="', $key, '" value="1"', !empty(skseo_opt($key)) ? ' checked' : '', '> ', $txt[$key], '</label><br>';
+	echo '
+		</dd>';
+}
+
+/**
+ * Checks tab.
+ */
+function template_skseo_checks()
+{
+	global $context, $txt;
+
+	$c = $context['skseo_checks'];
+	echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['skseo_con_title'], '</h3></div>
+	<ul class="skseo-checks windowbg">';
+	foreach ($c['rules'] as $check)
+		echo '
+		<li class="is-', $check[0], '"><span class="skseo-icon" aria-hidden="true"></span><span><strong>', $check[1], '</strong>', $check[2] !== '' ? '<small>' . $check[2] . '</small>' : '', '</span></li>';
+	echo '
+	</ul>
+	<div class="cat_bar"><h3 class="catbg">', $txt['skseo_vis_title'], '</h3></div>
+	<div class="windowbg skseo-panel">
+		<p>', $txt['skseo_vis_help'], '</p>';
+	if ($c['curl'])
+		echo '
+		<form method="post" action="', skseo_e($context['skseo_url'] . ';sa=checks'), '">
+			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+			<button type="submit" class="button skseo-plain" name="skseo_visit" value="1">', $txt['skseo_vis_do'], '</button>
+		</form>';
+	else
+		echo '
+		<p class="skseo-warn">', $txt['skseo_vis_curl'], '</p>';
+	echo '
+	</div>';
+	if ($c['visit'] === null)
+		return;
+	echo '
+	<ul class="skseo-checks windowbg">';
+	foreach ($c['visit'] as $row)
+		echo '
+		<li class="is-', $row[2], '"><span class="skseo-icon" aria-hidden="true"></span><span><strong>', $txt['skseo_vis_' . $row[0]], '</strong><span class="skseo-break">', $row[3], '</span><small class="skseo-break"><a href="', skseo_e($row[1]), '" target="_blank" rel="noopener">', skseo_e($row[1]), '</a> &middot; ', comma_format($row[4]), ' ms</small></span></li>';
+	echo '
+	</ul>';
+}
+
+/**
+ * Crawlers tab.
+ */
+function template_skseo_crawlers()
+{
+	global $context, $txt;
+
+	$c = $context['skseo_crawl'];
+	if ($c === null)
+	{
+		echo '
+	<div class="infobox">', $txt[$context['skseo_old_bi'] ? 'skseo_old_bi' : 'skseo_get_bi'], '</div>';
+		return;
+	}
+
+	if ($c['held'])
+	{
+		echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['skseo_held'], '</h3></div>
+	<ul class="skseo-checks windowbg">';
+		foreach ($c['held'] as $item)
+			echo '
+		<li class="is-', $item[0], '"><span class="skseo-icon" aria-hidden="true"></span><span>', $item[1], '</span></li>';
+		echo '
+	</ul>';
+	}
+
+	$all = max(1, max(array_column($c['days'], 'all')));
+	$sent = max(1, max(array_column($c['days'], 'sent')));
+	echo '
+	<div class="cat_bar"><h3 class="catbg">', $txt['skseo_cmp'], '</h3></div>
+	<div class="windowbg skseo-panel">
+		<h4>', sprintf($txt['skseo_cmp_visits'], comma_format(array_sum(array_column($c['days'], 'all')))), '</h4>
+		<div class="skseo-spark skseo-two">';
+	foreach ($c['days'] as $day => $n)
+		echo '<span style="height:', $n['all'] ? max(2, round($n['all'] / $all * 100, 1)) : 0, '%" title="', skseo_day($day), ': ', comma_format($n['all']), ' (', skseo_e(sprintf($txt['skseo_cmp_told'], comma_format($n['told']))), ')"><i style="height:', $n['all'] ? round($n['told'] / $n['all'] * 100, 1) : 0, '%"></i></span>';
+	echo '</div>
+		<h4>', sprintf($txt['skseo_cmp_sent'], comma_format(array_sum(array_column($c['days'], 'sent')))), '</h4>
+		<div class="skseo-spark skseo-sent">';
+	foreach ($c['days'] as $day => $n)
+		echo '<span style="height:', $n['sent'] ? max(3, round($n['sent'] / $sent * 100, 1)) : 0, '%" title="', skseo_day($day), ': ', comma_format($n['sent']), '"></span>';
+	echo '</div>
+		<div class="skseo-days">';
+	foreach (array_keys($c['days']) as $i => $day)
+		echo '<span>', $i % 2 ? '' : skseo_day($day), '</span>';
+	echo '</div>
+		<p class="skseo-key"><span><i class="is-told"></i>', implode(', ', array_map('skseo_e', SKSEO_INDEXNOW_BOTS)), '</span><span><i class="is-rest"></i>', $txt['skseo_cmp_rest'], '</span><span><i class="is-sent"></i>', $txt['skseo_cmp_addresses'], '</span></p>
+		<p class="smalltext skseo-muted">', $txt['skseo_cmp_help'], '</p>
+	</div>
+
+	<div class="cat_bar"><h3 class="catbg">', $txt['skseo_res'], '</h3></div>';
+	if (!$c['results'])
+	{
+		echo '
+	<div class="windowbg skseo-panel skseo-muted">', $txt['skseo_res_none'], '</div>';
+		return;
+	}
+	echo '
+	<div class="skseo-cards skseo-six">
+		<div class="skseo-card windowbg"><span class="skseo-label">', $txt['skseo_res_useful'], '</span><strong class="skseo-value">', $c['results']['useful'], '%</strong><span class="skseo-sub">', sprintf($txt['skseo_res_wasted'], comma_format($c['results']['wasted'])), '</span></div>';
+	foreach (array('ok', 'unchanged', 'errors', 'blocked', 'limited') as $k)
+		echo '
+		<div class="skseo-card windowbg"><span class="skseo-label">', $txt['skseo_res_' . $k], '</span><strong class="skseo-value">', round($c['results']['sum'][$k] / $c['results']['total'] * 100, 1), '%</strong><span class="skseo-sub">', comma_format($c['results']['sum'][$k]), '</span></div>';
+	echo '
+	</div>
+	<div class="skseo-scroll">
+	<table class="table_grid skseo-table">
+		<thead><tr class="title_bar"><th scope="col">', $txt['skseo_crawler'], '</th><th scope="col">', $txt['skseo_requests'], '</th><th scope="col">', $txt['skseo_res_useful'], '</th><th scope="col">', $txt['skseo_res_unchanged'], '</th><th scope="col">', $txt['skseo_res_errors'], '</th><th scope="col">', $txt['skseo_res_refused'], '</th></tr></thead>
+		<tbody>';
+	foreach (array_slice($c['by_bot'], 0, 15, true) as $bot => $row)
+	{
+		$res = $row['results'];
+		echo '
+			<tr class="windowbg"><td><strong>', skseo_e($bot), '</strong></td><td>', comma_format($row['hits']), '</td>';
+		echo $res ? '<td>' . $res['useful'] . '%</td><td>' . comma_format($res['sum']['unchanged']) . '</td><td>' . comma_format($res['sum']['errors']) . '</td><td>' . comma_format($res['sum']['blocked'] + $res['sum']['limited']) . '</td>' : '<td colspan="4">&ndash;</td>', '</tr>';
+	}
+	echo '
+		</tbody>
+	</table>
+	</div>
+	<p class="smalltext skseo-muted">', $txt['skseo_res_help'], '</p>';
+}
+
+/** A day (YYYYMMDD) as shown on charts. */
+function skseo_day($day)
+{
+	return gmdate('j M', gmmktime(0, 0, 0, (int) substr($day, 4, 2), (int) substr($day, 6, 2), (int) substr($day, 0, 4)));
 }

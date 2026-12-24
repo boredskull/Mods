@@ -6,13 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BI_VERSION', '1.2.0');
+define('BI_VERSION', '1.3.0');
 
 /** Something from here is in every user agent that BotInsights-Track.php knows. Browsers have none of it. */
 const BI_HINT = '~bot|crawl|spider|slurp|scrapy|fetcher|google(?:other|-)|-google|yeti|-ai\b|-user\b|-agent\b|-index\b|meta-|facebookexternal|barkrowler|bingpreview|bluesky|whatsapp|mastodon|curl/|wget/|python|aiohttp|go-http|java/|libwww|http-?client|okhttp|axios|node-fetch|headless~i';
