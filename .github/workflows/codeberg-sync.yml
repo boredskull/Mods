@@ -1,0 +1,52 @@
+name: Sync to Codeberg
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeberg-sync
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure Codeberg SSH
+        shell: bash
+        env:
+          CODEBERG_SSH_KEY: ${{ secrets.CODEBERG_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$CODEBERG_SSH_KEY" || { echo "::error::CODEBERG_SSH_KEY is missing"; exit 1; }
+          install -d -m 700 "$RUNNER_TEMP/codeberg-ssh"
+          printf '%s\n' "$CODEBERG_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/codeberg-ssh/key"
+          chmod 600 "$RUNNER_TEMP/codeberg-ssh/key"
+          ssh-keygen -y -P "" -f "$RUNNER_TEMP/codeberg-ssh/key" > /dev/null
+
+          # Verify Codeberg's published Ed25519 host fingerprint before trusting it.
+          ssh-keyscan -T 10 -t ed25519 codeberg.org > "$RUNNER_TEMP/codeberg-ssh/known_hosts"
+          fingerprint=$(ssh-keygen -lf "$RUNNER_TEMP/codeberg-ssh/known_hosts" | awk '{print $2}' | sort -u)
+          test "$fingerprint" = 'SHA256:mIlxA9k46MmM6qdJOdMnAQpzGxF4WIVVL+fj+wZbw0g' || {
+            echo "::error::Codeberg SSH host fingerprint does not match"; exit 1;
+          }
+
+      - name: Push branches and tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --bare "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/mirror.git"
+          cd "$RUNNER_TEMP/mirror.git"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/codeberg-ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/codeberg-ssh/known_hosts -o GlobalKnownHostsFile=/dev/null"
+          git remote add codeberg "git@codeberg.org:${GITHUB_REPOSITORY}.git"
+          git push codeberg --all
+          git push codeberg --tags
+
+      - name: Clean up SSH key
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/codeberg-ssh"
