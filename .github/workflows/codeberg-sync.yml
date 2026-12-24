@@ -42,7 +42,7 @@ jobs:
           git clone --bare "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/mirror.git"
           cd "$RUNNER_TEMP/mirror.git"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/codeberg-ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/codeberg-ssh/known_hosts -o GlobalKnownHostsFile=/dev/null"
-          git remote add codeberg "git@codeberg.org:${GITHUB_REPOSITORY}.git"
+          git remote add codeberg "git@codeberg.org:BoredSkullOnline/Mods.git"
           git push codeberg --all
           git push codeberg --tags
 
