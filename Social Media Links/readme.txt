@@ -1,5 +1,5 @@
 [center]
-[size=5][color=#2980b9][b]Social Media Links - 1.2.0[/b][/color][/size]
+[size=5][color=#2980b9][b]Social Media Links - 1.3.0[/b][/color][/size]
 
 [size=3][i][color=#666666]Connect your community, one profile at a time.[/color][/i][/size]
 
@@ -20,7 +20,7 @@ No cluttered signatures, no complicated setup and no unnecessary modifications t
 
 Simply install, configure and let your members connect!
 
-[center][color=#27ae60][b]21 Supported Profile Types | Flexible Permissions | Easy Profile Management[/b][/color][/center]
+[center][color=#27ae60][b]22 Supported Profile Types | Flexible Permissions | Easy Profile Management[/b][/color][/center]
 
 [hr]
 
@@ -44,7 +44,7 @@ Each icon links directly to the member's profile, allowing other community membe
 
 [size=3][color=#2980b9][b]Supported Social Networks[/b][/color][/size]
 
-Social Media Links supports [b]20 Supported Platforms + Personal Websites[/b], covering popular social networks, creative communities, developer platforms and more.
+Social Media Links supports [b]21 Supported Platforms + Personal Websites[/b], covering popular social networks, creative communities, developer platforms and more.
 
 [b][color=#27ae60]Social Networks and Communities[/color][/b]
 [list]
@@ -74,6 +74,7 @@ Social Media Links supports [b]20 Supported Platforms + Personal Websites[/b], c
 [li]LinkedIn[/li]
 [li]GitHub[/li]
 [li]GitLab[/li]
+[li]Codeberg[/li]
 [li]Steam[/li]
 [/list]
 
@@ -127,15 +128,16 @@ For supported network profiles, links are checked against their respective netwo
 
 [size=3][color=#2980b9][b]Built-In Icons[/b][/color][/size]
 
-The icons come from [b]Font Awesome Free[/b], but only the 21 this modification uses are included, as part of its own small stylesheet. There is no icon font to download and [b]nothing is loaded from a third party[/b]. The stylesheet is only loaded in topics where somebody has added links.
+The icons come from [b]Font Awesome Free[/b], plus [b]Simple Icons[/b] for Codeberg, but only the 22 this modification uses are included, as part of its own small stylesheet. There is no icon font to download and [b]nothing is loaded from a third party[/b]. The stylesheet is only loaded in topics where somebody has added links.
 
 If another modification adds a network of its own, its icon may need the full Font Awesome. In that case only, it is loaded from the address in the settings, which is the [b]cdnjs CDN[/b] by default.
 
 [color=#d35400][b]Privacy notice:[/b][/color] Loading Font Awesome from a third-party CDN exposes visitor IP addresses and request information to the CDN operator. To avoid this, use a self-hosted copy or leave the setting blank.
 
-[b]Font Awesome Free Licensing:[/b]
+[b]Icon Licensing:[/b]
 [list]
-[li]Icons: CC BY 4.0[/li]
+[li]Font Awesome Free icons: CC BY 4.0[/li]
+[li]Simple Icons (Codeberg): CC0 1.0[/li]
 [/list]
 
 [hr]
@@ -300,9 +302,9 @@ Whether your members are content creators, gamers, developers, musicians or simp
 
 [b]Lightweight. Customisable. Easy to Use.[/b]
 
-[color=#27ae60][b]20 Supported Platforms + Personal Websites | Flexible Permissions | Easy Profile Management[/b][/color]
+[color=#27ae60][b]21 Supported Platforms + Personal Websites | Flexible Permissions | Easy Profile Management[/b][/color]
 
-[size=3][b]Social Media Links - 1.2.0[/b][/size]
+[size=3][b]Social Media Links - 1.3.0[/b][/size]
 
 [i]Connect your community, one profile at a time.[/i]
 
@@ -311,6 +313,13 @@ Whether your members are content creators, gamers, developers, musicians or simp
 [color=#777777][size=2]Released under the ISC Licence[/size][/color]
 [/center]
 [hr]
+[b]Changes in v1.3.0[/b]
+[list]
+[li]Added Codeberg. Members can enter a username or a full codeberg.org link.[/li]
+[li]Its icon is built in like the others, so nothing extra is loaded.[/li]
+[li]Existing links, settings and permissions are kept.[/li]
+[/list]
+
 [b]Changes in v1.2.0 (efficiency release)[/b]
 [list]
 [li]Icons are now built in. Font Awesome, which was nearly 300 KB, is no longer loaded.[/li]

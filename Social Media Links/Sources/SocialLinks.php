@@ -10,13 +10,13 @@
  *     Signature
  *     Social media icons
  *
- * Icons: Font Awesome Free (CC BY 4.0). The ones used are built into our own
- * stylesheet, so Font Awesome itself is not loaded.
+ * Icons: Font Awesome Free (CC BY 4.0), and Simple Icons (CC0) for Codeberg.
+ * The ones used are built into our own stylesheet, so nothing else is loaded.
  *
  * Fully hook based - no core files are edited.
  *
  * @license ISC
- * @version 1.2.0
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -184,6 +184,16 @@ function sociallinks_networks()
 			'hosts' => array('gitlab.com'),
 			'placeholder' => $txt['social_links_placeholder_username'],
 			'colour' => '#fc6d26',
+		),
+		'codeberg' => array(
+			'label' => 'Codeberg',
+			'icon' => 'fa-solid fa-mountain', // Font Awesome has no Codeberg logo.
+			'type' => 'handle',
+			'url' => 'https://codeberg.org/%s',
+			'pattern' => '~^[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,38}[A-Za-z0-9])?$~',
+			'hosts' => array('codeberg.org'),
+			'placeholder' => $txt['social_links_placeholder_username'],
+			'colour' => '#2185d0',
 		),
 		'steam' => array(
 			'label' => 'Steam',
@@ -380,7 +390,7 @@ function sociallink_credits()
 
 	loadLanguage('SocialLinks');
 
-	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.2.0');
+	$context['credits_modifications'][] = sprintf($txt['SocialLinks_credits'], '1.3.0');
 }
 /**
  * Decodes a member's stored links.
