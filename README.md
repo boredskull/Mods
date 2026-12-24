@@ -74,7 +74,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Skull SEO](Skull%20SEO/) | 1.2.0 | [README](Skull%20SEO/readme.txt) |
 | [Skull Store](Skull%20Store/) | 1.2.0 | [README](Skull%20Store/README.md) |
 | [Slow Mode](Slow%20Mode/) | 1.1.0 | [README](Slow%20Mode/README.md) |
-| [Social Media Links](Social%20Media%20Links/) | 1.2.0 | [README](Social%20Media%20Links/readme.txt) |
+| [Social Media Links](Social%20Media%20Links/) | 1.3.0 | [README](Social%20Media%20Links/readme.txt) |
 | [Solved Pro](Solved%20Pro/) | 1.1.0 | [README](Solved%20Pro/readme.txt) |
 | [Spiders Pro](Spiders%20Pro/) | 1.1.0 | [README](Spiders%20Pro/readme.txt) |
 | [Tickets Pro](Tickets%20Pro/) | 1.2.0 | [README](Tickets%20Pro/README.md) |
