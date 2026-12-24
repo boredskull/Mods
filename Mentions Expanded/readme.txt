@@ -1,4 +1,4 @@
-[size=5][b]Mentions Expanded[/b][/size] 1.2.0 by [url=https://boredskull.net]BoredSkull[/url]
+[size=5][b]Mentions Expanded[/b][/size] 1.2.1 by [url=https://boredskull.net]BoredSkull[/url]
 For SMF 2.1.x - built on SMF's core mentions, 100% hooks, no file edits.
 
 [b]Adds[/b]
@@ -29,6 +29,12 @@ For SMF 2.1.x - built on SMF's core mentions, 100% hooks, no file edits.
 
 [b]License[/b]
 ISC - see license.txt.
+
+[b]What's new in v1.2.1[/b]
+[list]
+[li]Works with Skull Composer: @everyone, @here and mentionable groups are suggested as you type. Members are only offered the ones they may use in that board.[/li]
+[li]Upgrades from 1.0.x, 1.1.x and 1.2.0. Settings, permissions and history are kept.[/li]
+[/list]
 
 [b]What's new in v1.2.0 (efficiency release)[/b]
 [list]

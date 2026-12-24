@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SkullComposer</id>
+	<name>Skull Composer</name>
+	<version>1.1.5</version>
+	<type>modification</type>
+
+	<install for="2.1.*">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<database>install.php</database>
+
+		<require-file name="Sources/SkullComposer.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-Ajax.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-History.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullComposer.template.php" destination="$themedir" />
+		<require-file name="Themes/default/scripts/skull-composer.js" destination="$themedir/scripts" />
+		<require-dir name="Themes/default/scripts/skc-sceditor" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/skull-composer.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SkullComposer.english.php" destination="$languagedir" />
+
+		<hook hook="integrate_pre_include" function="$sourcedir/SkullComposer.php" />
+		<hook hook="integrate_sceditor_options" function="skc_sceditor_options" />
+		<hook hook="integrate_actions" function="skc_actions" />
+		<hook hook="integrate_admin_areas" function="skc_admin_areas" />
+		<hook hook="integrate_modify_post" function="skc_modify_post" />
+		<hook hook="integrate_remove_message" function="skc_remove_message" />
+		<hook hook="integrate_prepare_display_context" function="skc_display_context" />
+		<hook hook="integrate_credits" function="skc_credits" />
+
+		<redirect url="?action=admin;area=skcomposer" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.1.4" for="2.1.*">
+		<readme parsebbc="true">readme.txt</readme>
+		<database>upgrade.php</database>
+		<require-file name="Sources/SkullComposer.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-Ajax.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-History.php" destination="$sourcedir" />
+		<require-file name="Sources/SkullComposer-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SkullComposer.template.php" destination="$themedir" />
+		<require-file name="Themes/default/scripts/skull-composer.js" destination="$themedir/scripts" />
+		<require-dir name="Themes/default/scripts/skc-sceditor" destination="$themedir/scripts" />
+		<require-file name="Themes/default/css/skull-composer.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SkullComposer.english.php" destination="$languagedir" />
+		<redirect url="?action=admin;area=skcomposer;sa=features" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_pre_include" function="$sourcedir/SkullComposer.php" reverse="true" />
+		<hook hook="integrate_sceditor_options" function="skc_sceditor_options" reverse="true" />
+		<hook hook="integrate_actions" function="skc_actions" reverse="true" />
+		<hook hook="integrate_admin_areas" function="skc_admin_areas" reverse="true" />
+		<hook hook="integrate_modify_post" function="skc_modify_post" reverse="true" />
+		<hook hook="integrate_remove_message" function="skc_remove_message" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="skc_display_context" reverse="true" />
+		<hook hook="integrate_credits" function="skc_credits" reverse="true" />
+
+		<database>uninstall.php</database>
+
+		<remove-file name="$sourcedir/SkullComposer.php" />
+		<remove-file name="$sourcedir/SkullComposer-Ajax.php" />
+		<remove-file name="$sourcedir/SkullComposer-History.php" />
+		<remove-file name="$sourcedir/SkullComposer-Admin.php" />
+		<remove-file name="$themedir/SkullComposer.template.php" />
+		<remove-file name="$themedir/scripts/skull-composer.js" />
+		<remove-dir name="$themedir/scripts/skc-sceditor" />
+		<remove-file name="$themedir/css/skull-composer.css" />
+		<remove-file name="$languagedir/SkullComposer.english.php" />
+	</uninstall>
+</package-info>

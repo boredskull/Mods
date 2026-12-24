@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:MentionsExpanded</id>
 	<name>Mentions Expanded</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -30,12 +30,13 @@
 		<hook hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
 		<hook hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
 		<hook hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_skc_mentions" function="mex_skc_mentions" file="$sourcedir/MentionsExpanded.php" />
 
 		<redirect url="?action=admin;area=modsettings;sa=mentionsexpanded" timeout="3000" />
 	</install>
 
 	<!-- Non-destructive upgrade preserves previous target logs, settings and queued tasks. -->
-	<upgrade from="1.0.*, 1.1.0, 1.1.1" for="2.1.*">
+	<upgrade from="1.0.*, 1.1.0, 1.1.1, 1.2.0" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<database>upgrade.php</database>
 		<require-file name="Sources/MentionsExpanded.php" destination="$sourcedir" />
@@ -62,6 +63,7 @@
 		<hook hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
 		<hook hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
 		<hook hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook hook="integrate_skc_mentions" function="mex_skc_mentions" file="$sourcedir/MentionsExpanded.php" />
 	</upgrade>
 
 	<uninstall for="2.1.*">
@@ -76,6 +78,7 @@
 		<hook reverse="true" hook="integrate_credits" function="mex_credits" file="$sourcedir/MentionsExpanded-Admin.php" />
 		<hook reverse="true" hook="integrate_fetch_alerts" function="mex_fetch_alerts" file="$sourcedir/MentionsExpanded.php" />
 		<hook reverse="true" hook="integrate_weekly_maintenance" function="mex_weekly_maintenance" file="$sourcedir/MentionsExpanded-Admin.php" />
+		<hook reverse="true" hook="integrate_skc_mentions" function="mex_skc_mentions" file="$sourcedir/MentionsExpanded.php" />
 
 		<!-- Always remove pending tasks before deleting their task class. -->
 		<code type="file">uninstall-task.php</code>

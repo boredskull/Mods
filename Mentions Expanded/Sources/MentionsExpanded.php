@@ -11,7 +11,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -191,4 +191,27 @@ function mex_fetch_alerts(&$alerts, &$formats)
 			$alerts[$id]['content_action'] = 'mention';
 			$alerts[$id]['icon'] = set_alert_icon($alerts[$id]);
 		}
+}
+
+/**
+ * integrate_skc_mentions - suggestions in Skull Composer's @mention list.
+ *
+ * Only what this member may use in this board, so nobody is offered a mention that would do nothing.
+ */
+function mex_skc_mentions(&$extras)
+{
+	global $modSettings, $txt;
+
+	if (!mex_enabled())
+		return;
+
+	loadLanguage('MentionsExpanded');
+
+	foreach (array('everyone', 'here') as $target)
+		if (!empty($modSettings['mentions_expanded_' . $target]) && allowedTo('mention_' . $target))
+			$extras[] = array('name' => $target, 'desc' => $txt['mentions_expanded_suggest_' . $target]);
+
+	if (allowedTo('mention_groups'))
+		foreach (mex_mentionable_groups() as $name)
+			$extras[] = array('name' => un_htmlspecialchars($name), 'desc' => $txt['mentions_expanded_suggest_group']);
 }
