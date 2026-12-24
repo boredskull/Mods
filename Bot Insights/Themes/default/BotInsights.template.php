@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.4.1
  */
 
 /**
@@ -100,6 +100,20 @@ function bi_filter_bar($sa, $with_type = true)
 	</div>';
 }
 
+/** Shown where addresses matter, when SMF takes Cloudflare for the visitor. */
+function bi_proxy_warning($state)
+{
+	global $context, $scripturl, $txt;
+
+	if ($state === 'bad')
+		echo '
+	<div class="errorbox bi-proxy"><strong>', bi_e($txt['bi_cf_proxy_title']), '</strong>
+		<p>', bi_e($txt['bi_cf_proxy_help']), '</p>
+		<p><a href="', bi_e($scripturl . '?action=admin;area=serversettings;sa=security;' . $context['session_var'] . '=' . $context['session_id']), '">', bi_e($txt['bi_cf_proxy_where']), '</a></p>
+		<input type="text" readonly class="bi-mono" value="', bi_e(implode(',', BI_CF_RANGES)), '" onclick="this.select();" aria-label="', bi_e($txt['bi_cf_proxy_ranges']), '">
+	</div>';
+}
+
 /**
  * Overview.
  */
@@ -114,6 +128,7 @@ function template_bi_overview()
 		echo '
 	<div class="infobox">', $txt[$o['done']], '</div>';
 
+	bi_proxy_warning($o['proxy']);
 	bi_filter_bar('overview');
 
 	if ($o['spikes'])
@@ -558,22 +573,74 @@ function template_bi_cloud()
 	global $context, $txt;
 
 	$c = $context['bi_cloud'];
+	$action = bi_e($context['bi_url'] . ';sa=cloud');
+	$session = '<input type="hidden" name="' . bi_e($context['session_var']) . '" value="' . bi_e($context['session_id']) . '">';
+	$csrf = '<input type="hidden" name="' . bi_e($context['bi-cloud_token_var']) . '" value="' . bi_e($context['bi-cloud_token']) . '">';
+
+	if ($c['notice'] !== '' && isset($txt[$c['notice']]))
+		echo '
+	<div class="', in_array($c['notice'], array('bi_cf_verified', 'bi_cf_removed'), true) ? 'infobox' : 'errorbox', '">', bi_e($txt[$c['notice']]), '</div>';
+	bi_proxy_warning($c['proxy']);
 
 	echo '
+	<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cf_configuration']), '</h3></div>
 	<div class="windowbg bi-panel">
 		<ul class="bi-checklist">
-			<li class="', $c['has_token'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_token']), '</li>
+			<li class="', $c['has_token'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_token']), ' &mdash; ', bi_e($txt['bi_cf_source_' . $c['source']]), '</li>
 			<li class="', $c['has_zone'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_zone']), '</li>
 			<li class="', $c['has_curl'] ? 'is-ok' : 'is-bad', '">', bi_e($txt['bi_cloud_chk_curl']), '</li>
+			<li class="', $c['proxy'] === 'none' ? 'is-info' : ($c['proxy'] === 'ok' ? 'is-ok' : 'is-bad'), '">', bi_e($txt['bi_cf_proxy_' . $c['proxy']]), '</li>
 		</ul>
-		<p class="smalltext bi-muted">', bi_e($txt['bi_cloud_help']), '</p>
-		<form method="post" action="', bi_e($context['bi_url'] . ';sa=cloud'), '">
-			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+		<p class="smalltext bi-muted">', bi_e($txt['bi_cloud_help']), '</p>';
+
+	if (!$c['https'])
+		echo '<p class="error">', bi_e($txt['bi_cf_err_https']), '</p>';
+
+	echo '
+		<form method="post" action="', $action, '" autocomplete="off">
+			<div class="bi-cf-fields">
+				<label for="bi_cf_zone">', bi_e($txt['bi_zone']), '</label>
+				<input id="bi_cf_zone" type="text" name="bi_cf_zone" maxlength="32" size="34" class="bi-mono" value="', bi_e($c['zone']), '" autocomplete="off" spellcheck="false">
+				<p class="smalltext bi-muted">', bi_e($txt['bi_zone_help']), '</p>';
+
+	if ($c['source'] === 'environment')
+		echo '
+				<div class="infobox">', bi_e($txt['bi_cf_environment_help']), '</div>';
+	elseif (!$c['storage'])
+		echo '
+				<div class="errorbox">', bi_e($txt['bi_cf_err_storage']), '</div>';
+	else
+		echo '
+				<label for="bi_cf_token">', bi_e($txt['bi_cf_token']), '</label>
+				<input id="bi_cf_token" type="password" name="bi_cf_token" maxlength="512" size="44" class="bi-mono" autocomplete="new-password" spellcheck="false"', $c['https'] ? '' : ' disabled', '>
+				<p class="smalltext bi-muted">', bi_e($txt['bi_cf_token_help']), '</p>';
+
+	echo '
+			</div>
+			', $session, $csrf, '
+			<div class="bi-savebar">
+				<button class="button bi-primary" name="bi_cf_save" value="1"', $c['https'] && ($c['has_token'] || $c['storage']) ? '' : ' disabled', '>', bi_e($txt['bi_cf_save_verify']), '</button>';
+
+	if ($c['has_saved'])
+		echo '
+				<button class="button" name="bi_cf_remove" value="1" formnovalidate', $c['https'] ? '' : ' disabled', ' onclick="return confirm(', JavaScriptEscape($txt['bi_cf_remove_confirm']), ');">', bi_e($txt['bi_cf_remove']), '</button>';
+
+	echo '
+			</div>
+		</form>
+	</div>
+	<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cf_analytics']), '</h3></div>
+	<div class="windowbg bi-panel">
+		<form method="post" action="', $action, '">
+			', $session, $csrf, '
+			<label class="bi-field">', bi_e($txt['bi_cf_day']), ' <select name="bi_day">
+				<option value="yesterday"', $c['day'] === 'yesterday' ? ' selected' : '', '>', bi_e($txt['bi_cf_day_yesterday']), '</option>
+				<option value="today"', $c['day'] === 'today' ? ' selected' : '', '>', bi_e($txt['bi_cf_day_today']), '</option>
+			</select></label>
 			<button class="button" name="bi_fetch" value="1">', bi_e($txt['bi_fetch']), '</button>
 			<label class="bi-check bi-inline"><input type="checkbox" name="bi_refresh" value="1"> ', bi_e($txt['bi_cloud_refresh']), '</label>
 		</form>
 	</div>';
-
 	if (!$c['fetched'])
 		return;
 
@@ -584,6 +651,34 @@ function template_bi_cloud()
 		return;
 	}
 
+	if ($c['crawlers'] === null)
+		echo '
+	<div class="noticebox">', bi_e($txt['bi_cf_crawlers_failed'] . ' ' . $txt[$c['crawlers_error'] !== '' ? $c['crawlers_error'] : 'bi_cloud_error']), '</div>';
+	else
+	{
+		$total = $c['crawlers']['total'];
+		echo '
+	<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cf_crawlers'] . ' (' . $txt['bi_cf_day_' . $c['day']] . ')'), '</h3></div>
+	<p class="bi-note">', sprintf($txt['bi_cf_crawlers_sum'], bi_n($total['cloud']), bi_n($total['here'])), '</p>
+	<table class="table_grid bi-table bi-cf-crawlers">
+		<thead><tr class="title_bar"><th scope="col">', bi_e($txt['bi_bot']), '</th><th scope="col">', bi_e($txt['bi_category']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_cf_at']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_cf_refused']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_cf_sent']), '</th><th scope="col" class="bi-num">', bi_e($txt['bi_cf_here']), '</th></tr></thead>
+		<tbody>';
+		if (!$c['crawlers']['rows'])
+			echo '
+			<tr class="windowbg"><td colspan="6" class="bi-muted">', bi_e($txt['bi_empty']), '</td></tr>';
+		foreach ($c['crawlers']['rows'] as $row)
+			echo '
+			<tr class="windowbg"><td><strong>', bi_e($row['bot']), '</strong>', $row['around'] ? '<div class="bi-sub bi-warn">' . bi_e($txt['bi_cf_around']) . '</div>' : '', '</td><td>', bi_badge($row['type']), '</td>
+				<td class="bi-num">', bi_n($row['count']), '</td><td class="bi-num">', $row['refused'] ? bi_n($row['refused']) : '<span class="bi-muted">&ndash;</span>', '</td>
+				<td class="bi-num">', $row['bytes'] >= 1073741824 ? number_format($row['bytes'] / 1073741824, 1) . ' GB' : number_format($row['bytes'] / 1048576, 1) . ' MB', '</td><td class="bi-num">', bi_n($row['here']), '</td></tr>';
+		echo '
+		</tbody>
+	</table>
+	<p class="bi-note smalltext">', bi_e($txt['bi_cf_crawlers_note']), '</p>';
+	}
+
+	echo '
+	<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cf_hosts']), '</h3></div>';
 	$max = 1;
 	foreach ($c['result'] as $row)
 		$max = max($max, $row['count']);
@@ -628,13 +723,19 @@ function template_bi_settings()
 	if ($context['bi_saved'])
 		echo '
 	<div class="infobox">', bi_e($txt['bi_saved']), '</div>';
+	bi_proxy_warning($s['proxy']);
 	if ($context['bi_skipped'])
 		echo '
 	<div class="noticebox">', bi_e($txt['bi_skipped']), '<br><code>', implode('</code><br><code>', array_map('bi_e', $context['bi_skipped'])), '</code></div>';
 
 	echo '
 	<form method="post" action="', bi_e($context['bi_url'] . ';sa=settings'), '" class="bi-settings">
-		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_general']), '</h3></div>
+		<div class="bi-quick bi-sec-all" hidden>
+			<button type="button" class="button" data-bi-all="1">', bi_e($txt['bi_expand_all']), '</button>
+			<button type="button" class="button" data-bi-all="0">', bi_e($txt['bi_collapse_all']), '</button>
+		</div>
+		<details class="bi-sec" id="bi-sec-general" open>
+		<summary><div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_general']), '</h3></div></summary>
 		<div class="windowbg bi-panel">
 			<label class="bi-toggle"><input type="checkbox" name="bi_disabled" value="1"', !empty($modSettings['bi_disabled']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_disabled']), '</strong><small>', bi_e($txt['bi_disabled_sub']), '</small></span></label>
 			<label class="bi-toggle"><input type="checkbox" name="bi_verify" value="1"', !empty($modSettings['bi_verify']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_verify']), '</strong><small>', bi_e($txt['bi_verify_sub']), '</small></span></label>
@@ -647,8 +748,10 @@ function template_bi_settings()
 			<label class="bi-field">', bi_e($txt['bi_keep_totals']), ' <input type="number" name="bi_keep_totals" min="7" max="1830" value="', (int) ($modSettings['bi_keep_totals'] ?? 730), '"> ', bi_e($txt['bi_days_unit']), '</label>
 			<label class="bi-toggle"><input type="checkbox" name="bi_limit_together" value="1"', !empty($modSettings['bi_limit_together']) ? ' checked' : '', '> <span><strong>', bi_e($txt['bi_limit_together']), '</strong><small>', bi_e($txt['bi_limit_together_sub']), '</small></span></label>
 		</div>
+		</details>
 
-		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_controls']), '</h3></div>
+		<details class="bi-sec" id="bi-sec-controls">
+		<summary><div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_controls']), '</h3></div></summary>
 		<div class="windowbg bi-panel bi-presets">
 			<strong>', bi_e($txt['bi_quick_block']), '</strong>
 			<div class="bi-quick">
@@ -695,14 +798,18 @@ function template_bi_settings()
 			</tbody>
 		</table>
 		<p class="smalltext bi-muted bi-note">', bi_e($txt['bi_limit_help']), '</p>
+		</details>
 
-		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_custom']), '</h3></div>
+		<details class="bi-sec" id="bi-sec-custom">
+		<summary><div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_custom']), '</h3></div></summary>
 		<div class="windowbg bi-panel">
 			<p class="smalltext">', bi_e($txt['bi_custom_help']), '</p>
 			<textarea name="bi_custom" rows="4" class="bi-mono" placeholder="MyCrawler | MyCrawler/1.0 | other">', bi_e($s['custom']), '</textarea>
 		</div>
+		</details>
 
-		<div class="cat_bar" id="bi-money"><h3 class="catbg">', bi_e($txt['bi_money']), '</h3></div>
+		<details class="bi-sec" id="bi-money">
+		<summary><div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_money']), '</h3></div></summary>
 		<div class="windowbg bi-panel bi-form-grid">
 			<label class="bi-field">', bi_e($txt['bi_currency']), ' <input type="text" name="bi_currency" maxlength="4" size="4" value="', bi_e($modSettings['bi_currency'] ?? '£'), '"></label>
 			<label class="bi-field">', bi_e($txt['bi_price']), ' <input type="number" name="bi_price" min="0" max="10" step="0.0001" value="', bi_e($modSettings['bi_price'] ?? '0.001'), '"></label>
@@ -714,12 +821,15 @@ function template_bi_settings()
 	echo '
 			</fieldset>
 		</div>
+		</details>
 
-		<div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cloud']), '</h3></div>
+		<details class="bi-sec" id="bi-sec-cloud">
+		<summary><div class="cat_bar"><h3 class="catbg">', bi_e($txt['bi_cloud']), '</h3></div></summary>
 		<div class="windowbg bi-panel">
-			<label class="bi-field">', bi_e($txt['bi_zone']), ' <input type="text" name="bi_zone" maxlength="32" size="34" class="bi-mono" value="', bi_e($modSettings['bi_zone'] ?? ''), '"></label>
-			<p class="smalltext bi-muted">', bi_e($txt['bi_zone_help']), '</p>
+			<p>', bi_e($txt['bi_cf_settings_link']), '</p>
+			<a class="button" href="', bi_e($context['bi_url'] . ';sa=cloud'), '">', bi_e($txt['bi_cf_configuration']), '</a>
 		</div>
+		</details>
 
 		<div class="bi-savebar">
 			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
@@ -728,6 +838,31 @@ function template_bi_settings()
 		</div>
 	</form>
 	<script>
+	(function () {
+		var form = document.querySelector(".bi-settings"), secs = [].slice.call(form.querySelectorAll(".bi-sec")), kept = {};
+		try { kept = JSON.parse(localStorage.getItem("bi_sections")) || {}; } catch (e) {}
+		secs.forEach(function (d) { if (d.id in kept) d.open = !!kept[d.id]; });
+		// Links from other pages lead to a setting, so its section has to be open.
+		function show() {
+			var to = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null, d = to && to.closest(".bi-sec");
+			if (d) { d.open = true; to.scrollIntoView(); }
+		}
+		show();
+		window.addEventListener("hashchange", show);
+		// A click opens or closes it after this has run.
+		form.addEventListener("click", function (e) {
+			var d = e.target.closest("summary"), all = e.target.closest("[data-bi-all]");
+			if (all) secs.forEach(function (s) { s.open = all.getAttribute("data-bi-all") === "1"; });
+			if (d || all) setTimeout(function () {
+				var now = {};
+				secs.forEach(function (s) { now[s.id] = s.open ? 1 : 0; });
+				try { localStorage.setItem("bi_sections", JSON.stringify(now)); } catch (e) {}
+			}, 0);
+		});
+		// The browser can\'t point at a wrong number in a closed section, and would just not save.
+		form.addEventListener("invalid", function (e) { var d = e.target.closest(".bi-sec"); if (d) d.open = true; }, true);
+		form.querySelector(".bi-sec-all").hidden = false;
+	})();
 	document.querySelectorAll("[data-bi-block]").forEach(function (b) {
 		b.addEventListener("click", function () {
 			var want = b.getAttribute("data-bi-block").split(",");

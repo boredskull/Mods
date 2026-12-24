@@ -1,5 +1,5 @@
 /*!
- * Bot Insights 1.3.0 for SMF 2.1
+ * Bot Insights 1.4.1 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net - ISC License
  * Layout only; panels, tables and buttons use the theme's own classes.
  */
@@ -161,3 +161,35 @@ textarea.bi-mono { width: 100%; box-sizing: border-box; }
 	.bi-limits .bi-limit { width: 100%; }
 	.bi-usage th:nth-child(4), .bi-usage td:nth-child(4), .bi-usage th:last-child, .bi-usage td:last-child { display: none; }
 }
+
+/* Cloudflare credentials: form stays within narrow theme/admin layouts. */
+.bi-cf-fields { display: grid; gap: 6px; max-width: 560px; margin: 14px 0; }
+.bi-cf-fields label { font-weight: 600; }
+.bi-cf-fields input { box-sizing: border-box; max-width: 100%; width: 100%; }
+.bi-cf-fields p { margin: 0 0 8px; }
+
+.bi-checklist li.is-info::before { content: "\2013"; opacity: 0.6; }
+.bi-proxy p { margin: 6px 0; }
+.bi-proxy input { box-sizing: border-box; width: 100%; }
+@media (max-width: 720px) {
+	.bi-cf-crawlers th:nth-child(2), .bi-cf-crawlers td:nth-child(2), .bi-cf-crawlers th:nth-child(5), .bi-cf-crawlers td:nth-child(5) { display: none; }
+	.bi-cf-crawlers th { white-space: normal; }
+}
+
+/* Some themes give message boxes less padding, and SMF's icon then covers the text. */
+#admin_content .infobox, #admin_content .noticebox, #admin_content .errorbox { padding-inline-start: 35px; }
+
+/* Settings sections that fold up */
+.bi-sec { margin: 0 0 10px; }
+.bi-sec > summary { display: block; cursor: pointer; list-style: none; }
+.bi-sec > summary::-webkit-details-marker { display: none; }
+.bi-sec > summary .cat_bar { margin: 0; }
+.bi-sec > summary .catbg { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bi-sec > summary .catbg::after { content: ""; flex: none; width: 7px; height: 7px; margin-inline-end: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.bi-sec[open] > summary .catbg::after { transform: rotate(45deg); }
+.bi-sec > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bi-sec-all[hidden] { display: none; }
+.bi-sec > .bi-panel { border-top-left-radius: 0; border-top-right-radius: 0; }
+.bi-sec > summary, .bi-sec > summary .cat_bar, .bi-sec > summary .catbg { margin-bottom: 0 !important; }
+.bi-sec > summary { display: flow-root; line-height: 0; }
+.bi-sec > summary .cat_bar { line-height: normal; }

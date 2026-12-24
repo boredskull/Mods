@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.4.1
  */
 
 if (!defined('SMF'))
@@ -205,6 +205,31 @@ function bi_client_ip()
 	return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
 }
 
+/** Cloudflare's addresses, from https://www.cloudflare.com/ips/ */
+const BI_CF_RANGES = array('173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+	'197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+	'2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32');
+
+/** Is this address one of Cloudflare's? If a visitor seems to have one, SMF hasn't been told about the proxy. */
+function bi_cf_ip($ip)
+{
+	$raw = @inet_pton((string) $ip);
+	if ($raw === false)
+		return false;
+	foreach (BI_CF_RANGES as $range)
+	{
+		list ($net, $bits) = explode('/', $range);
+		$net = inet_pton($net);
+		if (strlen($net) !== strlen($raw))
+			continue;
+		$bytes = intdiv((int) $bits, 8);
+		$mask = 0xFF << (8 - $bits % 8) & 0xFF;
+		if (substr($raw, 0, $bytes) === substr($net, 0, $bytes) && ($bits % 8 === 0 || (ord($raw[$bytes]) & $mask) === (ord($net[$bytes]) & $mask)))
+			return true;
+	}
+	return false;
+}
+
 /**
  * Block or limit this crawler, or let it through and count it once the page is done.
  * Runs before the theme is loaded, so a refused request costs very little.
@@ -228,7 +253,8 @@ function bi_request()
 
 	$bot = $GLOBALS['bi_bot'];
 	$ip = bi_client_ip();
-	$verified = !empty($modSettings['bi_verify']) && !empty(bi_bots()[$bot][2]) && $ip !== '' ? bi_verify($bot, $ip) : null;
+	// Cloudflare's own address says nothing about who is behind it. Real search engines would fail the check, and be blocked.
+	$verified = !empty($modSettings['bi_verify']) && !empty(bi_bots()[$bot][2]) && $ip !== '' && !bi_cf_ip($ip) ? bi_verify($bot, $ip) : null;
 	$blocked = in_array($bot, bi_list('bi_blocked'), true) || ($verified === 0 && !empty($modSettings['bi_block_spoofed']));
 	// Other mods can have a say.
 	call_integration_hook('integrate_bi_request', array($bot, $verified, &$blocked));

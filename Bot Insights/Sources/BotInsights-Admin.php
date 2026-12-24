@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.4.1
  */
 
 if (!defined('SMF'))
@@ -161,6 +161,7 @@ function bi_admin_overview()
 		redirectexit('action=admin;area=botinsights;sa=overview');
 	}
 
+	bi_load('Cloud');
 	bi_admin_filters();
 	if (isset($_GET['export']))
 	{
@@ -229,6 +230,7 @@ function bi_admin_overview()
 		'spikes' => bi_spikes(),
 		'advice' => bi_advice(),
 		'done' => $_SESSION['bi_done'] ?? '',
+		'proxy' => bi_cf_proxy(),
 	);
 	unset($_SESSION['bi_done']);
 
@@ -362,7 +364,7 @@ function bi_robots_token($name, $info)
 }
 
 /**
- * CSV of daily rows for the selected period and filter.
+ * CSV of daily rows for the selected period and filter. Days whose board and topic details have expired have one row for each crawler, without them.
  *
  * @param string $where
  * @param array $params
@@ -374,6 +376,18 @@ function bi_admin_export($where, $params)
 	checkSession('get');
 
 	$request = $smcFunc['db_query']('', '
+		SELECT MIN(day)
+		FROM {db_prefix}bi_daily',
+		array());
+	list ($detail) = $smcFunc['db_fetch_row']($request);
+	$smcFunc['db_free_result']($request);
+	$params['detail'] = $detail === null ? 99999999 : (int) $detail;
+
+	$request = $smcFunc['db_query']('', '
+		SELECT day, bot, -1 AS board, -1 AS topic, hits, verified, failed, blocked, limited, ok, unchanged, errors, wasted
+		FROM {db_prefix}bi_totals
+		WHERE day >= {int:from} AND day < {int:detail}' . $where . '
+		UNION ALL
 		SELECT day, bot, board, topic, hits, verified, failed, blocked, limited, ok, unchanged, errors, wasted
 		FROM {db_prefix}bi_daily
 		WHERE day >= {int:from}' . $where . '
@@ -395,7 +409,7 @@ function bi_admin_export($where, $params)
 		$d = (string) $row['day'];
 		$put(array(
 			substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6, 2),
-			bi_csv_safe($row['bot']), bi_type($row['bot']), (int) $row['board'], (int) $row['topic'],
+			bi_csv_safe($row['bot']), bi_type($row['bot']), $row['board'] < 0 ? '' : (int) $row['board'], $row['topic'] < 0 ? '' : (int) $row['topic'],
 			(int) $row['hits'], (int) $row['verified'], (int) $row['failed'], (int) $row['blocked'], (int) $row['limited'],
 			(int) $row['ok'], (int) $row['unchanged'], (int) $row['errors'], (int) $row['wasted'],
 		));
@@ -641,63 +655,265 @@ function bi_admin_robots()
 }
 
 /**
- * Cloudflare zone analytics (read-only, zone-wide, cached for 10 minutes).
+ * Cloudflare: credentials, crawlers there and here, and requests by hostname (read-only, cached for 10 minutes).
  */
 function bi_admin_cloud()
 {
 	global $context, $modSettings;
 
+	bi_load('Cloud');
+	$credentials = bi_cf_credentials();
+	$zone = (string) ($modSettings['bi_zone'] ?? '');
+	$is_post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+	$notice = $_SESSION['bi_cloud_notice'] ?? '';
+	unset($_SESSION['bi_cloud_notice']);
+	if ($is_post && (isset($_POST['bi_cf_save']) || isset($_POST['bi_cf_remove'])))
+	{
+		// BotInsights.php has taken it out of the posted data already. If it's gone, SMF asked for the password in between.
+		$submitted = $GLOBALS['bi_cf_typed'] ?? '';
+		$lost = !empty($_POST['bi_cf_lost']) && !isset($GLOBALS['bi_cf_typed']);
+		$new_zone = $_POST['bi_cf_zone'] ?? '';
+		// Never put the raw secret into the template, session, DB or URLs.
+		unset($GLOBALS['bi_cf_typed']);
+		checkSession('post');
+		validateToken('bi-cloud', 'post');
+
+		$notice = '';
+		if (!bi_cf_https())
+			$notice = 'bi_cf_err_https';
+		elseif (isset($_POST['bi_cf_remove']))
+		{
+			if (!bi_cf_remove_token())
+				$notice = 'bi_cf_err_remove';
+			else
+			{
+				$notice = 'bi_cf_removed';
+				if ($credentials['source'] === 'saved' && bi_cf_valid_zone($zone))
+					cache_put_data(bi_cf_cache_key($zone, $credentials['token']), null, 600);
+			}
+		}
+		elseif ($lost)
+			$notice = 'bi_cf_err_lost';
+		elseif (!is_string($submitted) || !is_string($new_zone))
+			$notice = 'bi_cf_err_format';
+		else
+		{
+			$submitted = trim($submitted);
+			$new_zone = strtolower(trim($new_zone));
+			$new_token = $submitted !== '' ? $submitted : $credentials['token'];
+			if (!bi_cf_valid_zone($new_zone))
+				$notice = 'bi_cloud_err_zone';
+			elseif ($submitted !== '' && $credentials['source'] === 'environment')
+				$notice = 'bi_cf_err_environment';
+			elseif (!bi_cf_valid_token($new_token))
+				$notice = $new_token === '' && $credentials['source'] !== 'environment' ? 'bi_cloud_err_token' : 'bi_cf_err_format';
+			elseif ($submitted !== '' && !bi_cf_storage_available())
+				$notice = 'bi_cf_err_storage';
+			else
+			{
+				// Verify against the exact zone before persisting anything.
+				$error = '';
+				$result = bi_cloud_fetch($error, $new_token, $new_zone);
+				if ($result === null)
+					$notice = $error === '' ? 'bi_cloud_error' : $error;
+				elseif ($submitted !== '' && !bi_cf_save_token($new_token))
+					$notice = 'bi_cf_err_storage';
+				else
+				{
+					if (bi_cf_valid_zone($zone) && bi_cf_valid_token($credentials['token']))
+						cache_put_data(bi_cf_cache_key($zone, $credentials['token']), null, 600);
+					updateSettings(array('bi_zone' => $new_zone));
+					cache_put_data(bi_cf_cache_key($new_zone, $new_token), $result, 600);
+					$notice = 'bi_cf_verified';
+				}
+			}
+			unset($submitted, $new_token);
+		}
+		$_SESSION['bi_cloud_notice'] = $notice;
+		redirectexit('action=admin;area=botinsights;sa=cloud');
+		return;
+	}
+
 	$context['bi_cloud'] = array(
-		'has_token' => (string) getenv('BOT_INSIGHTS_CF_TOKEN') !== '',
-		'has_zone' => !empty($modSettings['bi_zone']),
+		'has_token' => $credentials['token'] !== '',
+		'has_zone' => bi_cf_valid_zone($zone),
 		'has_curl' => function_exists('curl_init'),
+		'zone' => bi_cf_valid_zone($zone) ? $zone : '',
+		'source' => $credentials['source'],
+		'has_saved' => bi_cf_has_saved_file(),
+		'storage' => bi_cf_storage_available(),
+		'https' => bi_cf_https(),
+		'notice' => $notice,
 		'result' => null,
 		'error' => '',
 		'fetched' => false,
+		'proxy' => bi_cf_proxy(),
+		'day' => isset($_POST['bi_day']) && $_POST['bi_day'] === 'today' ? 'today' : 'yesterday',
+		'crawlers' => null,
+		'crawlers_error' => '',
 	);
 
-	if (isset($_POST['bi_fetch']))
+	if ($is_post && isset($_POST['bi_fetch']))
 	{
 		checkSession('post');
+		validateToken('bi-cloud', 'post');
 		$context['bi_cloud']['fetched'] = true;
-		$cached = cache_get_data('bi_cloud_' . md5((string) ($modSettings['bi_zone'] ?? '')), 600);
-		if (is_array($cached) && empty($_POST['bi_refresh']))
-			$context['bi_cloud']['result'] = $cached;
+		$token = $credentials['token'];
+		if (!bi_cf_valid_token($token))
+			$context['bi_cloud']['error'] = 'bi_cloud_err_token';
+		elseif (!bi_cf_valid_zone($zone))
+			$context['bi_cloud']['error'] = 'bi_cloud_err_zone';
 		else
 		{
-			$error = '';
-			$result = bi_cloud_fetch($error);
-			$context['bi_cloud']['result'] = $result;
-			$context['bi_cloud']['error'] = $error;
-			if (is_array($result))
-				cache_put_data('bi_cloud_' . md5((string) ($modSettings['bi_zone'] ?? '')), $result, 600);
+			$key = bi_cf_cache_key($zone, $token);
+			$cached = empty($_POST['bi_refresh']) ? cache_get_data($key, 600) : null;
+			if (is_array($cached))
+				$context['bi_cloud']['result'] = $cached;
+			else
+			{
+				$error = '';
+				$result = bi_cloud_fetch($error, $token, $zone);
+				$context['bi_cloud']['result'] = $result;
+				$context['bi_cloud']['error'] = $error;
+				if (is_array($result))
+					cache_put_data($key, $result, 600);
+			}
+
+			// Then the crawlers, if that worked. Not every plan may have this, so the rest doesn't depend on it.
+			if (is_array($context['bi_cloud']['result']))
+			{
+				$day = (int) gmdate('Ymd', time() - ($context['bi_cloud']['day'] === 'today' ? 0 : 86400));
+				$key = bi_cf_cache_key($zone, $token, '|' . $day);
+				$crawlers = empty($_POST['bi_refresh']) ? cache_get_data($key, 600) : null;
+				if (!is_array($crawlers))
+				{
+					$error = '';
+					$crawlers = bi_cloud_crawlers($error, $token, $zone, $day);
+					$context['bi_cloud']['crawlers_error'] = $error;
+					if (is_array($crawlers))
+						cache_put_data($key, $crawlers, 600);
+				}
+				if (is_array($crawlers))
+					$context['bi_cloud']['crawlers'] = bi_cloud_compare($crawlers, $day);
+			}
 		}
 	}
-
+	unset($credentials);
+	createToken('bi-cloud', 'post');
 	$context['sub_template'] = 'bi_cloud';
 }
 
 /**
- * Query Cloudflare's GraphQL API. The token comes from the environment only.
+ * All requests to the zone in the last 24 hours, by hostname. Also used to try out new credentials.
  *
- * @param string $error Set to a language key on failure.
- * @return array|null
+ * @return array|null List of array(host, count), or null with the reason in $error.
  */
-function bi_cloud_fetch(&$error)
+function bi_cloud_fetch(&$error, $token = null, $zone = null)
 {
 	global $modSettings;
 
-	$token = (string) getenv('BOT_INSIGHTS_CF_TOKEN');
-	$zone = isset($modSettings['bi_zone']) ? (string) $modSettings['bi_zone'] : '';
+	bi_load('Cloud');
+	if ($token === null)
+		$token = bi_cf_credentials()['token'];
+	if ($zone === null)
+		$zone = (string) ($modSettings['bi_zone'] ?? '');
 
-	if ($token === '')
+	// Some plans allow a day at most, so both ends have to come from the same second.
+	$now = time();
+	$groups = bi_cloud_query($error, $token, $zone, $now - 86400, $now, '', 100, 'count dimensions { clientRequestHTTPHost }');
+	if ($groups === null)
+		return null;
+	$rows = array();
+	foreach ($groups as $row)
+		$rows[] = array('host' => (string) ($row['dimensions']['clientRequestHTTPHost'] ?? ''), 'count' => (int) ($row['count'] ?? 0));
+	return $rows;
+}
+
+/**
+ * What each crawler asked Cloudflare for, on the forum's own address, in one UTC day. The forum counts in UTC days as well.
+ *
+ * @param int $day YYYYMMDD
+ * @return array|null crawler => array(count, refused, bytes), or null with the reason in $error.
+ */
+function bi_cloud_crawlers(&$error, $token, $zone, $day)
+{
+	global $boardurl;
+
+	$parts = parse_url($boardurl);
+	$filter = ', requestSource: "eyeball", clientRequestHTTPHost: ' . json_encode(strtolower($parts['host'] ?? ''), JSON_UNESCAPED_SLASHES);
+	$path = rtrim($parts['path'] ?? '', '/');
+	if ($path !== '')
+		$filter .= ', clientRequestPath_like: ' . json_encode($path . '/%', JSON_UNESCAPED_SLASHES);
+	$from = gmmktime(0, 0, 0, (int) substr($day, 4, 2), (int) substr($day, 6, 2), (int) substr($day, 0, 4));
+	$groups = bi_cloud_query($error, $token, $zone, $from, min(time(), $from + 86400), $filter, 5000, 'count sum { edgeResponseBytes } dimensions { userAgent edgeResponseStatus }');
+	if ($groups === null)
+		return null;
+
+	// User agents are only looked at here. What's kept is the crawler's name.
+	$rows = array();
+	foreach ($groups as $row)
+	{
+		$bot = bi_identify(substr((string) ($row['dimensions']['userAgent'] ?? ''), 0, 1024));
+		if ($bot === '')
+			continue;
+		if (!isset($rows[$bot]))
+			$rows[$bot] = array('count' => 0, 'refused' => 0, 'bytes' => 0);
+		$count = (int) ($row['count'] ?? 0);
+		$rows[$bot]['count'] += $count;
+		$rows[$bot]['refused'] += in_array((int) ($row['dimensions']['edgeResponseStatus'] ?? 0), array(401, 402, 403, 429), true) ? $count : 0;
+		$rows[$bot]['bytes'] += (int) ($row['sum']['edgeResponseBytes'] ?? 0);
+	}
+	return $rows;
+}
+
+/**
+ * Put Cloudflare's figures for a day next to the forum's.
+ *
+ * @param array $cloud From bi_cloud_crawlers().
+ * @param int $day YYYYMMDD
+ * @return array rows and totals
+ */
+function bi_cloud_compare($cloud, $day)
+{
+	$here = array();
+	foreach (bi_admin_days($day) as $row)
+		if ((int) $row['day'] === $day)
+			$here[$row['bot']] = ($here[$row['bot']] ?? 0) + (int) $row['hits'];
+
+	$rows = array();
+	$total = array('cloud' => 0, 'here' => 0);
+	foreach (array_keys($cloud + $here) as $bot)
+	{
+		$row = ($cloud[$bot] ?? array('count' => 0, 'refused' => 0, 'bytes' => 0)) + array('bot' => (string) $bot, 'type' => bi_type((string) $bot), 'here' => $here[$bot] ?? 0);
+		// Cloudflare's figures are estimates and a few minutes behind, so only a clear difference on a day that's over counts.
+		$row['around'] = $day < (int) gmdate('Ymd') && $row['here'] >= 50 && $row['here'] > $row['count'] * 1.5;
+		$rows[] = $row;
+		$total['cloud'] += $row['count'];
+		$total['here'] += $row['here'];
+	}
+	usort($rows, function ($a, $b) { return $b['count'] - $a['count'] ?: $b['here'] - $a['here'] ?: strcmp($a['bot'], $b['bot']); });
+	return array('rows' => $rows, 'total' => $total);
+}
+
+/**
+ * Ask Cloudflare's GraphQL API for groups of requests.
+ * Response bodies, authorization headers and tokens are never shown to admins.
+ *
+ * @param string $filter More conditions, starting with a comma.
+ * @param string $fields What to ask for in each group.
+ * @return array|null The groups, or null with the reason in $error.
+ */
+function bi_cloud_query(&$error, $token, $zone, $from, $to, $filter, $limit, $fields)
+{
+	if (!bi_cf_valid_token($token))
 		return bi_fail($error, 'bi_cloud_err_token');
-	if (!preg_match('/^[a-f0-9]{32}$/i', $zone))
+	if (!bi_cf_valid_zone($zone))
 		return bi_fail($error, 'bi_cloud_err_zone');
 	if (!function_exists('curl_init'))
 		return bi_fail($error, 'bi_cloud_err_curl');
 
-	$query = 'query($zone: string, $from: Time, $to: Time) { viewer { zones(filter: {zoneTag: $zone}) { httpRequestsAdaptiveGroups(limit: 100, filter: {datetime_geq: $from, datetime_lt: $to}, orderBy: [count_DESC]) { count dimensions { clientRequestHTTPHost } } } } }';
+	$query = 'query($zone: string, $from: Time, $to: Time) { viewer { zones(filter: {zoneTag: $zone}) { httpRequestsAdaptiveGroups(limit: ' . (int) $limit
+		. ', filter: {datetime_geq: $from, datetime_lt: $to' . $filter . '}, orderBy: [count_DESC]) { ' . $fields . ' } } } }';
 
 	$ch = curl_init('https://api.cloudflare.com/client/v4/graphql');
 	curl_setopt_array($ch, array(
@@ -706,10 +922,12 @@ function bi_cloud_fetch(&$error)
 		CURLOPT_TIMEOUT => 15,
 		CURLOPT_CONNECTTIMEOUT => 5,
 		CURLOPT_FOLLOWLOCATION => false,
+		CURLOPT_SSL_VERIFYPEER => true,
+		CURLOPT_SSL_VERIFYHOST => 2,
 		CURLOPT_HTTPHEADER => array('Authorization: Bearer ' . $token, 'Content-Type: application/json'),
 		CURLOPT_POSTFIELDS => json_encode(array(
 			'query' => $query,
-			'variables' => array('zone' => $zone, 'from' => gmdate('Y-m-d\TH:i:s\Z', time() - 86400), 'to' => gmdate('Y-m-d\TH:i:s\Z')),
+			'variables' => array('zone' => $zone, 'from' => gmdate('Y-m-d\TH:i:s\Z', $from), 'to' => gmdate('Y-m-d\TH:i:s\Z', $to)),
 		)),
 	));
 	$raw = curl_exec($ch);
@@ -720,19 +938,25 @@ function bi_cloud_fetch(&$error)
 		return bi_fail($error, 'bi_cloud_err_connect');
 	if ($status === 401 || $status === 403)
 		return bi_fail($error, 'bi_cloud_err_auth');
-
+	if ($status === 429)
+		return bi_fail($error, 'bi_cloud_err_rate');
 	$data = json_decode((string) $raw, true);
-	if ($status !== 200 || !empty($data['errors']) || !isset($data['data']['viewer']['zones'][0]['httpRequestsAdaptiveGroups']))
+	// GraphQL can report authorization errors in an HTTP 200 response.
+	if (isset($data['errors']) && is_array($data['errors']))
+		foreach ($data['errors'] as $item)
+			if (is_array($item) && isset($item['message']) && is_string($item['message']))
+			{
+				// The token is fine, but the plan doesn't include this.
+				if (preg_match('/does not have access to the (?:path|field)/i', $item['message']))
+					return bi_fail($error, 'bi_cloud_err_api');
+				if (preg_match('/unauthori[sz]ed|forbidden|access denied|permission|authentication|not authorized|does not have access/i', $item['message']))
+					return bi_fail($error, 'bi_cloud_err_auth');
+			}
+	if ($status === 200 && empty($data['errors']) && isset($data['data']['viewer']['zones']) && $data['data']['viewer']['zones'] === array())
+		return bi_fail($error, 'bi_cloud_err_nozone');
+	if ($status !== 200 || !empty($data['errors']) || !is_array($data['data']['viewer']['zones'][0]['httpRequestsAdaptiveGroups'] ?? null))
 		return bi_fail($error, 'bi_cloud_err_api');
-
-	$rows = array();
-	foreach ($data['data']['viewer']['zones'][0]['httpRequestsAdaptiveGroups'] as $row)
-		$rows[] = array(
-			'host' => isset($row['dimensions']['clientRequestHTTPHost']) ? (string) $row['dimensions']['clientRequestHTTPHost'] : '',
-			'count' => isset($row['count']) ? (int) $row['count'] : 0,
-		);
-
-	return $rows;
+	return $data['data']['viewer']['zones'][0]['httpRequestsAdaptiveGroups'];
 }
 
 /**
@@ -776,6 +1000,7 @@ function bi_admin_settings()
 	$context['bi_skipped'] = $_SESSION['bi_skipped'] ?? array();
 	unset($_SESSION['bi_saved'], $_SESSION['bi_skipped']);
 
+	bi_load('Cloud');
 	$custom = array();
 	foreach (bi_custom_bots() as $row)
 		$custom[] = $row['name'] . ' | ' . $row['match'] . ' | ' . $row['type'];
@@ -790,6 +1015,7 @@ function bi_admin_settings()
 		'blocked' => bi_list('bi_blocked'),
 		'limits' => bi_limits(),
 		'later' => bi_finisher() !== '',
+		'proxy' => bi_cf_proxy(),
 		'custom' => implode("\n", $custom),
 		'paid_types' => bi_list('bi_paid_types') ?: array('training'),
 	);
@@ -854,10 +1080,6 @@ function bi_admin_save()
 			if (is_string($type) && in_array($type, bi_types(), true))
 				$paid[] = $type;
 
-	$zone = isset($_POST['bi_zone']) ? trim((string) $_POST['bi_zone']) : '';
-	if (!preg_match('/^[a-f0-9]{32}$/i', $zone))
-		$zone = '';
-
 	$currency = isset($_POST['bi_currency']) ? trim((string) $_POST['bi_currency']) : '£';
 	$currency = $currency === '' ? '£' : mb_substr(strip_tags($currency), 0, 4);
 
@@ -882,7 +1104,6 @@ function bi_admin_save()
 		'bi_percent' => isset($_POST['bi_percent']) ? max(0, min(100, round((float) $_POST['bi_percent'], 2))) : 0,
 		'bi_currency' => $currency,
 		'bi_retention' => $retention,
-		'bi_zone' => $zone,
 	));
 
 	bi_prune();

@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.4.1
  */
 
 if (!defined('SMF'))
@@ -25,7 +25,7 @@ $txt['bi_desc'] = 'Which crawlers visit your forum, what they read, and how they
 $txt['bi_content_desc'] = 'The topics and boards crawlers request most, and how much of it is AI traffic.';
 $txt['bi_money_desc'] = 'An illustrative estimate of what AI crawling could be worth. No payment service is connected.';
 $txt['bi_robots_desc'] = 'Build robots.txt rules to ask crawlers to stay away. Well-behaved crawlers follow them; use blocking in Settings for the rest.';
-$txt['bi_cloud_desc'] = 'Optional zone-wide request totals from Cloudflare, for comparison with what reaches the forum.';
+$txt['bi_cloud_desc'] = 'Optional: what each crawler asked Cloudflare for, next to what reached the forum.';
 $txt['bi_settings_desc'] = 'Tracking, DNS verification, blocking and rate limits per crawler, custom crawlers and the monetisation assumptions.';
 
 $txt['bi_type_search'] = 'Search';
@@ -112,19 +112,61 @@ $txt['bi_download'] = 'Download';
 $txt['bi_robots_help'] = 'Add these lines to the robots.txt at the root of your domain, keeping your existing rules. This page doesn\'t change any files. robots.txt is a request: well-behaved crawlers honour it, others ignore it.';
 
 // Cloudflare
-$txt['bi_cloud_chk_token'] = 'API token set in the server environment (BOT_INSIGHTS_CF_TOKEN)';
-$txt['bi_cloud_chk_zone'] = 'Zone ID entered in Settings';
-$txt['bi_cloud_chk_curl'] = 'PHP cURL extension available';
-$txt['bi_cloud_help'] = 'Shows zone-wide HTTP request totals by hostname for the last 24 hours. These are all requests, not just crawlers. The token needs the Analytics Read permission and is never stored in the forum.';
+$txt['bi_cf_configuration'] = 'Cloudflare configuration';
+$txt['bi_cf_analytics'] = 'Analytics';
+$txt['bi_cf_token'] = 'Cloudflare API token';
+$txt['bi_cf_token_help'] = 'Paste a zone-scoped, read-only Analytics token. Leave blank to keep the existing token. It is saved in a private, owner-only file outside the web root, never displayed again.';
+$txt['bi_cf_source_environment'] = 'Server environment';
+$txt['bi_cf_source_saved'] = 'Private file';
+$txt['bi_cf_source_none'] = 'Not configured';
+$txt['bi_cf_environment_help'] = 'Your server already provides a token (BOT_INSIGHTS_CF_TOKEN), so there is nothing to paste here. Enter the zone ID and choose Save & verify. To enter a token here instead, remove that variable from the server first.';
+$txt['bi_cf_save_verify'] = 'Save & verify';
+$txt['bi_cf_remove'] = 'Remove saved token';
+$txt['bi_cf_remove_confirm'] = 'Remove the locally saved Cloudflare token? This does not revoke it at Cloudflare or remove an environment variable.';
+$txt['bi_cf_verified'] = 'Cloudflare verified access to the selected zone. Configuration saved.';
+$txt['bi_cf_removed'] = 'The locally saved Cloudflare token was removed. Revoke it in Cloudflare if no longer needed.';
+$txt['bi_cf_err_storage'] = 'A safe, writable private account directory could not be established. No token was saved. Set BOT_INSIGHTS_CF_TOKEN in the server environment or ask your host for help.';
+$txt['bi_cf_err_remove'] = 'The private token file could not be removed. Check permissions or revoke the token at Cloudflare.';
+$txt['bi_cf_err_https'] = 'Use an HTTPS forum connection to save or remove credentials. If the forum already uses HTTPS, the connection between Cloudflare and your server may not: set SSL/TLS to Full (strict) in Cloudflare, not Flexible.';
+$txt['bi_cf_err_format'] = 'The token format is invalid. Paste only the API token, not a curl command or authorization header.';
+$txt['bi_cf_err_environment'] = 'Remove the server-managed token before saving a different one here.';
+$txt['bi_cloud_err_rate'] = 'Cloudflare is rate-limiting API requests. Wait and try again.';
+$txt['bi_cf_settings_link'] = 'Manage the zone ID and API token in the dedicated Cloudflare tab.';
+$txt['bi_cloud_chk_token'] = 'API token';
+$txt['bi_cloud_chk_zone'] = 'Zone ID';
+$txt['bi_cloud_chk_curl'] = 'PHP cURL extension';
+$txt['bi_cloud_help'] = 'Use a zone-scoped token with Analytics Read permission. Tokens are never saved in the forum database.';
 $txt['bi_fetch'] = 'Fetch analytics';
 $txt['bi_cloud_refresh'] = 'Ignore the 10-minute cache';
 $txt['bi_cloud_error'] = 'Analytics unavailable.';
-$txt['bi_cloud_err_token'] = 'No API token: set BOT_INSIGHTS_CF_TOKEN in the PHP environment.';
-$txt['bi_cloud_err_zone'] = 'No valid zone ID: enter the 32-character zone ID in Settings.';
+$txt['bi_cloud_err_token'] = 'No API token: enter a token here or set BOT_INSIGHTS_CF_TOKEN in the server environment.';
+$txt['bi_cloud_err_zone'] = 'No valid zone ID: enter the 32-character zone ID from your Cloudflare dashboard.';
 $txt['bi_cloud_err_curl'] = 'The PHP cURL extension is not installed.';
 $txt['bi_cloud_err_connect'] = 'Could not connect to Cloudflare.';
 $txt['bi_cloud_err_auth'] = 'Cloudflare refused the token. Check it has Analytics Read permission for this zone.';
 $txt['bi_cloud_err_api'] = 'Cloudflare returned an error. The analytics dataset may not be available on this plan.';
+$txt['bi_cloud_err_nozone'] = 'Cloudflare found no zone with this ID that the token can read. Check the zone ID, and that the token covers that zone.';
+$txt['bi_cf_err_lost'] = 'SMF asked for your password again, so the token wasn\'t passed on and nothing was saved. Please paste it once more.';
+$txt['bi_cf_day'] = 'Crawlers for';
+$txt['bi_cf_day_yesterday'] = 'yesterday';
+$txt['bi_cf_day_today'] = 'today so far';
+$txt['bi_cf_hosts'] = 'All requests by hostname, last 24 hours';
+$txt['bi_cf_crawlers'] = 'Crawlers at Cloudflare and at the forum';
+$txt['bi_cf_crawlers_sum'] = 'Cloudflare had %1$s crawler requests for the forum. The forum itself counted %2$s.';
+$txt['bi_cf_crawlers_note'] = 'Days are UTC. Cloudflare\'s figures are estimates from a sample, for the 5,000 most common combinations of user agent and result, and include files the forum never sees, such as images and style sheets. "Refused" is every 401, 402, 403 and 429, whether Cloudflare or the forum sent it.';
+$txt['bi_cf_crawlers_failed'] = 'The crawler comparison isn\'t available.';
+$txt['bi_cf_at'] = 'At Cloudflare';
+$txt['bi_cf_refused'] = 'Refused';
+$txt['bi_cf_sent'] = 'Data sent';
+$txt['bi_cf_here'] = 'Reached the forum';
+$txt['bi_cf_around'] = 'More here than at Cloudflare: it may be going straight to your server';
+$txt['bi_cf_proxy_ok'] = 'The forum sees visitors\' own IP addresses';
+$txt['bi_cf_proxy_bad'] = 'The forum sees Cloudflare\'s IP addresses instead of visitors\' own';
+$txt['bi_cf_proxy_none'] = 'This page didn\'t come through Cloudflare, so visitors\' IP addresses can\'t be checked';
+$txt['bi_cf_proxy_title'] = 'The forum sees Cloudflare\'s IP addresses instead of visitors\' own.';
+$txt['bi_cf_proxy_help'] = 'Until that is fixed, DNS verification is skipped for requests that come through Cloudflare, and rate limits count visitors together. In SMF\'s security settings, set the Reverse Proxy IP Header to CF-Connecting-IP and paste the addresses below into Reverse Proxy Servers IPs.';
+$txt['bi_cf_proxy_where'] = 'Open SMF\'s security settings';
+$txt['bi_cf_proxy_ranges'] = 'Cloudflare\'s IP addresses';
 $txt['bi_host'] = 'Hostname';
 $txt['bi_requests_24h'] = 'Requests (24 h)';
 
@@ -156,7 +198,9 @@ $txt['bi_price'] = 'Price per paid request';
 $txt['bi_percent'] = 'Share of requests assumed paid (%)';
 $txt['bi_paid_types'] = 'Count these categories';
 $txt['bi_zone'] = 'Cloudflare zone ID';
-$txt['bi_zone_help'] = 'Found on the zone\'s overview page in Cloudflare. The API token goes in the server environment, never here.';
+$txt['bi_zone_help'] = 'Found on the zone\'s overview page in Cloudflare. Enter the ID for the same zone your API token can read.';
+$txt['bi_expand_all'] = 'Expand all';
+$txt['bi_collapse_all'] = 'Collapse all';
 $txt['bi_save'] = 'Save settings';
 $txt['bi_reset'] = 'Delete all statistics';
 $txt['bi_reset_confirm'] = 'Delete every recorded statistic? Settings are kept. This cannot be undone.';

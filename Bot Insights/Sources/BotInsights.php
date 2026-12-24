@@ -6,13 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.3.0
+ * @version 1.4.1
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BI_VERSION', '1.3.0');
+define('BI_VERSION', '1.4.1');
 
 /** Something from here is in every user agent that BotInsights-Track.php knows. Browsers have none of it. */
 const BI_HINT = '~bot|crawl|spider|slurp|scrapy|fetcher|google(?:other|-)|-google|yeti|-ai\b|-user\b|-agent\b|-index\b|meta-|facebookexternal|barkrowler|bingpreview|bluesky|whatsapp|mastodon|curl/|wget/|python|aiohttp|go-http|java/|libwww|http-?client|okhttp|axios|node-fetch|headless~i';
@@ -46,6 +46,15 @@ function bi_type($bot)
 function bi_user_info()
 {
 	global $modSettings, $user_info, $sourcedir, $maintenance;
+
+	// If the admin has to give their password again, SMF writes everything that was posted into that page. Not this.
+	if (isset($_POST['bi_cf_token']))
+	{
+		$GLOBALS['bi_cf_typed'] = $_POST['bi_cf_token'];
+		if ($_POST['bi_cf_token'] !== '')
+			$_POST['bi_cf_lost'] = '1';
+		unset($_POST['bi_cf_token'], $_REQUEST['bi_cf_token']);
+	}
 
 	if (empty($user_info['is_guest']) || !empty($modSettings['bi_disabled']) || SMF !== 1 || !in_array($_SERVER['REQUEST_METHOD'] ?? '', array('GET', 'HEAD'), true))
 		return;

@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:BotInsights</id>
 	<name>Bot Insights</name>
-	<version>1.3.0</version>
+	<version>1.4.1</version>
 	<type>modification</type>
 	<author>BoredSkull</author>
 
@@ -13,6 +13,7 @@
 		<require-file name="Sources/BotInsights.php" destination="$sourcedir" />
 		<require-file name="Sources/BotInsights-Track.php" destination="$sourcedir" />
 		<require-file name="Sources/BotInsights-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Cloud.php" destination="$sourcedir" />
 		<require-file name="Themes/default/BotInsights.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/bot-insights.css" destination="$themedir/css" />
 		<require-file name="Themes/default/languages/BotInsights.english.php" destination="$languagedir" />
@@ -29,6 +30,7 @@
 		<require-file name="Sources/BotInsights.php" destination="$sourcedir" />
 		<require-file name="Sources/BotInsights-Track.php" destination="$sourcedir" />
 		<require-file name="Sources/BotInsights-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Cloud.php" destination="$sourcedir" />
 		<require-file name="Themes/default/BotInsights.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/bot-insights.css" destination="$themedir/css" />
 		<require-file name="Themes/default/languages/BotInsights.english.php" destination="$languagedir" />
@@ -43,6 +45,19 @@
 		<redirect url="?action=admin;area=botinsights" timeout="3000" />
 	</upgrade>
 
+	<upgrade from="1.3.0 - 1.4.0" for="2.1 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="Sources/BotInsights.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Track.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/BotInsights-Cloud.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BotInsights.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/bot-insights.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/BotInsights.english.php" destination="$languagedir" />
+		<redirect url="?action=admin;area=botinsights" timeout="3000" />
+	</upgrade>
+
 	<uninstall for="2.1 - 2.1.99">
 		<hook hook="integrate_user_info" function="bi_user_info" file="$sourcedir/BotInsights.php" reverse="true" />
 		<hook hook="integrate_admin_areas" function="bi_admin_areas" file="$sourcedir/BotInsights-Admin.php" reverse="true" />
@@ -52,6 +67,7 @@
 		<remove-file name="$sourcedir/BotInsights.php" />
 		<remove-file name="$sourcedir/BotInsights-Track.php" />
 		<remove-file name="$sourcedir/BotInsights-Admin.php" />
+		<remove-file name="$sourcedir/BotInsights-Cloud.php" />
 		<remove-file name="$themedir/BotInsights.template.php" />
 		<remove-file name="$themedir/css/bot-insights.css" />
 		<remove-file name="$languagedir/BotInsights.english.php" />
