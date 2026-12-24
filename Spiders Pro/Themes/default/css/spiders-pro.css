@@ -1,0 +1,71 @@
+/*!
+ * Spiders Pro 1.1.0 for SMF 2.1
+ * (c) 2026 BoredSkull - https://boredskull.net - ISC License
+ * Layout only: panels, tables and buttons are the theme's own.
+ */
+.spiderspro_search { --sp: #2563eb; }
+.spiderspro_ai { --sp: #9333ea; }
+.spiderspro_seo { --sp: #c2410c; }
+.spiderspro_social { --sp: #047857; }
+.spiderspro_feeds { --sp: #a16207; }
+.spiderspro_monitor { --sp: #0e7490; }
+.spiderspro_archive { --sp: #7c5a3a; }
+.spiderspro_validators { --sp: #4d7c0f; }
+.spiderspro_scanners { --sp: #be123c; }
+.spiderspro_tools { --sp: #475569; }
+.spiderspro_other { --sp: #6b7280; }
+
+/* Labels: white on a solid colour, so they can be read on light and dark themes alike */
+.spiderspro_badge { display: inline-block; padding: 0 6px !important; border-radius: 9px; background: var(--sp); color: #fff; font-size: 0.75em; font-weight: 600; line-height: 1.6; white-space: nowrap; vertical-align: 1px; }
+
+.spiderspro_cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.spiderspro_cards .windowbg { display: flex; flex-direction: column; margin: 0; }
+.spiderspro_cards strong { font-size: 2em; line-height: 1.3; }
+.spiderspro_cards small, .spiderspro_types small, .spiderspro_count small, .spiderspro_table small, .spiderspro_table code, .spiderspro_set small, .spiderspro_set em { display: block; }
+.spiderspro_cards small, .spiderspro_types small, .spiderspro_count small, .spiderspro_table small, .spiderspro_quiet { opacity: 0.75; }
+
+.spiderspro_bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 14px; align-items: center; }
+.spiderspro_bars div { height: 12px; }
+.spiderspro_bars i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--sp); }
+.spiderspro_bars span { text-align: right; }
+
+.spiderspro_new { display: grid; grid-template-columns: 1fr max-content; gap: 10px 20px; }
+.spiderspro_agent code, .spiderspro_ignored code, .spiderspro_table code { overflow-wrap: anywhere; font-size: 0.9em; background: none; border: 0; padding: 0; margin: 0; opacity: 0.8; }
+.spiderspro_count { text-align: right; }
+.spiderspro_fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.spiderspro_fields label { display: flex; flex-direction: column; flex: 1 1 170px; font-size: 0.9em; }
+.spiderspro_fields input[type="text"], .spiderspro_fields select { width: 100%; box-sizing: border-box; }
+.spiderspro_fields .button { float: none; margin: 0; }
+.spiderspro_ignored summary { cursor: pointer; }
+.spiderspro_ignored form { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+.spiderspro_types { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.spiderspro_types > div { display: flex; gap: 10px; margin: 0; border-left: 4px solid var(--sp); }
+.spiderspro_types > div.is_shown { outline: 2px solid var(--sp); }
+.spiderspro_types a { flex: 1; color: inherit; text-decoration: none; }
+.spiderspro_types a:hover strong { text-decoration: underline; }
+.spiderspro_types input { align-self: flex-start; margin-top: 3px; }
+.spiderspro_actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.spiderspro_actions .button { float: none; margin: 0; }
+
+table.table_grid.spiderspro_table { width: 100%; margin-bottom: 14px; }
+.spiderspro_table td { vertical-align: top; }
+.spiderspro_table .spiderspro_num { text-align: right; }
+.spiderspro_when { white-space: nowrap; }
+.spiderspro_open::before, .spiderspro_shut::before { content: "\2713"; margin-right: 6px; font-weight: 700; }
+.spiderspro_shut::before { content: "\2715"; }
+
+.spiderspro_set { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
+.spiderspro_set input[type="checkbox"] { margin-top: 3px; }
+.spiderspro_keep { align-items: center; margin-left: 26px; }
+.spiderspro_set em { margin-top: 4px; }
+
+@media (max-width: 640px) {
+	.spiderspro_new { grid-template-columns: 1fr; }
+	.spiderspro_count { text-align: left; }
+	.spiderspro_when { white-space: normal; }
+	.spiderspro_table thead { display: none; }
+	.spiderspro_table tr { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px; }
+	table.table_grid.spiderspro_table tr td { padding: 0; border: 0; }
+	.spiderspro_table td:nth-child(2):not(.spiderspro_num) { flex: 1 1 100%; }
+}

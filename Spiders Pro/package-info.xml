@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SpidersPro</id>
+	<name>Spiders Pro</name>
+	<version>1.1.0</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
+		<require-file name="Sources/SpidersPro.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-Share.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-List.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SpidersPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/spiders-pro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SpidersPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SpidersProInfo.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_pre_load" function="spiderspro_pre_load" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_user_info" function="spiderspro_user_info" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_online_stats" function="spiderspro_online_stats" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_theme_context" function="spiderspro_theme_context" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_daily_maintenance" function="spiderspro_daily" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_admin_areas" function="spiderspro_admin_areas" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_credits" function="spiderspro_credits" file="$sourcedir/SpidersPro.php" />
+		<redirect url="?action=admin;area=spiderspro" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
+		<require-file name="Sources/SpidersPro.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-Share.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-List.php" destination="$sourcedir" />
+		<require-file name="Sources/SpidersPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SpidersPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/spiders-pro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SpidersPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SpidersProInfo.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_credits" function="spiders_pro_credits" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_pre_load" function="spiderspro_pre_load" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_user_info" function="spiderspro_user_info" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_online_stats" function="spiderspro_online_stats" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_theme_context" function="spiderspro_theme_context" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_daily_maintenance" function="spiderspro_daily" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_admin_areas" function="spiderspro_admin_areas" file="$sourcedir/SpidersPro.php" />
+		<hook hook="integrate_credits" function="spiderspro_credits" file="$sourcedir/SpidersPro.php" />
+		<redirect url="?action=admin;area=spiderspro" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<readme type="inline" parsebbc="true">[b]Spiders Pro[/b] will be removed, but the spiders it added stay in your spider list, so your statistics are kept. To take spiders out as well, use its Spider List page before you uninstall.</readme>
+		<hook hook="integrate_pre_load" function="spiderspro_pre_load" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_user_info" function="spiderspro_user_info" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_online_stats" function="spiderspro_online_stats" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_theme_context" function="spiderspro_theme_context" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="spiderspro_daily" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="spiderspro_admin_areas" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="spiderspro_credits" file="$sourcedir/SpidersPro.php" reverse="true" />
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/SpidersPro.php" />
+		<remove-file name="$sourcedir/SpidersPro-Share.php" />
+		<remove-file name="$sourcedir/SpidersPro-List.php" />
+		<remove-file name="$sourcedir/SpidersPro-Admin.php" />
+		<remove-file name="$themedir/SpidersPro.template.php" />
+		<remove-file name="$themedir/css/spiders-pro.css" />
+		<remove-file name="$languagedir/SpidersPro.english.php" />
+		<remove-file name="$languagedir/SpidersProInfo.english.php" />
+	</uninstall>
+</package-info>
