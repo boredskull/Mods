@@ -1,6 +1,6 @@
 # BoredSkull Mods
 
-Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **67 mods**, each in its own folder with an SMF package manifest and documentation.
+Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **68 mods**, each in its own folder with an SMF package manifest and documentation.
 
 Visit [BoredSkull.net](https://boredskull.net/) for downloads, support and discussion, or explore our [free SMF themes](https://github.com/boredskull/Themes).
 
@@ -75,6 +75,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Slow Mode](Slow%20Mode/) | 1.1.0 | [README](Slow%20Mode/README.md) |
 | [Social Media Links](Social%20Media%20Links/) | 1.2.0 | [README](Social%20Media%20Links/readme.txt) |
 | [Solved Pro](Solved%20Pro/) | 1.1.0 | [README](Solved%20Pro/readme.txt) |
+| [Spiders Pro](Spiders%20Pro/) | 1.1.0 | [README](Spiders%20Pro/readme.txt) |
 | [Tickets Pro](Tickets%20Pro/) | 1.2.0 | [README](Tickets%20Pro/README.md) |
 | [Topic Continuations](Topic%20Continuations/) | 1.2.0 | [README](Topic%20Continuations/README.md) |
 | [Topic Forms](Topic%20Forms/) | 1.2.0 | [README](Topic%20Forms/README.md) |
