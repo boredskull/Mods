@@ -1,6 +1,6 @@
 # BoredSkull Mods
 
-Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **68 mods**, each in its own folder with an SMF package manifest and documentation.
+Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **69 mods**, each in its own folder with an SMF package manifest and documentation.
 
 Visit [BoredSkull.net](https://boredskull.net/) for downloads, support and discussion, or explore our [free SMF themes](https://github.com/boredskull/Themes).
 
@@ -52,7 +52,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Hide Banned Members](Hide%20Banned%20Members/) | 1.1.0 | [README](Hide%20Banned%20Members/README.md) |
 | [Knowledge Base](Knowledge%20Base/) | 1.1.0 | [README](Knowledge%20Base/README.md) |
 | [Member Spotlight](Member%20Spotlight/) | 1.2.0 | [README](Member%20Spotlight/README.md) |
-| [Mentions Expanded](Mentions%20Expanded/) | 1.2.0 | [README](Mentions%20Expanded/readme.txt) |
+| [Mentions Expanded](Mentions%20Expanded/) | 1.2.1 | [README](Mentions%20Expanded/readme.txt) |
 | [MenuPro](Menu%20Pro/) | 1.3.0 | [README](Menu%20Pro/readme.txt) |
 | [Moderation Toolkit](Moderation%20Toolkit/) | 1.2.0 | [README](Moderation%20Toolkit/README.md) |
 | [New Member Onboarding](New%20Member%20Onboarding/) | 1.1.0 | [README](New%20Member%20Onboarding/README.md) |
@@ -68,6 +68,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Shared Drafts](Shared%20Drafts/) | 1.2.0 | [README](Shared%20Drafts/README.md) |
 | [Sign-in & Passkeys](SignIn%20%26%20Passkey/) | 1.1.0 | [README](SignIn%20%26%20Passkey/README.md) |
 | [Skull Classifieds](Skull%20Classifieds/) | 1.2.0 | [README](Skull%20Classifieds/README.md) |
+| [Skull Composer](Skull%20Composer/) | 1.1.5 | [README](Skull%20Composer/readme.txt) |
 | [Skull Gallery](Skull%20Gallery/) | 1.2.0 | [README](Skull%20Gallery/readme.txt) |
 | [Skull Portal](Skull%20Portal/) | 1.2.0 | [README](Skull%20Portal/README.md) |
 | [Skull SEO](Skull%20SEO/) | 1.2.0 | [README](Skull%20SEO/readme.txt) |
