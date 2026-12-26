@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.4.0 for SMF 2.1.x.
+ * Board Downloads 1.5.0 for SMF 2.1.x.
  * What other mods get from this one, and the links to them.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -149,7 +149,7 @@ class BoredBoardDownloads_Integrations extends BoredBoardDownloads_Pages
             // Go down the list of download topics until there are enough that the member can see.
             $since = isset($params['since']) ? $params['since'] : 0;
             $ids = array();
-            foreach (self::listTopics($boards, 'recent', 'fm.poster_time DESC', '', true) as $topic)
+            foreach (self::listTopics($boards, 'recent', 'fm.poster_time DESC', '', 'times') as $topic)
                 if ($topic[1] < $cutoff && $topic[1] >= $since)
                     $ids[] = $topic[0];
             $rows = array();

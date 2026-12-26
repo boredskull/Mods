@@ -1,5 +1,5 @@
 /*!
- * Skull Composer 1.1.5 for SMF 2.1
+ * Skull Composer 1.1.6 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net
  * ISC License
  *
@@ -153,6 +153,20 @@
 				return sc.command.get(code);
 		} catch (e) { /* ignore */ }
 		return null;
+	}
+
+	/**
+	 * The 11-character video ID from any YouTube address (watch, youtu.be,
+	 * shorts, live, embed), a bare ID or a [youtube] tag. '' if there isn't one.
+	 */
+	function youtubeId(v) {
+		v = String(v || '').trim().replace(/^\[youtube\]|\[\/youtube\]$/gi, '').trim();
+		if (/^[\w-]{11}$/.test(v))
+			return v;
+		if (!/^(?:https?:)?(?:\/\/)?(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i.test(v))
+			return '';
+		var m = /(?:youtu\.be\/|\/(?:embed|shorts|live|v|e)\/|[?&](?:amp;)?v=)([\w-]{11})(?![\w-])/i.exec(v);
+		return m ? m[1] : '';
 	}
 
 	function primary() {
@@ -330,8 +344,14 @@
 			this.formPop(anchor, [{ name: 'url', label: t('f_youtube'), placeholder: 'https://www.youtube.com/watch?v=' }]).then(function (v) {
 				if (!v || !v.url)
 					return;
+				var id = youtubeId(v.url);
+				if (!id) {
+					self.flash(t('yt_invalid'));
+					return;
+				}
+				// SMF's [youtube] tag takes the video ID, not the address.
 				if (hasTag('youtube'))
-					self.replaceSel('[youtube]' + v.url + '[/youtube]');
+					self.replaceSel('[youtube]' + id + '[/youtube]');
 				else
 					self.insertTemplate(v.url + '\n{cursor}', true);
 			});
@@ -448,6 +468,27 @@
 			currentNode: function () { return null; },
 			currentBlockNode: function () { return null; },
 			closeDropDown: function () { c.closePop(); return P; },
+			// Buttons from other mods open their own little forms with these.
+			createDropDown: function (caller, name, content) {
+				var box = el('div', { class: 'skc-form skc-form--mod sceditor-' + String(name || '').replace(/[^\w-]/g, '') });
+				if (content && content.jquery)
+					content = content.get(0);
+				if (content && content.nodeType)
+					box.appendChild(content);
+				else if (content != null)
+					box.innerHTML = String(content);
+				var at = caller && caller.jquery ? caller.get(0) : caller;
+				c.openPop(box, at && at.nodeType === 1 ? at : ta);
+				var first = box.querySelector('input:not([type=hidden]), textarea, select');
+				if (first)
+					setTimeout(function () { first.focus(); }, 0);
+				return P;
+			},
+			commands: new Proxy({}, { get: function (o, name) { return typeof name === 'string' ? sceCommand(name) || undefined : undefined; } }),
+			_: function (s) {
+				var args = arguments;
+				return String(s).replace(/\{(\d+)\}/g, function (m, n) { return args[+n + 1] === undefined ? m : args[+n + 1]; });
+			},
 			isWysiwygMode: function () { return false; }
 		};
 
@@ -719,7 +760,20 @@
 		var self = this, tb = this.toolbar;
 		tb.textContent = '';
 
-		var list = (this.cfg.toolbar && this.cfg.toolbar.length) ? this.cfg.toolbar : (CFG.buttons || []);
+		var list = ((this.cfg.toolbar && this.cfg.toolbar.length) ? this.cfg.toolbar : (CFG.buttons || [])).slice();
+		// Buttons that another mod added to the editor after our list was built.
+		var known = { source: 1, maximize: 1 }, late = [];
+		list.concat(CFG.buttons || []).forEach(function (b) { if (b) known[b.code] = 1; });
+		String(this.options.toolbar || '').split(/[|,]+/).forEach(function (code) {
+			code = code.trim();
+			if (!code || known[code])
+				return;
+			known[code] = 1;
+			var cmd = sceCommand(code);
+			late.push({ code: code, desc: cmd && typeof cmd.tooltip === 'string' ? cmd.tooltip : null });
+		});
+		if (late.length)
+			list = list.concat([null], late);
 		var group = el('div', { class: 'skc-group' });
 		function flush() {
 			if (group.childNodes.length)
@@ -869,7 +923,7 @@
 			if (Array.isArray(cmd.txtExec))
 				return this.wrap(cmd.txtExec[0] || '', cmd.txtExec[1] || '');
 			if (typeof cmd.txtExec === 'function') {
-				try { cmd.txtExec.call(this.shim, anchor); } catch (e) { if (window.console) console.warn('[Skull Composer]', code, e); }
+				try { cmd.txtExec.call(this.shim, anchor || this.ta, this.sel().text); } catch (e) { if (window.console) console.warn('[Skull Composer]', code, e); }
 				return;
 			}
 		}
@@ -877,6 +931,14 @@
 			return this.wrap(b.before || '', b.after || '');
 		if (/^[a-z0-9]+$/i.test(code) && hasTag(code))
 			return this.wrap('[' + code + ']', '[/' + code + ']');
+
+		// Last resort: a button that only has an action for the visual editor.
+		if (cmd && typeof cmd.exec === 'function') {
+			var before = this.ta.value;
+			try { cmd.exec.call(this.shim, anchor || this.ta); } catch (e) { if (window.console) console.warn('[Skull Composer]', code, e); }
+			if (this.ta.value !== before || !this.pop.hidden)
+				return;
+		}
 
 		this.flash(t('btn_unsupported', code));
 	};
@@ -1595,6 +1657,10 @@
 
 	Composer.prototype.openMention = function (q, start) {
 		var self = this;
+		// SMF's own @mention popup would insert the name a second time.
+		var jq = window.jQuery;
+		if (jq && jq.fn.atwho && jq(this.ta).data('atwho'))
+			jq(this.ta).atwho('destroy');
 		var id = ++this.mentionReq;
 		var lq = q.toLowerCase();
 		var extras = (CFG.mentionExtras || []).filter(function (x) {
@@ -2645,7 +2711,7 @@
 	 * ------------------------------------------------------------------ */
 
 	window.SkullComposer = {
-		version: CFG.v || '1.1.5',
+		version: CFG.v || '1.1.6',
 		/** All mounted composers. */
 		instances: function () { return instances.slice(); },
 		/** The composer attached to a textarea (or its id). */

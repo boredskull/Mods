@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.4.0 for SMF 2.1.x.
+ * Board Downloads 1.5.0 for SMF 2.1.x.
  * The download pages, and what the other parts share.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -97,20 +97,22 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         return BoredTopicTags::topicLabels(self::ids($ids, 100));
     }
 
-    public static function startPage($template, $title)
+    public static function startPage($template, $title, $url = '')
     {
-        global $context;
+        global $context, $txt;
         loadLanguage('BoardDownloads');
         loadTemplate('BoardDownloads');
         self::loadCss();
         $context['sub_template'] = $template;
         $context['page_title'] = $title;
-        $context['linktree'][] = array('url' => self::baseUrl(), 'name' => $title);
+        $context['linktree'][] = array('url' => self::baseUrl(), 'name' => $txt['bd_title']);
+        if ($url !== '')
+            $context['linktree'][] = array('url' => $url, 'name' => $title);
     }
 
     public static function loadCss()
     {
-        loadCSSFile('board_downloads.css', array('minimize' => false), 'smf_boarddownloads');
+        loadCSSFile('board_downloads.css', array('minimize' => false, 'seed' => 'bd' . self::VERSION), 'smf_boarddownloads');
     }
 
     public static function baseUrl()
@@ -192,21 +194,21 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
      * The topics with downloads in these boards, in order. Finding them means looking through
      * the attachments, so the list is kept for up to five minutes, or until an
      * attachment is added, approved or removed. Members who can see the same download boards share it. Searches aren't kept.
-     * With $times it has the time of each topic too.
+     * $with adds something to each topic: 'times' for when it was posted, 'boards' for its board.
      */
-    protected static function listTopics($boards, $sort, $order, $search, $times = false)
+    protected static function listTopics($boards, $sort, $order, $search, $with = '')
     {
         global $smcFunc, $modSettings;
         if ($search === '')
         {
-            $key = md5(implode('|', array(self::VERSION, implode(',', $boards), implode(',', self::extensions()), $sort, $sort === 'updated' ? $modSettings['maxMsgID'] : 0, $times ? 'times' : '')));
+            $key = md5(implode('|', array(self::VERSION, implode(',', $boards), implode(',', self::extensions()), $sort, $sort === 'updated' ? $modSettings['maxMsgID'] : 0, $with)));
             $saved = self::rows(self::query('SELECT data FROM {db_prefix}bd_cache WHERE cache_key = {string:key} AND expires > {int:now}', array('key' => $key, 'now' => time())));
             if ($saved && is_array($data = json_decode($saved[0]['data'], true)))
                 return $data;
         }
         // These are only boards the member can see.
         $rows = self::rows(self::query('
-            SELECT t.id_topic, fm.poster_time
+            SELECT t.id_topic, t.id_board, fm.poster_time
             FROM {db_prefix}topics AS t
                 INNER JOIN {db_prefix}messages AS fm ON (fm.id_msg = t.id_first_msg)' . (strpos($order, 'lm.') === false ? '' : '
                 INNER JOIN {db_prefix}messages AS lm ON (lm.id_msg = t.id_last_msg)') . '
@@ -217,7 +219,7 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
             self::boardConditions($boards, array('search' => self::searchPattern($search), 'like_escape' => '!'))));
         $ids = array();
         foreach ($rows as $row)
-            $ids[] = $times ? array((int) $row['id_topic'], (int) $row['poster_time']) : (int) $row['id_topic'];
+            $ids[] = $with === '' ? (int) $row['id_topic'] : array((int) $row['id_topic'], (int) $row[$with === 'times' ? 'poster_time' : 'id_board']);
         if ($search === '')
         {
             self::query('DELETE FROM {db_prefix}bd_cache WHERE expires <= {int:now}', array('now' => time()));
@@ -236,6 +238,8 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         $boards = self::allowedBoards();
         $context['bd_boards'] = array();
         $context['bd_topics'] = array();
+        $context['bd_sections'] = array();
+        $context['bd_total'] = 0;
         $context['bd_board_filter'] = 0;
         $context['bd_search'] = '';
         $context['bd_page'] = 0;
@@ -263,7 +267,6 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         }
         $selected = !empty($_GET['board_id']) ? (int) $_GET['board_id'] : 0;
         $context['bd_board_filter'] = in_array($selected, $visible, true) ? $selected : 0;
-        $boards = $context['bd_board_filter'] ? array($context['bd_board_filter']) : $visible;
         $search = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
         $search = self::cut($search, 80);
         $context['bd_search'] = $search;
@@ -271,7 +274,36 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         $order = array('recent' => 'fm.poster_time DESC', 'popular' => 't.num_views DESC, lm.poster_time DESC',
             'title' => 'fm.subject ASC', 'updated' => 'lm.poster_time DESC');
         $context['bd_sort'] = isset($order[$sort]) ? $sort : 'recent';
-        $found = self::listTopics($boards, $context['bd_sort'], $order[$context['bd_sort']], $search);
+        // One list for every board, so that each tab can show how many it has.
+        $byBoard = array_fill_keys($visible, array());
+        foreach (self::listTopics($visible, $context['bd_sort'], $order[$context['bd_sort']], $search, 'boards') as $found)
+            if (isset($byBoard[$found[1]]))
+                $byBoard[$found[1]][] = $found[0];
+        foreach ($context['bd_boards'] as $key => $board)
+            $context['bd_boards'][$key]['total'] = count($byBoard[(int) $board['id_board']]);
+        $context['bd_total'] = array_sum(array_map('count', $byBoard));
+        $used = array_filter($byBoard);
+
+        // Without a board chosen, each one gets its own row to flick through.
+        if (!$context['bd_board_filter'] && count($used) > 1)
+        {
+            $each = 12;
+            loadJavaScriptFile('board_downloads.js', array('defer' => true, 'minimize' => false, 'default_theme' => true, 'seed' => 'bd' . self::VERSION), 'smf_boarddownloads_js');
+            $show = array();
+            $used = array_slice($used, 0, 12, true);
+            foreach ($used as $board => $ids)
+                $show = array_merge($show, array_slice($ids, 0, $each));
+            $topics = self::cards($show, $visible, $boardNames);
+            foreach ($used as $board => $ids)
+            {
+                $cards = array_values(array_intersect_key($topics, array_flip(array_slice($ids, 0, $each))));
+                if ($cards)
+                    $context['bd_sections'][] = array('id_board' => $board, 'name' => $boardNames[$board], 'total' => count($ids), 'topics' => $cards);
+            }
+            return;
+        }
+
+        $found = $context['bd_board_filter'] ? $byBoard[$context['bd_board_filter']] : ($used ? reset($used) : array());
         $total = count($found);
         $limit = max(5, min(50, (int) self::setting('page_size', 15)));
         $pages = (int) ceil($total / $limit);
@@ -279,11 +311,18 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         $page = $pages ? min($page, $pages - 1) : 0;
         $context['bd_page'] = $page;
         $context['bd_pages'] = $pages;
-        $context['bd_total'] = $total;
         if (!$total)
             return;
-        // Everything about the topics on this page is read afresh, and checked again.
-        $topics = array_fill_keys(array_slice($found, $page * $limit, $limit), null);
+        $context['bd_topics'] = array_values(self::cards(array_slice($found, $page * $limit, $limit), $visible, $boardNames));
+    }
+
+    /** What the cards need, by topic and in the same order. It's all read afresh, and access is checked again. */
+    protected static function cards($ids, $boards, $boardNames)
+    {
+        if (!$ids)
+            return array();
+        $cards = array();
+        $topics = array_fill_keys($ids, null);
         foreach (self::rows(self::query('
             SELECT t.id_topic, t.id_board, t.num_views, t.num_replies, t.id_first_msg,
                 fm.subject, fm.body, fm.smileys_enabled, fm.poster_time, fm.poster_name,
@@ -304,28 +343,109 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
             $tid = (int) $topic['id_topic'];
             $available = isset($files[$tid]) ? $files[$tid] : array();
             $chosen = self::visibleFiles($available, self::choice($topic));
-            $topic['preview'] = null;
-            foreach ($available as $file)
-                if (!empty($file['is_preview']))
-                {
-                    $topic['preview'] = $file;
-                    break;
-                }
+            $pictures = self::pictures($available, (int) $topic['id_first_msg']);
+            $topic['preview'] = $pictures ? $pictures[0] : null;
             $topic['labels'] = isset($labels[$tid]) ? $labels[$tid] : array();
             $topic['files'] = $chosen['files'];
             $topic['primary'] = $chosen['primary'];
-            $topic['summary'] = self::excerpt($topic['body'], 225);
-            censorText($topic['summary']);
             censorText($topic['subject']);
-            $context['bd_topics'][] = $topic;
+            $topic['title'] = self::shortTitle($topic['subject'], $topic['board_name']);
+            list ($topic['version'], $topic['summary']) = self::introduction($topic['body'], $topic['title']);
+            censorText($topic['summary']);
+            $cards[$tid] = $topic;
         }
+        return $cards;
+    }
+
+    /** The pictures in the order they were attached, starting with the first post's. */
+    protected static function pictures($files, $firstMsg)
+    {
+        $pictures = array();
+        foreach ($files as $file)
+            if (!empty($file['is_preview']))
+                $pictures[] = $file;
+        usort($pictures, function ($a, $b) use ($firstMsg)
+        {
+            return ((int) $b['id_msg'] === $firstMsg) - ((int) $a['id_msg'] === $firstMsg) ?: (int) $a['id_attach'] - (int) $b['id_attach'];
+        });
+        return $pictures;
+    }
+
+    /** "[Mod] Name" is just "Name" in a board called Mods. A tag that says something new stays. */
+    protected static function shortTitle($subject, $board)
+    {
+        if (preg_match('~^\s*[\[(]\s*([^\])]{2,30}?)\s*[\])]\s*(\S.*)$~us', $subject, $match) && preg_match('~\b' . preg_quote($match[1], '~') . '~iu', $board))
+            return $match[2];
+        return $subject;
+    }
+
+    /**
+     * The version and the first proper line of a post. Release posts tend to open with
+     * the name and version, which the card already shows.
+     *
+     * @return array Version or '', and text
+     */
+    protected static function introduction($body, $title)
+    {
+        $plain = function ($text)
+        {
+            return html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        };
+        $title = trim($plain($title));
+        $body = preg_replace(array('~\[(code|html|php|quote)\b[^\]]*\].*?\[/\1\]~is', '~<br\s*/?' . '>|\[/?(?:center|left|right|justify|hr|li|list|table|tr|td|quote|size|img|attach)\b[^\]]*\]~i'), array("\n", "\n"), (string) $body);
+        $body = preg_replace('~\[/?[a-z][a-z0-9_]*(?:[= ][^\]]*)?\]~i', '', $body);
+        $version = $text = '';
+        foreach (preg_split('~[\r\n]+~', $plain($body)) as $line)
+        {
+            $line = trim(preg_replace('~\s+~u', ' ', $line) ?? '');
+            if ($line === '')
+                continue;
+            if ($text === '')
+            {
+                // The name, perhaps after an emoji and with a version.
+                if ($title !== '' && preg_match('~^[^\p{L}\p{N}]*' . str_replace(array("'", '’'), '', preg_quote($title, '~')) . '(?:\s*[-–—:]?\s*v?(\d+(?:\.\d+)+[\w.-]*))?[\s:.–—-]*(.*)$~iu', str_replace(array("'", '’'), '', $line), $match)
+                    && ($match[2] === '' || $match[1] !== ''))
+                {
+                    $version = $match[1] !== '' ? $match[1] : $version;
+                    if ($match[2] === '')
+                        continue;
+                    $at = strpos($line, $match[1]);
+                    $line = ltrim(substr($line, $at + strlen($match[1])), " :.-\t");
+                }
+                elseif (preg_match('~^version:?\s*v?(\d+(?:\.\d+)+[\w.-]*)~iu', $line, $match))
+                {
+                    $version = $version === '' ? $match[1] : $version;
+                    continue;
+                }
+                // A line of nothing but symbols or an address isn't a description.
+                if (!preg_match('~\p{L}{2}~u', $line) || preg_match('~^https?://\S+$~i', $line))
+                    continue;
+            }
+            $text .= ($text === '' ? '' : ' ') . $line;
+            if (mb_strlen($text, 'UTF-8') >= 12)
+                break;
+        }
+        if ($version === '' && preg_match('~^version:?\s*v?(\d+(?:\.\d+)+[\w.-]*)~imu', self::cut(ltrim(preg_replace('~\n\s+~', "\n", $plain($body))), 400), $match))
+            $version = $match[1];
+        if ($version !== '' && strpos($title, $version) !== false)
+            $version = '';
+        return array($version, self::shorten($text, 130));
+    }
+
+    /** Cuts between words. */
+    public static function shorten($text, $max)
+    {
+        if (mb_strlen($text, 'UTF-8') <= $max)
+            return $text;
+        $text = mb_substr($text, 0, $max, 'UTF-8');
+        return rtrim(preg_replace('~\s+\S*$~u', '', $text), ' ,;:.-') . '…';
     }
 
     public static function excerpt($bbcode, $max)
     {
         $text = preg_replace('~\[(?:/?[a-z][a-z0-9]*)(?:=[^\]]*)?\]~i', ' ', (string) $bbcode);
         $text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
-        return self::cut($text, $max);
+        return self::shorten($text, $max);
     }
 
     /** Loads attached files only through authorised, approved topic and message rows. */
@@ -460,14 +580,11 @@ class BoredBoardDownloads_Pages extends BoredBoardDownloads
         $topic['related'] = BoredBoardDownloads_Integrations::related($id);
         $topic['primary'] = $chosen['primary'];
         $topic['files'] = $chosen['files'];
-        $topic['screenshots'] = array();
-        foreach ($available as $file)
-            if (!empty($file['is_preview']) && count($topic['screenshots']) < 6)
-                $topic['screenshots'][] = $file;
+        $topic['screenshots'] = array_slice(self::pictures($available, (int) $topic['id_first_msg']), 0, 6);
         censorText($topic['body']);
         $topic['body_html'] = parse_bbc($topic['body'], !empty($topic['smileys_enabled']), (int) $topic['id_first_msg']);
         censorText($topic['subject']);
-        self::startPage('bd_topic', $topic['subject']);
+        self::startPage('bd_topic', $topic['subject'], self::baseUrl() . ';sa=topic;id=' . $id);
         $context['bd_topic'] = $topic;
         $context['bd_admin'] = allowedTo('admin_forum');
     }

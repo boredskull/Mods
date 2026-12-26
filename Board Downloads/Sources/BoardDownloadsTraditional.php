@@ -1,5 +1,5 @@
 <?php
-/** Board Downloads 1.4.0 traditional catalogue. ISC licence. */
+/** Board Downloads 1.5.0 traditional catalogue. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 require_once(__DIR__ . '/BoardDownloads-Pages.php');
 

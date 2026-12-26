@@ -48,81 +48,130 @@ function bd_labels($topic)
                 echo '<span class="bd-label">#', bd_esc($tag['name']), '</span> ';
     echo '</div>';
 }
-function bd_menu()
+/** The page heading. The catalogue doesn't need a link to itself. */
+function bd_menu($home = false, $total = null)
 {
     global $scripturl, $txt;
-    echo '<div class="bd-header"><h2>', bd_esc($txt['bd_title']), '</h2><div class="bd-links"><a href="', bd_esc($scripturl . '?action=boarddownloads'), '">', bd_esc($txt['bd_browse']), '</a>';
+    echo '<div class="bd-header"><h2>', bd_esc($txt['bd_title']), $total === null ? '' : ' <span class="bd-count">' . comma_format((int) $total) . '</span>', '</h2><div class="bd-links">';
+    if (!$home)
+        echo '<a href="', bd_esc($scripturl . '?action=boarddownloads'), '">', bd_esc($txt['bd_browse']), '</a>';
     if (allowedTo('admin_forum'))
         echo '<a href="', bd_esc($scripturl . '?action=admin;area=modsettings;sa=boarddownloads'), '">', bd_esc($txt['bd_settings']), '</a>';
     echo '</div></div>';
 }
+/** An address in the catalogue that keeps the search and the order. */
+function bd_browse_url($board, $page = 0)
+{
+    global $context, $scripturl;
+    return bd_esc($scripturl . '?action=boarddownloads' . ($board ? ';board_id=' . (int) $board : '') . ($context['bd_sort'] === 'recent' ? '' : ';sort=' . rawurlencode($context['bd_sort']))
+        . ($context['bd_search'] === '' ? '' : ';q=' . rawurlencode($context['bd_search'])) . ($page ? ';page=' . (int) $page : ''));
+}
+/** One download: picture, name, a line about it, and the button. */
+function bd_card($topic)
+{
+    global $context, $scripturl, $txt;
+    $url = bd_esc($scripturl . '?action=boarddownloads;sa=topic;id=' . (int) $topic['id_topic']);
+    $meta = array();
+    if (!empty($topic['primary']))
+        $meta[] = bd_esc(bd_size($topic['primary']['size']));
+    // The sort order decides what else is worth showing.
+    if ($context['bd_sort'] === 'popular')
+        $meta[] = comma_format((int) $topic['num_views']) . ' ' . bd_esc($txt['bd_views']);
+    else
+        $meta[] = bd_esc(trim(strip_tags(timeformat((int) $topic[$context['bd_sort'] === 'updated' ? 'updated_time' : 'poster_time'], '%d %b %Y'))));
+
+    echo '<article class="windowbg bd-card"><a href="', $url, '" class="bd-cover" tabindex="-1" aria-hidden="true">';
+    if (!empty($topic['preview']))
+        echo '<img loading="lazy" src="', bd_esc(bd_image_url($topic['preview'], 280)), '" alt="">';
+    echo '</a><div class="bd-card-body"><h3><a href="', $url, '">', bd_html($topic['title']), '</a>',
+        $topic['version'] === '' ? '' : ' <span class="bd-version">' . bd_esc($topic['version']) . '</span>', '</h3>';
+    if ($topic['summary'] !== '')
+        echo '<p>', bd_esc($topic['summary']), '</p>';
+    bd_labels($topic);
+    echo '<div class="bd-card-foot"><span class="bd-meta">', implode(' &middot; ', $meta), '</span>';
+    if (!empty($topic['primary']))
+        echo '<a class="button bd-primary" href="', bd_esc(bd_file_url($topic['primary']['id_attach'])), '" aria-label="', bd_esc($txt['bd_download']), ': ', bd_html($topic['title']), '">', bd_esc($txt['bd_download']), '</a>';
+    else
+        echo '<span class="bd-meta">', bd_esc($txt['bd_file_unavailable']), '</span>';
+    echo '</div></div></article>';
+}
+/** Page links, with a gap where some are left out. */
+function bd_page_links($page, $pages, $url)
+{
+    global $txt;
+    if ($pages < 2)
+        return;
+    echo '<nav class="bd-pagination" aria-label="', bd_esc($txt['bd_pages']), '">';
+    $last = -1;
+    for ($i = 0; $i < $pages; $i++)
+    {
+        if ($i !== 0 && $i !== $pages - 1 && abs($i - $page) > 2)
+            continue;
+        if ($i > $last + 1)
+            echo '<span class="bd-gap" aria-hidden="true">&hellip;</span>';
+        $last = $i;
+        echo '<a class="button', $page === $i ? ' active" aria-current="page' : '', '" href="', $url($i), '">', $i + 1, '</a>';
+    }
+    echo '</nav>';
+}
 function template_bd_browse()
 {
     global $context, $txt, $scripturl;
-    bd_menu();
     if (!empty($context['bd_no_boards']))
     {
+        bd_menu(true);
         echo '<div class="windowbg bd-notice">', bd_esc($txt['bd_no_boards']), '</div>';
         return;
     }
-    echo '<form class="windowbg bd-search" action="', bd_esc($scripturl), '" method="get"><input type="hidden" name="action" value="boarddownloads">',
-        '<label for="bd-query">', bd_esc($txt['bd_search']), '</label> ',
-        '<input id="bd-query" name="q" type="search" maxlength="80" value="', bd_esc($context['bd_search']), '"> ',
-        '<label for="bd-filter">', bd_esc($txt['bd_filter_board']), '</label> ',
-        '<select id="bd-filter" name="board_id"><option value="0">', bd_esc($txt['bd_all_boards']), '</option>';
+    $filter = (int) $context['bd_board_filter'];
+    bd_menu(true);
+
+    // Tabs for switching boards. On the front page the names above each row do that.
+    $tabs = array();
     foreach ($context['bd_boards'] as $board)
-        echo '<option value="', (int) $board['id_board'], '"', (int) $board['id_board'] === (int) $context['bd_board_filter'] ? ' selected' : '', '>', bd_html($board['name']), '</option>';
-    echo '</select> <label for="bd-sort">', bd_esc($txt['bd_sort']), '</label> ',
-        '<select id="bd-sort" name="sort">';
+        if (!empty($board['total']) || (int) $board['id_board'] === $filter)
+            $tabs[] = $board;
+    echo '<div class="bd-bar">';
+    if (!$context['bd_sections'] && count($tabs) > 1)
+    {
+        echo '<nav class="bd-tabs" aria-label="', bd_esc($txt['bd_filter_board']), '"><a class="button', $filter ? '' : ' active" aria-current="page', '" href="', bd_browse_url(0), '">', bd_esc($txt['bd_all']), ' <span class="bd-count">', comma_format($context['bd_total']), '</span></a>';
+        foreach ($tabs as $board)
+            echo '<a class="button', (int) $board['id_board'] === $filter ? ' active" aria-current="page' : '', '" href="', bd_browse_url($board['id_board']), '">', bd_html($board['name']), ' <span class="bd-count">', comma_format((int) $board['total']), '</span></a>';
+        echo '</nav>';
+    }
+    echo '<form class="bd-search" action="', bd_esc($scripturl), '" method="get"><input type="hidden" name="action" value="boarddownloads">',
+        $filter ? '<input type="hidden" name="board_id" value="' . $filter . '">' : '',
+        '<input name="q" type="search" maxlength="80" value="', bd_esc($context['bd_search']), '" placeholder="', bd_esc($txt['bd_search']), '" aria-label="', bd_esc($txt['bd_search']), '">',
+        '<select name="sort" aria-label="', bd_esc($txt['bd_sort']), '">';
     foreach (array('recent', 'popular', 'title', 'updated') as $sort)
         echo '<option value="', $sort, '"', $context['bd_sort'] === $sort ? ' selected' : '', '>', bd_esc($txt['bd_sort_' . $sort]), '</option>';
-    echo '</select> <button class="button" type="submit">', bd_esc($txt['bd_search_button']), '</button></form>';
-    if (empty($context['bd_topics']))
+    echo '</select><button class="button" type="submit">', bd_esc($txt['bd_search_button']), '</button></form></div>';
+
+    if (!$context['bd_topics'] && !$context['bd_sections'])
     {
         echo '<div class="windowbg bd-notice">', bd_esc($txt['bd_no_downloads']), '</div>';
         return;
     }
-    echo '<div class="bd-grid">';
-    foreach ($context['bd_topics'] as $topic)
+    foreach ($context['bd_sections'] as $section)
     {
-        $id = (int) $topic['id_topic'];
-        $url = $scripturl . '?action=boarddownloads;sa=topic;id=' . $id;
-        echo '<article class="windowbg bd-card">';
-        if (!empty($topic['preview']))
-        {
-            $previewUrl = bd_image_url($topic['preview'], 280);
-            echo '<a href="', bd_esc($url), '" class="bd-cover"><img loading="lazy" src="', bd_esc($previewUrl), '" alt="', bd_html($txt['bd_screenshot_alt'] . ': ' . $topic['subject']), '"></a>';
-        }
-        echo '<div class="bd-meta">', bd_html($topic['board_name']), ' · ',
-            bd_time($topic['updated_time']), '</div>',
-            '<h3><a href="', bd_esc($url), '">', bd_html($topic['subject']), '</a></h3>',
-            '<div class="bd-summary">';
-        bd_labels($topic);
-        echo '<p>', bd_esc($topic['summary']), '</p></div>',
-            '<div class="bd-meta">', bd_html($topic['poster_name']), ' · ', (int) $topic['num_replies'], ' ', bd_esc($txt['bd_replies']), ' · ', (int) $topic['num_views'], ' ', bd_esc($txt['bd_views']), '</div>',
-            '<div class="bd-card-actions">';
-        if (!empty($topic['primary']))
-            echo '<a class="button bd-primary" href="', bd_esc(bd_file_url($topic['primary']['id_attach'])), '">',
-                bd_esc($txt['bd_download']), ' · ', bd_esc(bd_size($topic['primary']['size'])), '</a>';
-        else
-            echo '<span class="bd-meta">', bd_esc($txt['bd_file_unavailable']), '</span>';
-        echo '<a class="button" href="', bd_esc($url), '">', bd_esc($txt['bd_details']), '</a></div></article>';
+        $id = 'bd_row_' . (int) $section['id_board'];
+        echo '<section class="bd-section" aria-labelledby="', $id, '_name"><div class="bd-section-head"><h3 id="', $id, '_name"><a href="', bd_browse_url($section['id_board']), '" title="', bd_esc($txt['bd_see_all']), '">', bd_html($section['name']), ' <span class="bd-count">', comma_format($section['total']), '</span><span class="bd-more" aria-hidden="true">&rsaquo;</span></a></h3>',
+            '<span class="bd-arrows" hidden><button type="button" class="button" data-bd-move="-1" aria-controls="', $id, '" aria-label="', bd_esc($txt['bd_row_back']), '">&lsaquo;</button><button type="button" class="button" data-bd-move="1" aria-controls="', $id, '" aria-label="', bd_esc($txt['bd_row_on']), '">&rsaquo;</button></span></div>',
+            '<div class="bd-row" id="', $id, '" tabindex="0" role="group" aria-labelledby="', $id, '_name">';
+        foreach ($section['topics'] as $topic)
+            bd_card($topic);
+        echo '</div></section>';
     }
-    echo '</div>';
-    if ($context['bd_pages'] > 1)
+    if ($context['bd_topics'])
     {
-        echo '<nav class="bd-pagination" aria-label="', bd_esc($txt['bd_pages']), '">';
-        for ($i = 0; $i < $context['bd_pages']; $i++)
+        echo '<div class="bd-grid">';
+        foreach ($context['bd_topics'] as $topic)
+            bd_card($topic);
+        echo '</div>';
+        bd_page_links($context['bd_page'], $context['bd_pages'], function ($page) use ($filter)
         {
-            // Keep pagination compact on large catalogues.
-            if ($i !== 0 && $i !== $context['bd_pages'] - 1 && abs($i - $context['bd_page']) > 2)
-                continue;
-            $href = $scripturl . '?action=boarddownloads;page=' . $i . ';board_id=' . (int) $context['bd_board_filter']
-                . ';sort=' . rawurlencode($context['bd_sort']) . ';q=' . rawurlencode($context['bd_search']);
-            echo '<a class="button', $context['bd_page'] === $i ? ' active' : '', '" ',
-                $context['bd_page'] === $i ? 'aria-current="page" ' : '', 'href="', bd_esc($href), '">', $i + 1, '</a>';
-        }
-        echo '</nav>';
+            return bd_browse_url($filter, $page);
+        });
     }
 }
 function template_bd_topic()
@@ -136,7 +185,7 @@ function template_bd_topic()
     echo '<div class="cat_bar"><h3 class="catbg">', bd_html($topic['subject']), '</h3></div>',
         '<div class="windowbg bd-detail bd-topbar"><div class="bd-meta">', bd_html($topic['board_name']), ' · ',
         bd_html($topic['poster_name']), ' · ', bd_time($topic['poster_time']),
-        ' · ', bd_esc($txt['bd_updated']), ' ', bd_time($topic['updated_time']), '</div>';
+        !empty($topic['primary']) && count($topic['files']) === 1 ? ' · ' . bd_html($topic['primary']['filename']) : '', '</div>';
     bd_labels($topic);
     echo '<div class="bd-topbar-actions">';
     if (!empty($topic['primary']))
@@ -147,11 +196,12 @@ function template_bd_topic()
         echo '<a class="button" href="', bd_esc($scripturl . '?action=boarddownloads;sa=manage;id=' . $id), '">', bd_esc($txt['bd_manage_files']), '</a>';
     echo '</div></div>';
 
-    echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($txt['bd_available_files']), '</h3></div>';
+    // The button above is enough when there's only one file.
     if (empty($topic['files']))
         echo '<div class="windowbg bd-notice">', bd_esc($txt['bd_file_unavailable']), '</div>';
-    else
+    elseif (count($topic['files']) > 1)
     {
+        echo '<div class="cat_bar"><h3 class="catbg">', bd_esc($txt['bd_available_files']), '</h3></div>';
         echo '<div class="bd-files">';
         foreach ($topic['files'] as $file)
             echo '<div class="windowbg bd-file"><div><strong>', bd_html($file['filename']), '</strong><div class="bd-meta">',

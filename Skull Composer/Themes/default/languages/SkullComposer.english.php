@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.5
+ * @version 1.1.6
  */
 
 $txt['skc_credits'] = 'Skull Composer %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
@@ -170,6 +170,7 @@ $txt['skc_js_f_image'] = 'Image address';
 $txt['skc_js_f_width'] = 'Width in pixels';
 $txt['skc_js_f_optional'] = 'optional';
 $txt['skc_js_f_youtube'] = 'YouTube link';
+$txt['skc_js_yt_invalid'] = 'No video found in that link. Paste the address of a YouTube video.';
 $txt['skc_js_size_1'] = 'Tiny';
 $txt['skc_js_size_2'] = 'Small';
 $txt['skc_js_size_3'] = 'Normal';

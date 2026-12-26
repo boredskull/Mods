@@ -3,9 +3,9 @@ if (!defined('SMF')) die('No direct access');
 function bdt_e($s) { return BoredBoardDownloads_Pages::e($s); }
 function bdt_url($sa='', $id=0) { return bdt_e(BoredBDTraditional::url($sa,$id)); }
 function bdt_token() { global $context; echo '<input type="hidden" name="',bdt_e($context['session_var']),'" value="',bdt_e($context['session_id']),'">'; }
-function bdt_menu() {
+function bdt_menu($home=false) {
     global $txt;
-    bd_menu(); echo '<nav class="bdt-nav">';
+    bd_menu($home); echo '<nav class="bdt-nav">';
     if (BoredBDTraditional::canSubmit()) echo '<a class="button" href="',bdt_url('dashboard'),'">',bdt_e($txt['bdt_dashboard']),'</a> <a class="button" href="',bdt_url('edit'),'">',bdt_e($txt['bdt_new']),'</a> ';
     if (BoredBDTraditional::admin()) echo '<a class="button" href="',bdt_url('categories'),'">',bdt_e($txt['bdt_categories']),'</a> ';
     if (BoredBDTraditional::member()) echo '<a class="button" href="',bdt_url('catalog'),';favorites=1">',bdt_e($txt['bdt_favorites']),'</a>';
@@ -24,8 +24,8 @@ function bdt_category_options($cats,$chosen=0,$all=false) {
 }
 function template_bdt_browse() {
     global $context,$txt,$scripturl;
-    bdt_menu(); bdt_heading($txt['bd_title']);
-    echo '<form class="windowbg bd-search" action="',bdt_e($scripturl),'" method="get"><input type="hidden" name="action" value="boarddownloads"><input type="hidden" name="sa" value="catalog">';
+    bdt_menu(true);
+    echo '<form class="windowbg bd-search bd-search-labels" action="',bdt_e($scripturl),'" method="get"><input type="hidden" name="action" value="boarddownloads"><input type="hidden" name="sa" value="catalog">';
     if ($context['bdt_favorites']) echo '<input type="hidden" name="favorites" value="1">';
     echo '<label>',bdt_e($txt['bd_search']),' <input type="search" name="q" maxlength="120" value="',bdt_e($context['bdt_search']),'"></label> <label>',bdt_e($txt['bdt_category']),' <select name="category">';
     bdt_category_options($context['bdt_categories'],$context['bdt_category'],true);
@@ -33,7 +33,8 @@ function template_bdt_browse() {
     foreach (array('recent','popular','title','rating') as $sort) echo '<option value="',$sort,'"',$context['bdt_sort']===$sort?' selected':'','>',bdt_e($txt['bdt_sort_'.$sort]),'</option>';
     echo '</select></label> <button type="submit" class="button">',bdt_e($txt['bd_search_button']),'</button></form><div class="bd-grid">';
     foreach ($context['bdt_items'] as $r) {
-        $id=(int)$r['id_entry']; echo '<article class="windowbg bd-card"><div class="bd-meta">',bdt_e($r['category_name']),$r['featured']?' · '.bdt_e($txt['bdt_featured']):'','</div><h3><a href="',bdt_url('entry',$id),'">',bdt_e($r['title']),'</a></h3><p>',bdt_e(BoredBoardDownloads_Pages::excerpt($r['description'],225)),'</p><div class="bd-meta">',bd_html($r['author']),' · ',number_format((int)$r['downloads']),' ',bdt_e($txt['bdt_downloads']),' · ',number_format((float)$r['rating'],1),' / 5</div><a class="button" href="',bdt_url('entry',$id),'">',bdt_e($txt['bd_details']),'</a></article>';
+        $id=(int)$r['id_entry']; $meta=array(number_format((int)$r['downloads']).' '.bdt_e($txt['bdt_downloads'])); if ((float)$r['rating']>0) $meta[]=number_format((float)$r['rating'],1).' / 5';
+        echo '<article class="windowbg bd-card"><div class="bd-card-body"><h3><a href="',bdt_url('entry',$id),'">',bdt_e($r['title']),'</a></h3>',$r['featured']?'<div class="bd-labels"><span class="bd-label">'.bdt_e($txt['bdt_featured']).'</span></div>':'','<p>',bdt_e(BoredBoardDownloads_Pages::excerpt($r['description'],130)),'</p><div class="bd-card-foot"><span class="bd-meta">',implode(' &middot; ',$meta),'</span><a class="button bd-primary" href="',bdt_url('entry',$id),'">',bdt_e($txt['bdt_view']),'</a></div></div></article>';
     }
     echo '</div>'; if (!$context['bdt_items']) echo '<p class="windowbg bd-notice">',bdt_e($txt['bdt_empty']),'</p>';
     if ($context['bdt_pages']>1) {

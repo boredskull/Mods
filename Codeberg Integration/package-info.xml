@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:codeberg-integration</id>
+	<name>Codeberg Integration</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Codeberg.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Lib.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Page.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Task.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Feed.php" destination="$sourcedir" />
+		<require-file name="Sources/Codeberg-Webhook.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Codeberg.template.php" destination="$themedir" />
+		<require-file name="Themes/default/CodebergAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/codeberg.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/Codeberg.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/CodebergMenu.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="bscb_actions" file="$sourcedir/Codeberg.php" />
+		<hook hook="integrate_pre_log_stats" function="bscb_log_stats" file="$sourcedir/Codeberg.php" />
+		<hook hook="integrate_messageindex_buttons" function="bscb_panel" file="$sourcedir/Codeberg-Hooks.php" />
+		<hook hook="integrate_display_buttons" function="bscb_panel" file="$sourcedir/Codeberg-Hooks.php" />
+		<hook hook="integrate_admin_areas" function="bscb_admin_areas" file="$sourcedir/Codeberg-Hooks.php" />
+		<hook hook="integrate_modify_modifications" function="bscb_modify_modifications" file="$sourcedir/Codeberg-Hooks.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bscb_scheduled_tasks" file="$sourcedir/Codeberg-Hooks.php" />
+		<hook hook="integrate_credits" function="bscb_credits" file="$sourcedir/Codeberg-Hooks.php" />
+		<redirect url="?action=admin;area=modsettings;sa=codeberg" timeout="2000" />
+	</install>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_actions" function="bscb_actions" file="$sourcedir/Codeberg.php" reverse="true" />
+		<hook hook="integrate_pre_log_stats" function="bscb_log_stats" file="$sourcedir/Codeberg.php" reverse="true" />
+		<hook hook="integrate_messageindex_buttons" function="bscb_panel" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<hook hook="integrate_display_buttons" function="bscb_panel" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bscb_admin_areas" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="bscb_modify_modifications" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bscb_scheduled_tasks" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<hook hook="integrate_credits" function="bscb_credits" file="$sourcedir/Codeberg-Hooks.php" reverse="true" />
+		<code>uninstall.php</code>
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/Codeberg.php" />
+		<remove-file name="$sourcedir/Codeberg-Hooks.php" />
+		<remove-file name="$sourcedir/Codeberg-Lib.php" />
+		<remove-file name="$sourcedir/Codeberg-Page.php" />
+		<remove-file name="$sourcedir/Codeberg-Admin.php" />
+		<remove-file name="$sourcedir/Codeberg-Task.php" />
+		<remove-file name="$sourcedir/Codeberg-Feed.php" />
+		<remove-file name="$sourcedir/Codeberg-Webhook.php" />
+		<remove-file name="$themedir/Codeberg.template.php" />
+		<remove-file name="$themedir/CodebergAdmin.template.php" />
+		<remove-file name="$themedir/css/codeberg.css" />
+		<remove-file name="$languagedir/Codeberg.english.php" />
+		<remove-file name="$languagedir/CodebergMenu.english.php" />
+	</uninstall>
+</package-info>

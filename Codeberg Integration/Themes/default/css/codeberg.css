@@ -1,0 +1,15 @@
+.bscb_panel { display: flex; flex-wrap: wrap; gap: .25em 1.2em; align-items: baseline; padding: .6em 1em; margin: 0 0 .8em; overflow-wrap: anywhere; }
+.bscb_repos { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .8em; }
+.bscb_repos .button { float: none; margin: 0; text-transform: none; }
+#bscb { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30em), 1fr)); gap: .8em; align-items: start; }
+#bscb .windowbg { margin: 0; overflow-wrap: anywhere; }
+#bscb .bscb_release { grid-column: 1 / -1; }
+#bscb h4 { font-size: 1.1em; margin: 0 0 .6em; }
+#bscb .bscb_title { font-size: 1.15em; font-weight: bold; }
+#bscb .bscb_files { display: flex; flex-wrap: wrap; gap: .3em 1.2em; margin-top: .5em; }
+#bscb .bscb_items li { padding: .45em 0; border-top: 1px solid rgba(127, 127, 127, .25); }
+#bscb .bscb_items li > span { display: block; opacity: .8; }
+#bscb .bscb_number { opacity: .7; }
+#bscb .bscb_when { margin-top: .8em; opacity: .7; }
+#bscb_admin textarea, #bscb_admin input[type=text] { max-width: 100%; box-sizing: border-box; }
+#bscb_admin code { overflow-wrap: anywhere; }

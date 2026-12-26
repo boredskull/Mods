@@ -1,10 +1,10 @@
-# Board Downloads 1.4.0
+# Board Downloads 1.5.0
 
 Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Use forum topics and attachments in Board mode or manage a separate catalogue in Traditional mode.
 
 ## Setup / upgrade
 
-- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. Use Upgrade Package from 1.1.0 – 1.3.2.
+- Back up your database, forum files, attachments and any private download storage. Install or upgrade through SMF Package Manager. Use Upgrade Package from 1.1.0 – 1.4.0.
 - Open **Admin > Configuration > Modification Settings > Board Downloads** (`?action=admin;area=modsettings;sa=boarddownloads`). The old `?action=boarddownloads;sa=settings` URL redirects to the authenticated admin area.
 - Select **Board mode** (default, including existing installations) or **Traditional mode**. Switching preserves both modes' records; their URLs and catalogue content are mode-specific. No migration between modes is performed.
 - In Traditional mode, create a dedicated writable storage directory **outside the web and forum document roots**, preferably permission 0700 and owned by the PHP user. Do not expose it through server aliases or symlinks. The extension rejects paths within the webroot, including symlinks resolving to the webroot. This application cannot detect every web server alias. Set its absolute path in settings. Back up the storage directory along with the database. Do not change storage paths without copying the files first.
@@ -13,6 +13,17 @@ Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Us
 - In the catalogue, administrators can create categories with explicit group IDs. Blank means administrators only; `*` means everyone with catalogue permission. `-1` is guests and `0` regular members. Category parent links organise the catalogue; ACLs are independent and not inherited.
 - Create a listing, upload one or more releases, and set status to Published (or choose a future UTC time) from the author/moderation dashboard. Admin approval is required for non-admin submissions and edits. Non-admin uploads or edits of a published listing move it to Pending; drafts stay drafts until explicitly submitted. Administrators can restore recycled entries via the dashboard. Recycle bin preserves files; it does not free disk space.
 - Download counters count initiated public transfers, not completed transfers. Owner/admin inspection downloads and HEAD requests do not count. SHA-256 is generated on upload; the current download path checks the stored byte size, not a repeated full hash. No automatic malware scanning is included.
+
+## Changed in 1.5.0
+
+- Each download board has its own row on the front page, with its latest 12 downloads to flick through. The name of the board links to everything in it, where tabs with totals replace the Board list. If only one board has downloads, the front page simply lists them.
+- Tidier cards: picture, name, version, one line about the download, its size and date, and one button. The name and picture open the details.
+- The card text skips the name and version that release posts open with, and no longer stops in the middle of a word.
+- A tag such as [Mod] is left off a card when the board's name already says so. The topic itself isn't changed.
+- Cards show views when sorted by most viewed, and the latest activity when sorted by recently active.
+- Cards use the first picture attached to a topic instead of the last, and screenshots are in the order they were attached.
+- Download pages only list the files separately when there's more than one, and have the right links at the top of the page.
+- Traditional mode uses the same tidier cards.
 
 ## Changed in 1.4.0 (efficiency release)
 

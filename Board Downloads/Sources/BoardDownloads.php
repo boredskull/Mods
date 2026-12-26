@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.4.0 for SMF 2.1.x.
+ * Board Downloads 1.5.0 for SMF 2.1.x.
  * The small part that loads on every page. The rest loads when it's needed.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -9,7 +9,7 @@ if (!defined('SMF'))
 
 class BoredBoardDownloads
 {
-    const VERSION = '1.4.0';
+    const VERSION = '1.5.0';
 
     public static function setting($name, $default = '')
     {

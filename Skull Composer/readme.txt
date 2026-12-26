@@ -1,6 +1,6 @@
 [center][size=16pt][b]Skull Composer[/b][/size]
 [i]A modern composer for SMF 2.1[/i]
-Version 1.1.5 by [url=https://boredskull.net]BoredSkull[/url][/center]
+Version 1.1.6 by [url=https://boredskull.net]BoredSkull[/url][/center]
 
 [hr]
 
@@ -54,6 +54,7 @@ JavaScript: [tt]SkullComposer.registerCommand({...})[/tt], [tt]SkullComposer.reg
 
 [size=12pt][b]Changelog[/b][/size]
 [list]
+[li]1.1.6: the YouTube button and /youtube now put the video ID between the tags instead of the whole address, for watch, youtu.be, Shorts, live and embed links, and say so when a link has no video in it. Better support for buttons added by other mods: ones that open their own small form now work, they are given the selected text, and buttons added late by another mod are no longer missed. Picking an @mention with Enter or Tab no longer repeats part of the name. Restoring an old version no longer adds errors to the error log. Upgrading keeps the side by side preview.[/li]
 [li]1.1.5: popups opened from the toolbar and the smiley row (More smileys, emoji, links, colours, fonts and the rest) always open inside the post window, on the posting page and in the docked quick reply. They used to jump above the button, over the Subject box, when there wasn't much room below it on screen.[/li]
 [li]1.1.4: TinyPortal support, with its own switch under Rollout: the composer runs on BBC articles, BBC blocks and download descriptions, and pasted or dropped images go to TinyPortal's own uploader. HTML articles keep TinyPortal's editor. Browser autosaves outside topics are now kept per item, so text from one article, block, signature or event is never offered in another.[/li]
 [li]1.1.4: fixes from beta feedback. [nobbc][html][/nobbc] now shows in the preview as it does in the post (for members allowed to use it). Formatting buttons and smileys are switched off while the Preview tab is open, so they no longer add BBCode to text you can't see. Smaller toolbar icons so more fit on one row, and a labelled "More icons" button when they don't. The smiley row has a More button that shows only the smileys set to Popup, and the toolbar smiley button shows emoji only when the row is on. The posting hint is no longer shown twice. The message icon box matches the subject box, and the buttons under the editor are smaller (still finger-sized on phones). Clicking the button that opened a menu now closes it.[/li]

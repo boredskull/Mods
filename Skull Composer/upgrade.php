@@ -1,12 +1,12 @@
 <?php
 /**
- * Skull Composer - upgrade from 1.0.x or 1.1.x to 1.1.5.
+ * Skull Composer - upgrade from 1.0.x or 1.1.x to 1.1.6.
  *
  * @package SkullComposer
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.5
+ * @version 1.1.6
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -18,8 +18,10 @@ global $modSettings;
 
 $changes = array();
 
-// 1.1.0 previews in a tab by default; move 1.0.0's default over.
-if (!isset($modSettings['skc_preview']) || $modSettings['skc_preview'] === 'side')
+// 1.1.0 previews in a tab by default; move 1.0.0's default over. The preview
+// button setting arrived in 1.1.0, so without it this forum is still on 1.0.x.
+// From 1.1.0 on, side by side is the admin's own choice, so leave it alone.
+if (!isset($modSettings['skc_preview']) || ($modSettings['skc_preview'] === 'side' && !isset($modSettings['skc_preview_button'])))
 	$changes['skc_preview'] = 'tab';
 if (!isset($modSettings['skc_preview_button']))
 	$changes['skc_preview_button'] = 'buttons';
@@ -39,4 +41,4 @@ if (!empty($changes))
 	updateSettings($changes);
 
 if (SMF == 'SSI')
-	echo 'Skull Composer upgraded to 1.1.5.';
+	echo 'Skull Composer upgraded to 1.1.6.';

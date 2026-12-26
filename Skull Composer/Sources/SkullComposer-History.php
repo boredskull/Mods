@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.5
+ * @version 1.1.6
  */
 
 if (!defined('SMF'))
@@ -211,7 +211,9 @@ function skc_history_restore()
 		'board' => (int) $msg['id_board'],
 		'mark_as_read' => true,
 	);
-	$posterOptions = array();
+	$posterOptions = array(
+		'id' => (int) $msg['id_member'],
+	);
 
 	modifyPost($msgOptions, $topicOptions, $posterOptions);
 
