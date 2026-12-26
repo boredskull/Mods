@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SkullAvatars</id>
+	<name>Skull Avatars</name>
+	<version>1.0.0</version>
+	<type>modification</type>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-dir name="avatars/BoredSkull_Animals" destination="$avatardir" />
+		<require-dir name="avatars/BoredSkull_Classic" destination="$avatardir" />
+		<require-dir name="avatars/BoredSkull_Monsters" destination="$avatardir" />
+		<require-dir name="avatars/BoredSkull_People" destination="$avatardir" />
+		<require-dir name="avatars/BoredSkull_Robots" destination="$avatardir" />
+		<require-dir name="avatars/BoredSkull_Skulls" destination="$avatardir" />
+		<require-file name="SkullAvatars.php" destination="$sourcedir" />
+		<require-file name="SkullAvatars.english.php" destination="$languagedir" />
+		<require-file name="skullavatars.js" destination="$themedir/scripts" />
+		<require-file name="skullavatars.css" destination="$themedir/css" />
+		<hook hook="integrate_setup_profile_context" function="skav_profile_context" file="$sourcedir/SkullAvatars.php" />
+		<hook hook="integrate_credits" function="skav_credits" file="$sourcedir/SkullAvatars.php" />
+	</install>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_setup_profile_context" function="skav_profile_context" file="$sourcedir/SkullAvatars.php" reverse="true" />
+		<hook hook="integrate_credits" function="skav_credits" file="$sourcedir/SkullAvatars.php" reverse="true" />
+		<remove-file name="$sourcedir/SkullAvatars.php" />
+		<remove-file name="$languagedir/SkullAvatars.english.php" />
+		<remove-file name="$themedir/scripts/skullavatars.js" />
+		<remove-file name="$themedir/css/skullavatars.css" />
+		<remove-dir name="$avatardir/BoredSkull_Animals" />
+		<remove-dir name="$avatardir/BoredSkull_Classic" />
+		<remove-dir name="$avatardir/BoredSkull_Monsters" />
+		<remove-dir name="$avatardir/BoredSkull_People" />
+		<remove-dir name="$avatardir/BoredSkull_Robots" />
+		<remove-dir name="$avatardir/BoredSkull_Skulls" />
+	</uninstall>
+</package-info>

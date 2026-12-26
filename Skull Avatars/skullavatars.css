@@ -1,0 +1,20 @@
+/* Skull Avatars 1.0.0, BoredSkull https://boredskull.net, ISC (see LICENSE.txt).
+   Colours come from the forum's own theme wherever possible. */
+#avatar_server_stored.skav_on div { float: none; }
+#avatar_server_stored.skav_on #cat, #avatar_server_stored.skav_on #file { display: none !important; }
+#avatar_server_stored.skav_on .edit_avatar_img img { width: 96px; height: 96px; margin: 0; object-fit: contain; }
+.skav { max-width: 640px; }
+.skav_tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.skav_tab { height: auto; padding: 4px 12px; background: transparent; border: 1px solid rgba(128, 136, 152, 0.5); border-radius: 12px; box-shadow: none; color: inherit; font: inherit; font-size: 0.85rem; line-height: 1.6; cursor: pointer; }
+.skav_tab:hover, .skav_tab:focus { background: rgba(128, 136, 152, 0.16); }
+.skav_tab[aria-pressed="true"] { background: rgba(128, 136, 152, 0.28); border-color: currentColor; font-weight: bold; }
+.skav_count { margin-inline-start: 6px; font-weight: normal; opacity: 0.75; }
+.skav_random { border-style: dashed; }
+.skav_grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; max-height: 324px; overflow-y: auto; padding: 5px; }
+.skav_pic { height: auto; min-width: 0; padding: 0; background: none; border: 0; border-radius: 18px; box-shadow: none; line-height: 0; cursor: pointer; }
+.skav_pic:hover, .skav_pic:focus { background: none; }
+.skav_pic img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 18px; object-fit: cover; }
+.skav_pic:hover img { filter: brightness(1.08); }
+.skav_pic[aria-pressed="true"], .skav_pic:focus-visible, .skav_tab:focus-visible { outline: 3px solid #2b60c0; outline-offset: 2px; }
+.skav_pic:focus-visible { outline-style: dotted; }
+.skav_status { min-height: 1.6em; margin: 6px 0; }
