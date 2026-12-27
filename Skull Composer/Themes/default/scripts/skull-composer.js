@@ -1,5 +1,5 @@
 /*!
- * Skull Composer 1.1.6 for SMF 2.1
+ * Skull Composer 1.1.7 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net
  * ISC License
  *
@@ -1134,7 +1134,33 @@
 		this.checkTriggers();
 	};
 
+	// The letter a Ctrl/Cmd shortcut stands for, whatever the keyboard language.
+	// Latin layouts (QWERTY, AZERTY, Dvorak...) go by the letter typed; Cyrillic,
+	// Greek, Arabic, Hebrew, Thai and so on by the key's position.
+	var otherScript = false;
+	function noteScript(key) {
+		if (/^[a-z]$/i.test(key))
+			otherScript = false;
+		else if (/^[\u0370-\u1dff\u2c00-\u2dff\u3040-\udbff]/.test(key))
+			otherScript = true;
+	}
+	function shortcutKey(e) {
+		var key = e.key || '';
+		if (/^[a-z]$/i.test(key) || (/^[\x00-\x7f]{2,}$/.test(key) && !/^(Dead|Process|Unidentified)$/.test(key)))
+			return key.toLowerCase();
+		if (e.isComposing)
+			return '';
+		// Accents and symbols (Persian types [ for Shift+P) are only a letter if
+		// the system says so, or if this keyboard is typing another script. The
+		// dotless i is the I key on Turkish keyboards.
+		if (key !== '\u0131' && !otherScript && !/^(Process|Unidentified|)$/.test(key))
+			return e.keyCode >= 65 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode).toLowerCase() : key.toLowerCase();
+		var m = /^Key([A-Z])$/.exec(e.code || '');
+		return m ? m[1].toLowerCase() : '';
+	}
+
 	Composer.prototype.onKeyDown = function (e) {
+		noteScript(e.key || '');
 		if (this.menu) {
 			if (e.key === 'ArrowDown') { e.preventDefault(); this.moveMenu(1); return; }
 			if (e.key === 'ArrowUp') { e.preventDefault(); this.moveMenu(-1); return; }
@@ -1148,7 +1174,7 @@
 
 		var mod = e.ctrlKey || e.metaKey;
 		if (mod && !e.altKey) {
-			var k = (e.key || '').toLowerCase();
+			var k = shortcutKey(e);
 			if (k === 'enter') { e.preventDefault(); this.submit(); return; }
 			if (e.shiftKey && k === 'p') { e.preventDefault(); this.togglePreview(); return; }
 			if (!e.shiftKey && k === 'b') { e.preventDefault(); ACTIONS.bold.call(this); return; }
@@ -2711,7 +2737,7 @@
 	 * ------------------------------------------------------------------ */
 
 	window.SkullComposer = {
-		version: CFG.v || '1.1.6',
+		version: CFG.v || '1.1.7',
 		/** All mounted composers. */
 		instances: function () { return instances.slice(); },
 		/** The composer attached to a textarea (or its id). */

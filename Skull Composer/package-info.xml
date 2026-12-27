@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullComposer</id>
 	<name>Skull Composer</name>
-	<version>1.1.6</version>
+	<version>1.1.7</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -33,7 +33,7 @@
 		<redirect url="?action=admin;area=skcomposer" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.1.5" for="2.1.*">
+	<upgrade from="1.0.0-1.1.6" for="2.1.*">
 		<readme parsebbc="true">readme.txt</readme>
 		<database>upgrade.php</database>
 		<require-file name="Sources/SkullComposer.php" destination="$sourcedir" />

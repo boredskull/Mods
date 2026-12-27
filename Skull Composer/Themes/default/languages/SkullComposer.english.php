@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.6
+ * @version 1.1.7
  */
 
 $txt['skc_credits'] = 'Skull Composer %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';

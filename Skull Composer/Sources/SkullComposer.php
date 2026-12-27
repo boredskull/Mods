@@ -10,14 +10,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.6
+ * @version 1.1.7
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('SKC_VERSION'))
-	define('SKC_VERSION', '1.1.6');
+	define('SKC_VERSION', '1.1.7');
 
 /**
  * Default value of every setting. install.php writes these; skc_opt() falls back to them.

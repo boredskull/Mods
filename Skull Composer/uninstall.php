@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.6
+ * @version 1.1.7
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
