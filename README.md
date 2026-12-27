@@ -1,6 +1,6 @@
 # BoredSkull Mods
 
-Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **69 mods**, each in its own folder with an SMF package manifest and documentation.
+Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **71 mods**, each in its own folder with an SMF package manifest and documentation.
 
 Visit [BoredSkull.net](https://boredskull.net/) for downloads, support and discussion, or explore our [free SMF themes](https://github.com/boredskull/Themes).
 
@@ -33,10 +33,11 @@ Versions below are taken from the individual package manifests in this repositor
 | [Automation Rules](Automation%20Rules/) | 1.2.0 | [README](Automation%20Rules/README.md) |
 | [Ban Appeals](Ban%20Appeals/) | 1.2.0 | [README](Ban%20Appeals/README.md) |
 | [Blogs Pro](Blogs%20Pro/) | 1.2.0 | [README](Blogs%20Pro/readme.txt) |
-| [Board Downloads](Board%20Downloads/) | 1.4.0 | [README](Board%20Downloads/README.md) |
+| [Board Downloads](Board%20Downloads/) | 1.5.0 | [README](Board%20Downloads/README.md) |
 | [Board Rules](Board%20Rules/) | 1.1.0 | [README](Board%20Rules/readme.txt) |
-| [Bot Insights](Bot%20Insights/) | 1.3.0 | [README](Bot%20Insights/readme.txt) |
+| [Bot Insights](Bot%20Insights/) | 1.4.1 | [README](Bot%20Insights/readme.txt) |
 | [Clubs](Clubs/) | 1.2.0 | [README](Clubs/readme.txt) |
+| [Codeberg Integration](Codeberg%20Integration/) | 1.0.0 | [README](Codeberg%20Integration/readme.txt) |
 | [Colorize Boards](Colorize%20Boards/) | 1.2.0 | [README](Colorize%20Boards/readme.txt) |
 | [Community Digest](Community%20Digest/) | 1.1.7 | [README](Community%20Digest/README.md) |
 | [Community Insights](Community%20Insight/) | 1.2.0 | [README](Community%20Insight/readme.txt) |
@@ -67,8 +68,9 @@ Versions below are taken from the individual package manifests in this repositor
 | [Scheduled Topics](Scheduled%20Topics/) | 1.1.0 | [README](Scheduled%20Topics/README.md) |
 | [Shared Drafts](Shared%20Drafts/) | 1.2.0 | [README](Shared%20Drafts/README.md) |
 | [Sign-in & Passkeys](SignIn%20%26%20Passkey/) | 1.1.0 | [README](SignIn%20%26%20Passkey/README.md) |
+| [Skull Avatars](Skull%20Avatars/) | 1.0.0 | [README](Skull%20Avatars/readme.txt) |
 | [Skull Classifieds](Skull%20Classifieds/) | 1.2.0 | [README](Skull%20Classifieds/README.md) |
-| [Skull Composer](Skull%20Composer/) | 1.1.5 | [README](Skull%20Composer/readme.txt) |
+| [Skull Composer](Skull%20Composer/) | 1.1.7 | [README](Skull%20Composer/readme.txt) |
 | [Skull Gallery](Skull%20Gallery/) | 1.2.0 | [README](Skull%20Gallery/readme.txt) |
 | [Skull Portal](Skull%20Portal/) | 1.2.0 | [README](Skull%20Portal/README.md) |
 | [Skull SEO](Skull%20SEO/) | 1.2.0 | [README](Skull%20SEO/readme.txt) |
