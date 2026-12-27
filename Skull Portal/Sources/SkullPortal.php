@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Portal 1.2.0 - BoredSkull. ISC License.
+ * Skull Portal 1.2.1 - BoredSkull. ISC License.
  * The small part that loads on every page. Blocks load from SkullPortal-Blocks.php when a page shows some.
  * Extension hooks are described there and in the readme.
  */

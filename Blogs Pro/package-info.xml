@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:Blogs</id>
 	<name>Blogs Pro</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.0 - 2.1.99">
@@ -24,6 +24,7 @@
 		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_post_ban_permissions" function="BSBlogs_PostBanPermissions" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" />
@@ -37,7 +38,7 @@
 		<redirect url="?action=admin;area=bsblogs" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.1.0" for="2.1.0 - 2.1.99">
+	<upgrade from="1.0.0-1.2.0" for="2.1.0 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<database>install.php</database>
 
@@ -54,6 +55,7 @@
 		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" />
+		<hook hook="integrate_post_ban_permissions" function="BSBlogs_PostBanPermissions" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" />
 		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" />
@@ -72,6 +74,7 @@
 		<hook hook="integrate_menu_buttons" function="BSBlogs_MenuButtons" file="$sourcedir/BSBlogs.php" reverse="true" />
 		<hook hook="integrate_admin_areas" function="BSBlogs_AdminAreas" file="$sourcedir/BSBlogs.php" reverse="true" />
 		<hook hook="integrate_load_permissions" function="BSBlogs_Permissions" file="$sourcedir/BSBlogs.php" reverse="true" />
+		<hook hook="integrate_post_ban_permissions" function="BSBlogs_PostBanPermissions" file="$sourcedir/BSBlogs.php" reverse="true" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="BSBlogs_IllegalGuestPermissions" file="$sourcedir/BSBlogs.php" reverse="true" />
 		<hook hook="integrate_profile_areas" function="BSBlogs_ProfileAreas" file="$sourcedir/BSBlogs.php" reverse="true" />
 		<hook hook="integrate_whos_online" function="BSBlogs_WhosOnline" file="$sourcedir/BSBlogs.php" reverse="true" />

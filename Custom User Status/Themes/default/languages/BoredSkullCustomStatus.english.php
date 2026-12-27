@@ -1,5 +1,5 @@
 <?php
-// Custom User Status 1.1.1 - English. BoredSkull, ISC licence.
+// Custom User Status 1.2.1 - English. BoredSkull, ISC licence.
 if (!defined('SMF')) die('No direct access...');
 
 $txt['bscus_title'] = 'Custom User Status';
@@ -19,10 +19,7 @@ $txt['bscus_show_label'] = 'Show the "STATUS:" label';
 $txt['bscus_show_posts'] = 'Show statuses on topic posts';
 $txt['bscus_show_pm'] = 'Show statuses on personal messages';
 $txt['bscus_show_profile'] = 'Show statuses on profile summaries';
-$txt['bscus_presets'] = 'Quick statuses';
-$txt['bscus_presets_help'] = 'One per line: emoji|text|duration|away. Durations: never, 30m, 1h, 4h, today, week. Add |away to also mark the member away. Up to 12.';
 $txt['bscus_emoji'] = 'Emoji or symbol';
-$txt['bscus_emoji_suggestions'] = '😀 😎 🎮 📚 💼 🌴 ✈️ 🤒 🎉 🎧 🏠 🔕 ☕ 💤 🛠️ ❤️';
 $txt['bscus_message'] = 'Status message';
 $txt['bscus_expires'] = 'Expiry date';
 $txt['bscus_clear_after'] = 'Clear after';
@@ -44,7 +41,7 @@ $txt['bscus_mention_warning_help'] = 'Compatible mention extensions can display 
 $txt['bscus_save'] = 'Save status';
 $txt['bscus_invalid_date'] = 'Choose a time in the future, within the allowed duration.';
 $txt['bscus_invalid_emoji'] = 'The emoji or symbol contains invalid characters or is too long.';
-$txt['bscus_clear_help'] = 'Use Clear status to remove the message, emoji, expiry and Away flag.';
+$txt['bscus_clear_help'] = 'Clear status removes everything: mood, message, end time and Away.';
 $txt['bscus_invalid_input'] = 'The submitted status contains invalid data. Please try again.';
 $txt['bscus_status_label'] = 'STATUS:';
 $txt['bscus_clear'] = 'Clear status';
@@ -71,8 +68,47 @@ $txt['bscus_removed_done'] = 'The status was removed and the member has been ale
 $txt['bscus_bsar_away'] = 'Custom User Status: member set Away';
 
 $txt['permissionname_bscus_set'] = 'Set a custom status';
-$txt['permissionhelp_bscus_set'] = 'Lets members set their own status message, emoji, end time and Away flag.';
+$txt['permissionhelp_bscus_set'] = 'Lets members set their own mood, status message, end time and Away flag.';
 $txt['permissionname_bscus_moderate'] = 'Remove members\' custom statuses';
 $txt['permissionhelp_bscus_moderate'] = 'Lets staff see and remove any member\'s status, from their profile or Moderation Center › Custom User Status.';
 $txt['alert_bscus_removed'] = 'A moderator removed your <a href="{content_link}">status</a>.{reason}';
 $txt['bscus_alert_reason'] = ' Reason: %s';
+
+// 1.2.0: moods, colours, everybody's statuses
+$txt['bscus_popup'] = 'My status';
+$txt['bscus_saved'] = 'Your status is saved.';
+$txt['bscus_mood'] = 'How are you feeling?';
+$txt['bscus_no_mood'] = 'No mood';
+$txt['bscus_color'] = 'Colour:';
+$txt['bscus_color_mood'] = 'The mood\'s own';
+$txt['bscus_color_own'] = 'Another';
+$txt['bscus_color_names'] = array('Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Indigo', 'Purple', 'Pink', 'Grey');
+$txt['bscus_pick'] = 'Choose an emoji';
+$txt['bscus_emoji_groups'] = 'Faces|Hands and hearts|Animals and weather|Food and drink|Fun and travel|Work and signs';
+$txt['bscus_list'] = 'How everybody is doing';
+$txt['bscus_everybody'] = 'Everybody';
+$txt['bscus_board_title'] = 'How everybody is feeling';
+$txt['bscus_who'] = 'Seeing <a href="%1$s">how everybody is doing</a>.';
+$txt['bscus_pm_away'] = '%s is away, so it may be a while before you hear back.';
+$txt['bscus_bsar_mood'] = 'Custom User Status: member set a mood';
+
+// Settings
+$txt['bscus_tab_settings'] = 'Settings';
+$txt['bscus_tab_moods'] = 'Moods';
+$txt['bscus_tab_quick'] = 'Quick statuses';
+$txt['bscus_moods_on'] = 'Let members pick a mood';
+$txt['bscus_colors'] = 'Let members choose the colour of their mood';
+$txt['bscus_show_list'] = 'Page with everybody\'s statuses';
+$txt['bscus_show_list_help'] = 'At <a href="%s">this address</a>, for everybody who can see the member list.';
+$txt['bscus_board_index'] = 'Show how many members have each mood on the board index';
+$txt['bscus_guests'] = 'Show statuses to guests';
+$txt['bscus_moods_help'] = 'Moods are shown in this order. A mood that is not offered stays with members who have it already, but nobody else can pick it. Deleting a mood takes it off everybody who has it.';
+$txt['bscus_quick_help'] = 'Members set one of these with a single click. Up to 12.';
+$txt['bscus_order'] = 'Order';
+$txt['bscus_emoji_short'] = 'Emoji';
+$txt['bscus_mood_name'] = 'Name';
+$txt['bscus_mood_about'] = 'What it means (shown when pointed at)';
+$txt['bscus_mood_color'] = 'Colour';
+$txt['bscus_mood_active'] = 'Offered';
+$txt['bscus_mood_used'] = 'Members';
+$txt['bscus_delete'] = 'Delete';

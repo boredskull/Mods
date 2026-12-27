@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info">
  <id>BoredSkull:BoardDownloads</id>
  <name>Board Downloads</name>
- <version>1.5.0</version>
+ <version>1.5.1</version>
  <type>modification</type>
  <install for="2.1.0 - 2.1.99">
   <require-file name="Sources/BoardDownloadsTraditional.php" destination="$sourcedir" />
@@ -26,6 +26,7 @@
   <hook hook="integrate_menu_buttons" function="BoredBoardDownloads::hooksMenu" file="$sourcedir/BoardDownloads.php" />
   <hook hook="integrate_admin_areas" function="BoredBoardDownloads::hooksAdmin" file="$sourcedir/BoardDownloads.php" />
   <hook hook="integrate_load_permissions" function="BoredBoardDownloads_Admin::hooksPermissions" file="$sourcedir/BoardDownloads-Admin.php" />
+  <hook hook="integrate_post_ban_permissions" function="BoredBoardDownloads_Admin::hooksPostBanPermissions" file="$sourcedir/BoardDownloads-Admin.php" />
   <hook hook="integrate_ci_providers" function="BoredBoardDownloads_Integrations::insightsProvider" file="$sourcedir/BoardDownloads-Integrations.php" />
   <hook hook="integrate_community_digest_sections" function="BoredBoardDownloads_Integrations::digestSections" file="$sourcedir/BoardDownloads-Integrations.php" />
   <hook hook="integrate_activity_stream_types" function="BoredBoardDownloads_Integrations::activityTypes" file="$sourcedir/BoardDownloads-Integrations.php" />
@@ -39,7 +40,7 @@
   <hook hook="integrate_after_approve_posts" function="BoredBoardDownloads::attachmentsChanged" file="$sourcedir/BoardDownloads.php" />
   <redirect url="$scripturl?action=admin;area=modsettings;sa=boarddownloads" timeout="3000" />
  </install>
- <upgrade from="1.1.0 - 1.4.0" for="2.1.0 - 2.1.99">
+ <upgrade from="1.1.0 - 1.5.0" for="2.1.0 - 2.1.99">
   <require-file name="Sources/BoardDownloadsTraditional.php" destination="$sourcedir" />
   <require-file name="Themes/default/BoardDownloadsTraditional.template.php" destination="$themedir" />
   <require-file name="Sources/BoardDownloads.php" destination="$sourcedir" />
@@ -70,6 +71,7 @@
   <hook hook="integrate_menu_buttons" function="BoredBoardDownloads::hooksMenu" file="$sourcedir/BoardDownloads.php" />
   <hook hook="integrate_admin_areas" function="BoredBoardDownloads::hooksAdmin" file="$sourcedir/BoardDownloads.php" />
   <hook hook="integrate_load_permissions" function="BoredBoardDownloads_Admin::hooksPermissions" file="$sourcedir/BoardDownloads-Admin.php" />
+  <hook hook="integrate_post_ban_permissions" function="BoredBoardDownloads_Admin::hooksPostBanPermissions" file="$sourcedir/BoardDownloads-Admin.php" />
   <hook hook="integrate_ci_providers" function="BoredBoardDownloads_Integrations::insightsProvider" file="$sourcedir/BoardDownloads-Integrations.php" />
   <hook hook="integrate_community_digest_sections" function="BoredBoardDownloads_Integrations::digestSections" file="$sourcedir/BoardDownloads-Integrations.php" />
   <hook hook="integrate_activity_stream_types" function="BoredBoardDownloads_Integrations::activityTypes" file="$sourcedir/BoardDownloads-Integrations.php" />
@@ -89,6 +91,7 @@
   <hook hook="integrate_menu_buttons" function="BoredBoardDownloads::hooksMenu" file="$sourcedir/BoardDownloads.php" reverse="true" />
   <hook hook="integrate_admin_areas" function="BoredBoardDownloads::hooksAdmin" file="$sourcedir/BoardDownloads.php" reverse="true" />
   <hook hook="integrate_load_permissions" function="BoredBoardDownloads_Admin::hooksPermissions" file="$sourcedir/BoardDownloads-Admin.php" reverse="true" />
+  <hook hook="integrate_post_ban_permissions" function="BoredBoardDownloads_Admin::hooksPostBanPermissions" file="$sourcedir/BoardDownloads-Admin.php" reverse="true" />
   <hook hook="integrate_ci_providers" function="BoredBoardDownloads_Integrations::insightsProvider" file="$sourcedir/BoardDownloads-Integrations.php" reverse="true" />
   <hook hook="integrate_community_digest_sections" function="BoredBoardDownloads_Integrations::digestSections" file="$sourcedir/BoardDownloads-Integrations.php" reverse="true" />
   <hook hook="integrate_activity_stream_types" function="BoredBoardDownloads_Integrations::activityTypes" file="$sourcedir/BoardDownloads-Integrations.php" reverse="true" />

@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull API & Webhooks 1.1.0 templates. ISC licence. */
+/** BoredSkull API & Webhooks 1.1.1 templates. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 
 function template_bsapi_e($s)

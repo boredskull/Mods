@@ -1,6 +1,6 @@
 <?php
 /**
- * Knowledge Base 1.1.0 - standalone SMF 2.1.x knowledge articles.
+ * Knowledge Base 1.1.1 - standalone SMF 2.1.x knowledge articles.
  * Articles, revisions, and who can see them.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */

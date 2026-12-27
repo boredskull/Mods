@@ -1,4 +1,4 @@
-# Skull Portal 1.2.0
+# Skull Portal 1.2.1
 
 A lightweight, standalone SMF 2.1.x portal by BoredSkull.
 
@@ -201,6 +201,10 @@ When Skull Portal is configured as the homepage, the first breadcrumb on the for
 - Block editing now rejects forged updates targeting a saved block from an unavailable provider.
 - Existing `integrate_skullportal_blocks` API and database schema are retained.
 - All files and hooks are packaged for SMF 2.1.x, including ISC licence.
+
+## Changes in 1.2.1
+- Security: BBCode blocks no longer run HTML or scripts typed into them, including inside [html] tags. It's shown as text, as it is in posts. Only administrators could ever edit these blocks.
+- If a BBCode block of yours uses HTML on purpose, edit it and change its type to HTML.
 
 ## Changes in 1.2.0 (efficiency release)
 - Ordinary pages load a 9 KB file instead of 25 KB. The blocks, the admin page and their styles and scripts are separate and load when they're used.

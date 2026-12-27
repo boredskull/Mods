@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0: events and webhook delivery.
+ * BoredSkull API & Webhooks 1.1.1: events and webhook delivery.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');

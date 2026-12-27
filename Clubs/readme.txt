@@ -1,4 +1,4 @@
-[size=4][b]Clubs[/b][/size] 1.2.0
+[size=4][b]Clubs[/b][/size] 1.2.1
 by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
 
 Member-created spaces inside your forum, inspired by Invision Community's Clubs. Unlike membergroups, clubs are run by members: they start clubs for their interests, choose leaders, approve applications, hold private discussions, and share media and events. Hooks only, with no core or theme edits.
@@ -87,6 +87,11 @@ Upgrading keeps every club, board, member and post.
 [li][b]Guests or members only[/b]: when creating a club, the owner can now choose whether it's visible to guests as well, or only to logged-in members. A members-only club is left out of the clubs list for guests, its boards are hidden from them, and a guest following a link to it is asked to log in. The owner can change this later under Manage.[/li]
 [li]The admin setting "Guests can read open and read-only clubs" still applies to every club. If it's off, guests can't read any club, whatever the club's own setting.[/li]
 [li]Upgrading keeps every existing club visible to guests, as before.[/li]
+[/list]
+
+[b]New in 1.2.1[/b]
+[list]
+[li]Security: members who are banned from posting, or muted by the warning system, can no longer start or edit clubs, add boards or events, send invitations or ask to join. That includes club owners and leaders.[/li]
 [/list]
 
 [b]New in 1.2.0[/b] (efficiency release)

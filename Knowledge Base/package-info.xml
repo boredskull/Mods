@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info">
  <id>BoredSkull:KnowledgeBase</id>
  <name>Knowledge Base</name>
- <version>1.1.0</version>
+ <version>1.1.1</version>
  <type>modification</type>
  <install for="2.1.0 - 2.1.99">
   <readme type="file" parsebbc="false">README.md</readme>
@@ -21,13 +21,14 @@
   <hook hook="integrate_actions" function="BoredKnowledgeBase::actions" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_menu_buttons" function="BoredKnowledgeBase::menuButtons" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_load_permissions" function="BoredKnowledgeBase_Admin::permissions" file="$sourcedir/KnowledgeBase-Admin.php" />
+  <hook hook="integrate_post_ban_permissions" function="BoredKnowledgeBase_Admin::postBanPermissions" file="$sourcedir/KnowledgeBase-Admin.php" />
   <hook hook="integrate_load_illegal_guest_permissions" function="BoredKnowledgeBase_Admin::illegalGuestPermissions" file="$sourcedir/KnowledgeBase-Admin.php" />
   <hook hook="integrate_admin_areas" function="BoredKnowledgeBase::adminAreas" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_prepare_display_context" function="BoredKnowledgeBase::prepareDisplayContext" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_credits" function="BoredKnowledgeBase_Admin::credits" file="$sourcedir/KnowledgeBase-Admin.php" />
  </install>
  <!-- Every earlier version: new files, and the old hooks swapped for the new ones. Articles and settings are kept. -->
- <upgrade from="1.0.0-1.0.4" for="2.1.0 - 2.1.99">
+ <upgrade from="1.0.0-1.1.0" for="2.1.0 - 2.1.99">
   <readme type="file" parsebbc="false">README.md</readme>
   <require-file name="Sources/KnowledgeBase.php" destination="$sourcedir" />
   <require-file name="Sources/KnowledgeBase-Pages.php" destination="$sourcedir" />
@@ -49,6 +50,7 @@
   <hook hook="integrate_actions" function="BoredKnowledgeBase::actions" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_menu_buttons" function="BoredKnowledgeBase::menuButtons" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_load_permissions" function="BoredKnowledgeBase_Admin::permissions" file="$sourcedir/KnowledgeBase-Admin.php" />
+  <hook hook="integrate_post_ban_permissions" function="BoredKnowledgeBase_Admin::postBanPermissions" file="$sourcedir/KnowledgeBase-Admin.php" />
   <hook hook="integrate_load_illegal_guest_permissions" function="BoredKnowledgeBase_Admin::illegalGuestPermissions" file="$sourcedir/KnowledgeBase-Admin.php" />
   <hook hook="integrate_admin_areas" function="BoredKnowledgeBase::adminAreas" file="$sourcedir/KnowledgeBase.php" />
   <hook hook="integrate_prepare_display_context" function="BoredKnowledgeBase::prepareDisplayContext" file="$sourcedir/KnowledgeBase.php" />
@@ -59,6 +61,7 @@
   <hook hook="integrate_actions" function="BoredKnowledgeBase::actions" file="$sourcedir/KnowledgeBase.php" reverse="true" />
   <hook hook="integrate_menu_buttons" function="BoredKnowledgeBase::menuButtons" file="$sourcedir/KnowledgeBase.php" reverse="true" />
   <hook hook="integrate_load_permissions" function="BoredKnowledgeBase_Admin::permissions" file="$sourcedir/KnowledgeBase-Admin.php" reverse="true" />
+  <hook hook="integrate_post_ban_permissions" function="BoredKnowledgeBase_Admin::postBanPermissions" file="$sourcedir/KnowledgeBase-Admin.php" reverse="true" />
   <hook hook="integrate_load_illegal_guest_permissions" function="BoredKnowledgeBase_Admin::illegalGuestPermissions" file="$sourcedir/KnowledgeBase-Admin.php" reverse="true" />
   <hook hook="integrate_admin_areas" function="BoredKnowledgeBase::adminAreas" file="$sourcedir/KnowledgeBase.php" reverse="true" />
   <hook hook="integrate_prepare_display_context" function="BoredKnowledgeBase::prepareDisplayContext" file="$sourcedir/KnowledgeBase.php" reverse="true" />

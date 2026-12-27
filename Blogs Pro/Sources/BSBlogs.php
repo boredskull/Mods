@@ -9,14 +9,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('BSBLOGS_VERSION'))
-	define('BSBLOGS_VERSION', '1.2.0');
+	define('BSBLOGS_VERSION', '1.2.1');
 
 function BSBlogs_Actions(&$actionArray)
 {
@@ -115,6 +115,12 @@ function BSBlogs_IllegalGuestPermissions()
 		'bsblog_comment',
 		'bsblog_moderate',
 	));
+}
+
+/** integrate_post_ban_permissions: a ban from posting, or a mute, covers this mod too. */
+function BSBlogs_PostBanPermissions(&$denied_permissions)
+{
+	$denied_permissions = array_merge($denied_permissions, array('bsblog_create', 'bsblog_comment', 'bsblog_moderate'));
 }
 
 function BSBlogs_ProfileAreas(&$profile_areas)

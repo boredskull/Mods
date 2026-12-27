@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:Clubs</id>
 	<name>Clubs</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -29,6 +29,7 @@
 		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_post_ban_permissions" function="Clubs::postBanPermissions" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" />
@@ -36,7 +37,7 @@
 		<redirect url="?action=admin;area=clubs" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0-1.1.5" for="2.1.*">
+	<upgrade from="1.0.0-1.2.0" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/Clubs.php" destination="$sourcedir" />
 		<require-file name="Sources/Clubs-Hooks.php" destination="$sourcedir" />
@@ -69,6 +70,7 @@
 		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" />
+		<hook hook="integrate_post_ban_permissions" function="Clubs::postBanPermissions" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" />
 		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" />
@@ -84,6 +86,7 @@
 		<hook hook="integrate_delete_members" function="Clubs::deleteMembers" file="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_fetch_alerts" function="Clubs::fetchAlerts" file="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_load_permissions" function="Clubs::loadPermissions" file="$sourcedir/Clubs.php" reverse="true" />
+		<hook hook="integrate_post_ban_permissions" function="Clubs::postBanPermissions" file="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="Clubs::illegalGuestPermissions" file="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_admin_areas" function="Clubs::adminAreas" file="$sourcedir/Clubs.php" reverse="true" />
 		<hook hook="integrate_credits" function="Clubs::credits" file="$sourcedir/Clubs.php" reverse="true" />

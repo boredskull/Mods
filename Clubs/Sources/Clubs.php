@@ -19,7 +19,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -27,7 +27,7 @@ if (!defined('SMF'))
 
 class Clubs
 {
-	const VERSION = '1.2.0';
+	const VERSION = '1.2.1';
 
 	public static $types = array('open', 'closed', 'private', 'readonly');
 	public static $in_group = array('owner', 'leader', 'member');
@@ -1567,6 +1567,24 @@ class Clubs
 		$permissionList['membergroup']['clubs_join'] = array(false, 'general');
 		$permissionList['membergroup']['clubs_create'] = array(false, 'general');
 		$permissionList['membergroup']['clubs_manage_all'] = array(false, 'maintenance');
+	}
+
+	/** integrate_post_ban_permissions: a ban from posting, or a mute, covers this mod too. */
+	public static function postBanPermissions(&$denied_permissions)
+	{
+		$denied_permissions = array_merge($denied_permissions, array('clubs_create', 'clubs_manage_all'));
+	}
+
+	/**
+	 * SMF's own test for members who may read but not post: banned from posting, or muted by a warning.
+	 * For things allowed by role or ownership, which integrate_post_ban_permissions can't take away.
+	 */
+	public static function postingBanned()
+	{
+		global $user_info, $modSettings;
+
+		return empty($user_info['is_admin'])
+			&& (isset($_SESSION['ban']['cannot_post']) || (!empty($modSettings['warning_mute']) && $modSettings['warning_mute'] <= $user_info['warning']));
 	}
 
 	public static function illegalGuestPermissions()

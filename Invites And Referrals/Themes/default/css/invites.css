@@ -1,0 +1,29 @@
+/* Invites and Referrals - BoredSkull https://boredskull.net - ISC licence. See-through tints, so it suits light and dark themes. */
+.bsiv_box { margin-bottom: 10px; padding: 12px; }
+.bsiv_box p { margin: 0 0 8px; }
+.bsiv_numbers { display: flex; flex-wrap: wrap; gap: 8px 30px; margin: 0 0 10px; padding: 0; list-style: none; }
+.bsiv_numbers strong { display: block; font-size: 1.9em; line-height: 1.2; }
+.bsiv_copy { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bsiv_copy input { flex: 1 1 260px; max-width: 520px; }
+.bsiv_copy .button, .bsiv_tabs .button, .bsiv_periods .button { float: none; margin: 0; }
+#bsiv_page { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(128, 128, 128, .25); }
+#bsiv_url { width: 100%; max-width: 520px; box-sizing: border-box; }
+.bsiv_form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; }
+.bsiv_form input[type=number], .bsiv_list input[type=number] { width: 70px; }
+.bsiv_inline { display: inline-block; margin: 2px; }
+.bsiv_list { margin: 10px 0 0; padding: 0; list-style: none; }
+.bsiv_list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-top: 1px solid rgba(128, 128, 128, .25); }
+.bsiv_list li > div { flex: 1 1 300px; }
+form.bsiv_box .bsiv_list li { justify-content: flex-start; }
+.bsiv_box .bsiv_ended { margin: 0; padding-top: 10px; border-top: 1px solid rgba(128, 128, 128, .25); }
+.bsiv_dead { opacity: .65; }
+.bsiv_tabs, .bsiv_periods { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bsiv_tabs { padding: 8px 0 0; }
+.bsiv_tabs .bsiv_inline { margin: 0; }
+/* The settings page: SMF's admin area floats buttons to the right. */
+.information .bsiv_tabs { margin: 0; padding: 0 0 4px; }
+#admin_content .bsiv_tabs .button { float: none; margin: 0; }
+.bsiv_scroll { overflow-x: auto; margin-bottom: 10px; }
+.bsiv_place { width: 50px; }
+.bsiv_me td { font-weight: bold; }
+#bsiv_batch { display: block; width: 100%; margin-top: 6px; box-sizing: border-box; }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.5.0 for SMF 2.1.x.
+ * Board Downloads 1.5.1 for SMF 2.1.x.
  * What other mods get from this one, and the links to them.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */

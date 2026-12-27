@@ -1,0 +1,129 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:InvitesAndReferrals</id>
+	<name>Invites and Referrals</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+
+	<install for="2.1.0-2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Invites.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Pages.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Manage.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Invites.template.php" destination="$themedir" />
+		<require-file name="Themes/default/InvitesManage.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/invites.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/invites.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/InvitesMenu.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/Invites.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="bsiv_actions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_theme" function="bsiv_arrive" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_menu_buttons" function="bsiv_menu_buttons" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_admin_areas" function="bsiv_admin_areas" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_modify_modifications" function="bsiv_modifications" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bsiv_task_names" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_permissions" function="bsiv_permissions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsiv_guest_permissions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_credits" function="bsiv_credits" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_pre_profile_areas" function="bsiv_profile_areas" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsiv_signup_field" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register_check" function="bsiv_register_check" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register" function="bsiv_register" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register_after" function="bsiv_register_after" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_activate" function="bsiv_activated" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_after_create_post" function="bsiv_posted" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_delete_members" function="bsiv_delete_members" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_fetch_alerts" function="bsiv_fetch_alerts" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_alert_types" function="bsiv_alert_types" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_viewModLog" function="bsiv_modlog" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_whos_online" function="bsiv_whos_online" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bs_achievements_triggers" function="bsiv_achievement_triggers" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bsapi_modules" function="bsiv_api_modules" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bsar_triggers" function="bsiv_automation_triggers" file="$sourcedir/Invites.php" />
+		<redirect url="$scripturl?action=admin;area=modsettings;sa=invites" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0-1.1.0" for="2.1.0-2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Invites.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Pages.php" destination="$sourcedir" />
+		<require-file name="Sources/Invites-Manage.php" destination="$sourcedir" />
+		<require-file name="Themes/default/Invites.template.php" destination="$themedir" />
+		<require-file name="Themes/default/InvitesManage.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/invites.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/invites.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/InvitesMenu.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/Invites.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="bsiv_actions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_theme" function="bsiv_arrive" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_menu_buttons" function="bsiv_menu_buttons" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_admin_areas" function="bsiv_admin_areas" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_modify_modifications" function="bsiv_modifications" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bsiv_task_names" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_permissions" function="bsiv_permissions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsiv_guest_permissions" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_credits" function="bsiv_credits" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_pre_profile_areas" function="bsiv_profile_areas" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsiv_signup_field" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register_check" function="bsiv_register_check" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register" function="bsiv_register" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_register_after" function="bsiv_register_after" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_activate" function="bsiv_activated" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_after_create_post" function="bsiv_posted" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_delete_members" function="bsiv_delete_members" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_fetch_alerts" function="bsiv_fetch_alerts" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_alert_types" function="bsiv_alert_types" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_viewModLog" function="bsiv_modlog" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_whos_online" function="bsiv_whos_online" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bs_achievements_triggers" function="bsiv_achievement_triggers" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bsapi_modules" function="bsiv_api_modules" file="$sourcedir/Invites.php" />
+		<hook hook="integrate_bsar_triggers" function="bsiv_automation_triggers" file="$sourcedir/Invites.php" />
+		<redirect url="$scripturl?action=admin;area=modsettings;sa=invites" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.0-2.1.99">
+		<hook hook="integrate_actions" function="bsiv_actions" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="bsiv_arrive" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="bsiv_menu_buttons" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bsiv_admin_areas" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="bsiv_modifications" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bsiv_task_names" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="bsiv_permissions" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bsiv_guest_permissions" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_credits" function="bsiv_credits" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_pre_profile_areas" function="bsiv_profile_areas" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_load_custom_profile_fields" function="bsiv_signup_field" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_register_check" function="bsiv_register_check" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_register" function="bsiv_register" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_register_after" function="bsiv_register_after" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_activate" function="bsiv_activated" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="bsiv_posted" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="bsiv_delete_members" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="bsiv_fetch_alerts" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_alert_types" function="bsiv_alert_types" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_viewModLog" function="bsiv_modlog" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_whos_online" function="bsiv_whos_online" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_bs_achievements_triggers" function="bsiv_achievement_triggers" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_bsapi_modules" function="bsiv_api_modules" file="$sourcedir/Invites.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="bsiv_automation_triggers" file="$sourcedir/Invites.php" reverse="true" />
+		<code>uninstall-always.php</code>
+		<database>uninstall.php</database>
+		<remove-file name="$sourcedir/Invites.php" />
+		<remove-file name="$sourcedir/Invites-Core.php" />
+		<remove-file name="$sourcedir/Invites-Pages.php" />
+		<remove-file name="$sourcedir/Invites-Manage.php" />
+		<remove-file name="$themedir/Invites.template.php" />
+		<remove-file name="$themedir/InvitesManage.template.php" />
+		<remove-file name="$themedir/css/invites.css" />
+		<remove-file name="$themedir/scripts/invites.js" />
+		<remove-file name="$languagedir/InvitesMenu.english.php" />
+		<remove-file name="$languagedir/Invites.english.php" />
+	</uninstall>
+</package-info>

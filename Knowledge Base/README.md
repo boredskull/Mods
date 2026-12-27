@@ -1,4 +1,4 @@
-# Knowledge Base 1.1.0
+# Knowledge Base 1.1.1
 
 By BoredSkull · ISC licence · Simple Machines Forum 2.1.x
 
@@ -120,6 +120,9 @@ Knowledge Base now appears as its own admin entry immediately below Modification
 - Searches are cut to 80 characters without splitting accented letters or emoji.
 - Added a credits line and an upgrade path from 1.0.0 to 1.0.3.
 - Uninstalling with "Remove all data associated with this modification" ticked now removes the Knowledge Base tables, settings and permissions. Before, the box was shown but did nothing. A normal uninstall still keeps everything.
+
+## 1.1.1
+- Security: members who are banned from posting, or muted by the warning system, can no longer submit, edit or review articles.
 
 ## 1.1.0 (efficiency release)
 - Ordinary pages load a 5 KB file instead of 21 KB, and no stylesheet. Articles, reviews and the settings load when they're needed.

@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0: admin area and member profile page.
+ * BoredSkull API & Webhooks 1.1.1: admin area and member profile page.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');

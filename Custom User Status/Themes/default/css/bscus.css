@@ -1,18 +1,65 @@
-/* Custom User Status 1.1.1 - BoredSkull */
+/* Custom User Status 1.2.1 - BoredSkull. Loaded only on pages that show statuses. */
 .bscus-status { margin-top: .35em; max-width: 100%; }
-.bscus-status-text { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-.bscus-away { display: inline-block; padding: .05em .5em; border-radius: .7em; font-size: .85em; line-height: 1.35; border: 1px solid rgba(127, 127, 127, .45); }
-.bscus-is-away .bscus-status-text { opacity: .9; }
-.bscus-presets { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: 1em; }
-.bscus-presets-label { font-weight: bold; margin-right: .3em; }
-.bscus-remove { display: inline-flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .5em 0 0; }
-.bscus-find { display: flex; gap: .5em; align-items: center; }
-.bscus-table { width: 100%; }
-.bscus-table td, .bscus-table th { padding: .45em .6em; vertical-align: top; }
-.bscus-find { flex-wrap: wrap; }
-.bscus-total { margin-left: auto; opacity: .8; }
-.bscus-preview-wrap { display: flex; gap: .6em; align-items: flex-start; margin-bottom: 1em; padding-bottom: .8em; border-bottom: 1px solid rgba(127, 127, 127, .25); }
-.bscus-preview { min-width: 12em; }
+.bscus-status > strong { display: block; }
+.bscus-status-text { overflow-wrap: anywhere; }
+.bscus-mood, .bscus-away { display: inline-block; max-width: 100%; box-sizing: border-box; padding: .1em .6em; border-radius: 1em; font-size: .9em; line-height: 1.45; border: 1px solid rgba(127, 127, 127, .45); overflow-wrap: anywhere; }
+.bscus-mood[title] { cursor: help; }
+.bscus-away { font-size: .85em; }
+
+/* Lists */
+.bscus-counts { display: flex; flex-wrap: wrap; gap: .4em .9em; align-items: center; }
+.bscus-count-link { display: inline-block; padding: .15em .3em; border-bottom: 2px solid transparent; }
+.bscus-now { border-bottom-color: currentColor; }
+.bscus-ic { padding: .5em 1.5em; }
+.bscus-mine { margin-left: auto; }
+.bscus-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr)); gap: .6em; margin: .6em 0; }
+.bscus-grid .windowbg { margin: 0; }
+.bscus-pm > div + div { margin-top: .6em; }
+
+/* Editor */
+.bscus-editor dl.settings dt { width: 22%; }
+.bscus-editor dl.settings dd { width: 76%; }
+@media (max-width: 720px) { .bscus-editor dl.settings dt, .bscus-editor dl.settings dd { width: 100%; } }
+.bscus-preview-wrap { display: flex; gap: .6em; align-items: baseline; margin-bottom: 1em; padding-bottom: .8em; border-bottom: 1px solid rgba(127, 127, 127, .25); }
 .bscus-preview .bscus-status { margin-top: 0; }
+.bscus-presets { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: 1em; }
+.bscus-editor fieldset { margin: 0 0 1em; padding: 0; border: 0; }
+.bscus-editor legend { font-weight: bold; margin-bottom: .4em; }
+.bscus-moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(6em, 1fr)); gap: .4em; }
+.bscus-moods legend { grid-column: 1 / -1; }
+.bscus-pick { position: relative; display: flex; flex-direction: column; align-items: center; padding: .5em .3em; border: 1px solid rgba(127, 127, 127, .35); border-radius: .5em; text-align: center; cursor: pointer; }
+.bscus-pick:hover { background: rgba(127, 127, 127, .12); }
+.bscus-pick input { position: absolute; opacity: 0; }
+.bscus-pick:has(:checked) { outline: 2px solid currentColor; outline-offset: -1px; font-weight: bold; }
+.bscus-pick:has(:focus-visible), .bscus-swatch:has(:focus-visible) { box-shadow: 0 0 0 4px rgba(47, 127, 184, .55); }
+.bscus-pick-face { font-size: 1.7em; line-height: 1.3; }
+.bscus-pick-name { font-size: .9em; overflow-wrap: anywhere; }
+.bscus-colors { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
+.bscus-colors legend { float: left; margin: 0 .4em 0 0; }
+.bscus-swatch { width: 1.7em; height: 1.7em; border-radius: 50%; cursor: pointer; }
+.bscus-swatch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.bscus-swatch:has(:checked) { outline: 2px solid currentColor; outline-offset: 2px; }
 .bscus-count.bscus-over { color: #c00; font-weight: bold; }
 #bscus_date[hidden] { display: none; }
+.bscus-chooser { position: absolute; z-index: 1000; width: min(22em, calc(100vw - 1em)); max-height: 18em; overflow: auto; box-sizing: border-box; padding: .6em; background: #fff; color: #222; border: 1px solid #aaa; border-radius: .5em; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+.bscus-chooser[hidden] { display: none; }
+.bscus-chooser div { display: grid; grid-template-columns: repeat(auto-fill, minmax(2em, 1fr)); margin-bottom: .5em; }
+.bscus-chooser button { padding: .2em 0; font-size: 1.25em; line-height: 1.3; background: none; border: 0; border-radius: .3em; cursor: pointer; }
+.bscus-chooser button:hover, .bscus-chooser button:focus-visible { background: #dce7f0; }
+@supports not selector(:has(a)) {
+	.bscus-pick input, .bscus-swatch input { position: static; opacity: 1; width: auto; height: auto; }
+}
+
+/* Staff and settings */
+.bscus-remove { display: inline-flex; flex-wrap: wrap; gap: .4em; align-items: center; margin: .5em 0 0; }
+.bscus-find { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
+.bscus-total { margin-left: auto; opacity: .8; }
+.bscus-table { width: 100%; }
+.bscus-table td, .bscus-table th { padding: .45em .6em; vertical-align: top; }
+.bscus-tabs { display: flex; flex-wrap: wrap; gap: .3em; margin: .5em 0; }
+.button.bscus-open { float: none !important; }
+.bscus-rows { overflow-x: auto; }
+.bscus-small { width: 3.8em; }
+.bscus-wide { width: 100%; min-width: 9em; box-sizing: border-box; }
+.bscus-nowrap { white-space: nowrap; }
+.bscus-actions { display: flex; justify-content: flex-end; margin: .6em 0; }

@@ -57,6 +57,12 @@ function skc_illegal_guest_permissions()
 	$context['non_guest_permissions'] = array_merge($context['non_guest_permissions'], array('skc_post', 'skc_moderate'));
 }
 
+/** integrate_post_ban_permissions: a ban from posting, or a mute, covers this mod too. */
+function skc_post_ban_permissions(&$denied_permissions)
+{
+	$denied_permissions = array_merge($denied_permissions, array('skc_post', 'skc_moderate'));
+}
+
 function skc_admin_areas(&$admin_areas)
 {
 	global $txt;

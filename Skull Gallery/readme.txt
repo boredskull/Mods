@@ -1,7 +1,12 @@
-[size=5][b]Skull Gallery 1.2.0[/b][/size]
+[size=5][b]Skull Gallery 1.2.1[/b][/size]
 for SMF 2.1.x, by [url=https://boredskull.net]BoredSkull[/url]
 
 Skull Gallery adds photo, video and audio albums to your forum. Members can share a weekend’s photos in a personal album, follow other photographers and embed gallery media in a topic. Staff can organise site albums and bring pictures across from existing topics or an older gallery.
+
+[b]New in 1.2.1[/b]
+[list]
+[li]Security: members who are banned from posting, or muted by the warning system, can no longer upload or edit media, comment or edit comments, tag members, or make albums and collections.[/li]
+[/list]
 
 [b]New in 1.2.0[/b]
 [list]

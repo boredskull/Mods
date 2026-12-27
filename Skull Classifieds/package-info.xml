@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullClassifieds</id>
 	<name>Skull Classifieds</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1 - 2.1.99">
@@ -21,6 +21,7 @@
 		<hook hook="integrate_actions" function="skc_actions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_menu_buttons" function="skc_buttons" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_load_permissions" function="skc_permissions" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_post_ban_permissions" function="skc_post_ban_permissions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="skc_illegal_guest_permissions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_admin_areas" function="skc_admin_areas" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_alert_types" function="skc_alert_types" file="$sourcedir/SkullClassifieds.php" />
@@ -30,7 +31,7 @@
 		<redirect url="?action=admin;area=classifieds" timeout="3000">installed.txt</redirect>
 	</install>
 
-	<upgrade from="1.0.0 - 1.1.2" for="2.1 - 2.1.99">
+	<upgrade from="1.0.0 - 1.2.0" for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="false">README.md</readme>
 		<require-file name="SkullClassifieds.php" destination="$sourcedir" />
 		<require-file name="SkullClassifieds-Subs.php" destination="$sourcedir" />
@@ -44,6 +45,7 @@
 		<hook hook="integrate_actions" function="skc_actions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_menu_buttons" function="skc_buttons" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_load_permissions" function="skc_permissions" file="$sourcedir/SkullClassifieds.php" />
+		<hook hook="integrate_post_ban_permissions" function="skc_post_ban_permissions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="skc_illegal_guest_permissions" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_admin_areas" function="skc_admin_areas" file="$sourcedir/SkullClassifieds.php" />
 		<hook hook="integrate_alert_types" function="skc_alert_types" file="$sourcedir/SkullClassifieds.php" />
@@ -58,6 +60,7 @@
 		<hook hook="integrate_actions" function="skc_actions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_menu_buttons" function="skc_buttons" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_load_permissions" function="skc_permissions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
+		<hook hook="integrate_post_ban_permissions" function="skc_post_ban_permissions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="skc_illegal_guest_permissions" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_admin_areas" function="skc_admin_areas" file="$sourcedir/SkullClassifieds.php" reverse="true" />
 		<hook hook="integrate_alert_types" function="skc_alert_types" file="$sourcedir/SkullClassifieds.php" reverse="true" />

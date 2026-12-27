@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0: the endpoints. Each handler returns array(status, data).
+ * BoredSkull API & Webhooks 1.1.1: the endpoints. Each handler returns array(status, data).
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');
@@ -418,9 +418,10 @@ function BSAPI_create($board_id, $topic, $subject, $body, $federate, $ctx = arra
 		if ($topic['locked'] && !allowedTo('moderate_board', $board_id))
 			throw new BSAPI_Error(403, 'topic_locked', 'Topic is locked');
 		$own = (int) $topic['id_member_started'] === (int) $user_info['id'];
-		if (allowedTo('post_reply_any', $board_id) || ($own && allowedTo('post_reply_own', $board_id)))
+		$can = allowedTo('post_reply_any', $board_id) || ($own && allowedTo('post_reply_own', $board_id));
+		if ($can && !BSAPI_posting_moderated())
 			$approved = true;
-		elseif (allowedTo('post_unapproved_replies_any', $board_id) || ($own && allowedTo('post_unapproved_replies_own', $board_id)))
+		elseif ($can || allowedTo('post_unapproved_replies_any', $board_id) || ($own && allowedTo('post_unapproved_replies_own', $board_id)))
 			$approved = false;
 		else
 			throw new BSAPI_Error(403, 'forbidden', 'You cannot reply in this topic');
@@ -429,9 +430,10 @@ function BSAPI_create($board_id, $topic, $subject, $body, $federate, $ctx = arra
 	}
 	else
 	{
-		if (allowedTo('post_new', $board_id))
+		$can = allowedTo('post_new', $board_id);
+		if ($can && !BSAPI_posting_moderated())
 			$approved = true;
-		elseif (allowedTo('post_unapproved_topics', $board_id))
+		elseif ($can || allowedTo('post_unapproved_topics', $board_id))
 			$approved = false;
 		else
 			throw new BSAPI_Error(403, 'forbidden', 'You cannot start topics in this board');

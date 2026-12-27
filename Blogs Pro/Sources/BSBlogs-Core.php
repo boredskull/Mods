@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -1024,10 +1024,22 @@ function BSBlogs_CanSeeAll($blog)
 	return allowedTo('bsblog_moderate') || (!$user_info['is_guest'] && ($blog['id_member'] == $user_info['id'] || !empty($blog['is_author'])));
 }
 
+/**
+ * SMF's own test for members who may read but not post: banned from posting, or muted by a warning.
+ * For things allowed by role or ownership, which integrate_post_ban_permissions can't take away.
+ */
+function BSBlogs_PostingBanned()
+{
+	global $user_info, $modSettings;
+
+	return empty($user_info['is_admin'])
+		&& (isset($_SESSION['ban']['cannot_post']) || (!empty($modSettings['warning_mute']) && $modSettings['warning_mute'] <= $user_info['warning']));
+}
+
 /** Can write in this blog. Locked blogs are moderator-only. */
 function BSBlogs_CanPost($blog)
 {
-	return BSBlogs_CanManageSettings($blog) || (!empty($blog['is_author']) && in_array($blog['status'], array(0, 1)));
+	return BSBlogs_CanManageSettings($blog) || (!empty($blog['is_author']) && !BSBlogs_PostingBanned() && in_array($blog['status'], array(0, 1)));
 }
 
 /** Can edit or delete this entry. Co-authors look after their own, the blog's owner after all of them. */

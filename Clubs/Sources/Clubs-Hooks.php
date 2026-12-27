@@ -10,7 +10,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -27,7 +27,7 @@ spl_autoload_register(function ($class)
 
 class Clubs_Hooks
 {
-	const VERSION = '1.2.0';
+	const VERSION = '1.2.1';
 
 	public static function actions(&$actionArray)
 	{

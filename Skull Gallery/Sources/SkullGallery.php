@@ -18,7 +18,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -26,7 +26,7 @@ if (!defined('SMF'))
 
 class SkullGallery
 {
-	const VERSION = '1.2.0';
+	const VERSION = '1.2.1';
 
 	// Album privacy
 	const PRIV_EVERYONE = 0;
@@ -518,6 +518,18 @@ class SkullGallery
 	}
 
 	/**
+	 * SMF's own test for members who may read but not post: banned from posting, or muted by a warning.
+	 * For things allowed by role or ownership, which integrate_post_ban_permissions can't take away.
+	 */
+	public static function postingBanned()
+	{
+		global $user_info, $modSettings;
+
+		return empty($user_info['is_admin'])
+			&& (isset($_SESSION['ban']['cannot_post']) || (!empty($modSettings['warning_mute']) && $modSettings['warning_mute'] <= $user_info['warning']));
+	}
+
+	/**
 	 * Staff, the owner of a member album, or a club leader.
 	 */
 	public static function canManageAlbum(array $album)
@@ -528,7 +540,7 @@ class SkullGallery
 		if ($album['id_club'] > 0)
 		{
 			require_once(__DIR__ . '/SkullGallery-Integrations.php');
-			return SkullGalleryIntegrations::clubIsLeader($album['id_club']) || allowedTo('admin_forum');
+			return (SkullGalleryIntegrations::clubIsLeader($album['id_club']) && !self::postingBanned()) || allowedTo('admin_forum');
 		}
 
 		return self::isAlbumOwner($album) && allowedTo('mg_manage_own');
@@ -1254,6 +1266,12 @@ class SkullGallery
 			isset($context['non_guest_permissions']) ? $context['non_guest_permissions'] : array(),
 			array('mg_upload', 'mg_create_album', 'mg_comment', 'mg_rate', 'mg_manage_own', 'mg_autoapprove', 'mg_tag_members', 'mg_moderate')
 		);
+	}
+
+	/** integrate_post_ban_permissions: a ban from posting, or a mute, covers this mod too. */
+	public static function hookPostBanPermissions(&$denied_permissions)
+	{
+		$denied_permissions = array_merge($denied_permissions, array('mg_upload', 'mg_create_album', 'mg_comment', 'mg_manage_own', 'mg_tag_members', 'mg_moderate'));
 	}
 
 	public static function hookAdminAreas(&$admin_areas)

@@ -1,5 +1,5 @@
 <?php
-// BoredSkull API & Webhooks 1.1.0 - English. ISC licence.
+// BoredSkull API & Webhooks 1.1.1 - English. ISC licence.
 
 $txt['bsapi_title'] = 'API & Webhooks';
 $txt['bsapi_desc'] = 'A REST API for your forum and the BoredSkull ecosystem, with signed webhooks. Every key acts as a real member and can never do more than that member is allowed to.';

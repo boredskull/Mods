@@ -1,5 +1,5 @@
 <?php
-/** Shared Drafts 1.2.0: the draft list, editor, revisions and discussion. ISC licence. */
+/** Shared Drafts 1.2.1: the draft list, editor, revisions and discussion. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 require_once(__DIR__.'/SharedDrafts.php');
 define('BSD_PER_PAGE', 25);
@@ -20,10 +20,12 @@ function BSD_board_gone($id) { global $user_info; return !empty($user_info['is_a
 function BSD_can_read_board($id) { return isset(BSD_visible_boards()[(int)$id]) || BSD_board_gone($id); }
 function BSD_board_name($id) { $boards=BSD_visible_boards(); return isset($boards[(int)$id]) ? un_htmlspecialchars($boards[(int)$id]['name']) : BSD_text(BSD_board_gone($id) ? 'deleted_board' : 'unavailable_board'); }
 function BSD_board_exists($id) { $boards=BSD_visible_boards(); return isset($boards[(int)$id]) && $boards[(int)$id]['redirect']===''; }
+/** Every use is about writing. boardsAllowedTo() doesn't know about bans from posting or mutes, so they're checked here. */
 function BSD_board_allowed($permission,$board)
 {
- global $user_info; static $cache=array();
+ global $user_info,$modSettings; static $cache=array();
  if (!empty($user_info['is_admin'])) return true;
+ if (isset($_SESSION['ban']['cannot_post']) || (!empty($modSettings['warning_mute']) && $modSettings['warning_mute'] <= $user_info['warning'])) return false;
  if (!isset($cache[$permission])) $cache[$permission]=array_map('intval',boardsAllowedTo($permission));
  return in_array(0,$cache[$permission],true) || in_array((int)$board,$cache[$permission],true);
 }

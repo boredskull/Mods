@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -714,7 +714,7 @@ class Clubs_Pages
 
 	protected static function canCreateEvent(array $club)
 	{
-		if (!Clubs::calendarEnabled() || $club['status'] !== 'active' || $club['id_board'] <= 0)
+		if (!Clubs::calendarEnabled() || $club['status'] !== 'active' || $club['id_board'] <= 0 || Clubs::postingBanned())
 			return false;
 
 		if (Clubs::isLeader($club))
@@ -825,6 +825,8 @@ class Clubs_Pages
 		checkSession();
 		is_not_guest();
 		isAllowedTo('clubs_join');
+		if (Clubs::postingBanned())
+			fatal_lang_error('clubs_error_not_allowed', false);
 
 		$club = self::requireClub();
 		$role = Clubs::role($club['id_club']);
@@ -1001,6 +1003,8 @@ class Clubs_Pages
 		checkSession();
 		$club = self::requireClub();
 		self::requireLeader($club);
+		if (Clubs::postingBanned())
+			fatal_lang_error('clubs_error_not_allowed', false);
 
 		$found = self::findMembers(isset($_POST['names']) ? $_POST['names'] : '');
 		$invited = array();
@@ -1038,6 +1042,8 @@ class Clubs_Pages
 		checkSession();
 		$club = self::requireClub();
 		self::requireLeader($club);
+		if (Clubs::postingBanned())
+			fatal_lang_error('clubs_error_not_allowed', false);
 
 		$errors = array();
 		$data = self::readForm($errors, $club);
@@ -1106,6 +1112,8 @@ class Clubs_Pages
 		checkSession();
 		$club = self::requireClub();
 		self::requireLeader($club);
+		if (Clubs::postingBanned())
+			fatal_lang_error('clubs_error_not_allowed', false);
 
 		$extra = count(Clubs::clubBoards($club['id_club'])) - 1;
 		if ($extra >= (int) Clubs::setting('max_boards', 3) || $club['id_board'] <= 0)

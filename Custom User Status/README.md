@@ -1,6 +1,36 @@
-# Custom User Status 1.1.1 (BoredSkull)
+# Custom User Status 1.2.1 (BoredSkull)
 
-Standalone SMF 2.1.x mod. Members set a short status with an optional emoji, an end time and an Away flag. Statuses show on topic posts, personal messages and profile summaries. Admins choose the limits, the placement, quick-status presets and who can set or remove statuses.
+Standalone SMF 2.1.x mod. Members pick a mood and write a short status, with an emoji, an end time and an Away flag if they like. Statuses show on topic posts, personal messages and profile summaries, on a page of their own and, if you want, on the board index. Admins make the moods and quick statuses, and choose the limits, the placement and who can set or remove statuses.
+
+## New in 1.2.1
+- Security: members who are banned from posting, or muted by the warning system, can no longer set or change a status. A status they already had stays until it ends or staff remove it.
+
+## New in 1.2.0
+**New**
+- **Moods:** members pick one from a grid, and it shows as a coloured badge with its meaning on hover. Twelve are included. Admins add, change, order, switch off or delete them under the **Moods** tab. A mood works on its own or with a message, an end time and Away.
+- **Colours:** members can choose the colour of their badge, from ten or any other. The text turns dark or light to stay readable. Can be switched off.
+- **Emoji chooser** next to every emoji box, for members and in the settings.
+- **Everybody's statuses** at `index.php?action=statuses`, with counts and a filter for each mood and for Away. For everybody who can see the member list. Can be switched off.
+- **Board index:** how many members have each mood, in the info centre. Off by default.
+- **Away notice** above the form when you write a personal message to somebody who is away.
+- **My status** in the menu under your name.
+- **Quick statuses** have a proper form instead of lines to type. A quick status leaves the mood as it is.
+- **Show statuses to guests** can be switched off.
+- Moderation search finds moods as well.
+
+**Fixes**
+- On MySQL and MariaDB without utf8mb4 (SMF's usual setup), emoji showed as codes such as `&#127861;`, quick statuses lost their emoji, and long emoji or several in a message stopped with a database error.
+- "Away until Today" showed the HTML of the bold text.
+- Names with `&` were shown wrongly in the Moderation Center, and couldn't be found by searching.
+- The settings page lit up the wrong tab.
+
+**Efficiency**
+- Statuses are read along with the member, so topics need 0 extra queries (was 1) and a page of personal messages 0 (was one for each sender).
+- The stylesheet only loads where statuses are shown. The mod's code is split, so pages load 15 KB or nothing, instead of 29 KB on every page.
+
+**For developers**
+- `integrate_bscus_status_changed` rows also have `mood` and `color`. The REST API event has `mood`. New Automation Rules trigger: `bscus_mood_set`.
+- The functions that save statuses are now in `BoredSkullCustomStatusPages.php`. `BSCUS_away_info()`, `BSCUS_record()` and `BSCUS_status_html()` are where they were.
 
 ## New in 1.1.1
 **Fixes**
@@ -34,7 +64,7 @@ Standalone SMF 2.1.x mod. Members set a short status with an optional emoji, an 
 - **Ecosystem:** `integrate_bscus_status_changed($member, $row|null, $by)`, REST API event `member.status_changed`, Automation Rules trigger `bscus_away_set`.
 
 ## Installation
-Install with SMF Package Manager. After installation, SMF redirects to Admin > Configuration > Modification Settings > Custom User Status. Enable the mod there; it starts disabled by design. There is no separate Configuration entry. Members edit their own status under Profile > Modify Profile > Custom User Status. Only the owner can edit a status; staff with the remove permission see it on the same page with a Remove button instead. Use Clear status to remove all four fields.
+Install with SMF Package Manager. After installation, SMF redirects to Admin > Configuration > Modification Settings > Custom User Status. Enable the mod there; it starts disabled by design. There is no separate Configuration entry. Members edit their own status under Profile > Modify Profile > Custom User Status. Only the owner can edit a status; staff with the remove permission see it on the same page with a Remove button instead. Use Clear status to remove everything.
 
 ## Mentions Expanded integration
 Away is a standalone status indicator. Standard SMF mentions and Mentions Expanded 1.1.0 do not consume away information. The warning-specific help text is hidden unless an enabled, compatible extension explicitly advertises working warning support. Notifications are never suppressed.
@@ -48,14 +78,14 @@ Away is a standalone status indicator. Standard SMF mentions and Mentions Expand
 Edits require a logged-in profile owner and SMF post-session verification. Member text is HTML-escaped on output; expired statuses are hidden immediately and removed by daily maintenance. No permission, moderation or account status is altered. No external services are contacted.
 
 ## Upgrade and uninstall
-- Back up the forum and database before changing packages. Direct Package Manager upgrade is available from 1.0.7 through 1.1.0. Earlier 1.0.x versions should be uninstalled first without removing data, then install 1.1.1, to avoid leaving old hook registrations behind.
+- Back up the forum and database before changing packages. Direct Package Manager upgrade is available from 1.0.7 through 1.2.0. Earlier 1.0.x versions should be uninstalled first without removing data, then install 1.2.0, to avoid leaving old hook registrations behind.
 - Normal uninstall preserves the status table and settings. Select SMF's **Remove all data** option only if you want to permanently delete all member statuses, this mod's settings, its permissions and its alerts. This action is not reversible without a backup.
 - Uses SMF's portable table API with `ignore` for existing tables. Existing records and settings are not overwritten.
 
 ## Known limits and staging verification
 - From 1.1.0, "Today", "This week" and chosen dates end at 23:59:59 in the member's own time zone (forum time zone if they have none). Statuses saved by 1.0.x keep their stored expiry. The daily cleanup removes expired records; display filters expired statuses independently.
 - Profile summary, topic and PM display use standard SMF custom-field placements. Custom themes (including bsmodern) must render those placements; verify on staging.
-- SMF's database package API supports MySQL/MariaDB and PostgreSQL; live database installation and upgrade testing is still required. Four-byte emoji require a database and connection that support full Unicode (utf8mb4 on MySQL/MariaDB).
+- SMF's database package API supports MySQL/MariaDB and PostgreSQL; both have been tested. Emoji work with or without utf8mb4.
 - The mention-warning capability hooks are unchanged. Mentions Expanded still requires its own consumer implementation.
 - PHP validation counts Unicode code points, not grapheme clusters. Multi-code-point emoji sequences count as multiple characters.
 

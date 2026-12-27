@@ -1,5 +1,5 @@
 <?php
-/** Shared Drafts 1.2.0 settings page. ISC licence. */
+/** Shared Drafts 1.2.1 settings page. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 require_once(__DIR__.'/SharedDrafts.php');
 

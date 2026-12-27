@@ -1,5 +1,5 @@
 <?php
-/** Knowledge Base 1.1.0 pages/actions - BoredSkull 2026, ISC. */
+/** Knowledge Base 1.1.1 pages/actions - BoredSkull 2026, ISC. */
 if (!defined('SMF'))
     die('No direct access');
 

@@ -1,6 +1,10 @@
-# Skull Classifieds 1.2.0
+# Skull Classifieds 1.2.1
 
 A marketplace for SMF 2.1.x from BoredSkull.net. ISC licence. Build your forum, your way!
+
+## What's new in 1.2.1
+
+- Security: members who are banned from posting, or muted by the warning system, can no longer post or edit listings, make offers, bid or buy. Orders already placed can still be paid.
 
 ## What's new in 1.2.0
 
@@ -28,7 +32,7 @@ SMF 2.1.x, PHP 7.0 or newer with GD (photos) and cURL (Stripe), and a transactio
 
 Upload the ZIP under Admin → Package Manager and install it. Settings live under **Configuration → Skull Classifieds** (General, Categories, Payments).
 
-**Upgrading from 1.0.0 – 1.1.2:** choose Upgrade in Package Manager (or uninstall *without* ticking "remove data", then install 1.2.0). The installer:
+**Upgrading from 1.0.0 – 1.2.0:** choose Upgrade in Package Manager (or uninstall *without* ticking "remove data", then install 1.2.1). The installer:
 
 - adds the new columns and tables
 - moves categories from the old comma-separated setting into a table, so renaming one never orphans listings

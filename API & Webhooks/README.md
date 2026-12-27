@@ -1,4 +1,4 @@
-# BoredSkull API & Webhooks v1.1.0
+# BoredSkull API & Webhooks v1.1.1
 
 SMF 2.1.x, PHP 7.0+, MySQL/MariaDB or PostgreSQL, ISC licence. A REST API for your forum and the whole BoredSkull ecosystem, with signed webhooks, a Federation bridge and an Automation Rules bridge.
 
@@ -154,6 +154,10 @@ Install over 1.0.0. Keys, webhooks, logs and settings are kept. From a 1.0.0 tes
 
 ## Files
 BSApi.php holds only the hooks, and is all an ordinary page loads. BSApiServer.php (keys, dispatch, helpers), BSApiRoutes.php (endpoints), BSApiWebhooks.php (events and delivery), BSApiLikes.php and BSApiAdmin.php load when needed. Modules can go on calling `BSAPI_event()` anywhere and the helpers in route handlers.
+
+## Changes in 1.1.1
+- Security: a key whose owner is banned from posting, or muted by the warning system, can no longer create, edit, delete or moderate topics and posts. The API answers 403 `posting_banned`. Reading and liking still work.
+- Security: posts through the API by a member whose posts need approval because of a warning now wait for approval, as they do on the forum.
 
 ## Changes in 1.1.0
 - Fixed: using a key moved its owner's last visit on, so an app checking for news kept emptying their unread list.

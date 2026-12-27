@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info.dtd">
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
- <id>boredskull:shared-drafts</id><name>Shared Drafts</name><version>1.2.0</version><type>modification</type><author>BoredSkull</author>
+ <id>boredskull:shared-drafts</id><name>Shared Drafts</name><version>1.2.1</version><type>modification</type><author>BoredSkull</author>
  <install for="2.1 - 2.1.99">
   <readme parsebbc="false">README.md</readme>
   <license type="file">LICENSE.txt</license>
@@ -21,7 +21,7 @@
   <hook hook="integrate_daily_maintenance" function="BSD_daily" file="$sourcedir/SharedDrafts.php" />
   <redirect url="?action=admin;area=modsettings;sa=bsd" timeout="1500" />
  </install>
- <upgrade from="1.0.1-1.1.0" for="2.1 - 2.1.99">
+ <upgrade from="1.0.1-1.2.0" for="2.1 - 2.1.99">
   <readme parsebbc="false">README.md</readme>
   <require-file name="Sources/SharedDrafts.php" destination="$sourcedir" />
   <require-file name="Sources/SharedDrafts-Workspace.php" destination="$sourcedir" />

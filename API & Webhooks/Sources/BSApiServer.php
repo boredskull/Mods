@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0: keys, the registry, dispatch and the helpers route handlers use.
+ * BoredSkull API & Webhooks 1.1.1: keys, the registry, dispatch and the helpers route handlers use.
  * ISC licence.
  */
 if (!defined('SMF')) die('No direct access');
@@ -726,6 +726,9 @@ function BSAPI_dispatch()
 			$GLOBALS['bsapi_key'] = $key;
 			if ($route[3] !== null && !in_array($route[3], $key['scope_list'], true))
 				throw new BSAPI_Error(403, 'missing_scope', 'This key lacks the scope: ' . $route[3]);
+			// Likes stay possible, as they do on the forum.
+			if ($method !== 'GET' && in_array($route[3], array('write:posts', 'moderate'), true) && substr($route[1], -5) !== '/like' && BSAPI_posting_banned())
+				throw new BSAPI_Error(403, 'posting_banned', 'The key owner is banned from posting');
 		}
 
 		$body = $method === 'GET' ? array() : BSAPI_body();
@@ -1001,6 +1004,24 @@ function BSAPI_flood($type, $ctx)
 	require_once($sourcedir . '/Security.php');
 	if (spamProtection($type, true))
 		throw new BSAPI_Error(429, 'flood_control', 'Please wait a few seconds before posting again');
+}
+
+/**
+ * Banned from posting, or muted by a warning. SMF takes the posting permissions away for the page's own
+ * board only: allowedTo() with a board reads them from the database again, where they are still granted.
+ */
+function BSAPI_posting_banned()
+{
+	global $user_info, $modSettings;
+	return empty($user_info['is_admin'])
+		&& (isset($_SESSION['ban']['cannot_post']) || (!empty($modSettings['warning_mute']) && $modSettings['warning_mute'] <= $user_info['warning']));
+}
+
+/** Under moderation by a warning: SMF lets these members post, but only for approval. */
+function BSAPI_posting_moderated()
+{
+	global $user_info, $modSettings;
+	return empty($user_info['is_admin']) && !empty($modSettings['warning_moderate']) && $modSettings['warning_moderate'] <= $user_info['warning'];
 }
 
 /** Throws 403 unless the member has one of the permissions on the board. */

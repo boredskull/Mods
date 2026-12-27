@@ -1,4 +1,4 @@
-# Board Downloads 1.5.0
+# Board Downloads 1.5.1
 
 Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Use forum topics and attachments in Board mode or manage a separate catalogue in Traditional mode.
 
@@ -13,6 +13,10 @@ Board Downloads is a free, ISC-licensed SMF 2.1.x modification by BoredSkull. Us
 - In the catalogue, administrators can create categories with explicit group IDs. Blank means administrators only; `*` means everyone with catalogue permission. `-1` is guests and `0` regular members. Category parent links organise the catalogue; ACLs are independent and not inherited.
 - Create a listing, upload one or more releases, and set status to Published (or choose a future UTC time) from the author/moderation dashboard. Admin approval is required for non-admin submissions and edits. Non-admin uploads or edits of a published listing move it to Pending; drafts stay drafts until explicitly submitted. Administrators can restore recycled entries via the dashboard. Recycle bin preserves files; it does not free disk space.
 - Download counters count initiated public transfers, not completed transfers. Owner/admin inspection downloads and HEAD requests do not count. SHA-256 is generated on upload; the current download path checks the stored byte size, not a repeated full hash. No automatic malware scanning is included.
+
+## Changed in 1.5.1
+
+- Security: members who are banned from posting, or muted by the warning system, can no longer submit or edit downloads, or upload releases.
 
 ## Changed in 1.5.0
 

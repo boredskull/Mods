@@ -734,7 +734,7 @@ class SkullGalleryBrowse
 				'time' => timeformat($row['created']),
 				'modified' => $row['modified'] ? timeformat($row['modified']) : '',
 				'approved' => !empty($row['approved']),
-				'can_edit' => $canSeeUnapproved || ($own && ($editMinutes === 0 || time() - (int) $row['created'] < $editMinutes * 60)),
+				'can_edit' => $canSeeUnapproved || ($own && !SkullGallery::postingBanned() && ($editMinutes === 0 || time() - (int) $row['created'] < $editMinutes * 60)),
 				'can_delete' => $canSeeUnapproved || ($own && allowedTo('mg_manage_own')) || SkullGallery::canEditMedia($media),
 				'can_report' => $me > 0 && !$own,
 			);

@@ -1274,7 +1274,7 @@ class SkullGalleryManage
 		$media = self::requireMedia($c['id_media']);
 		$album = SkullGallery::album($media['id_album']);
 
-		$own = SkullGallery::me() > 0 && $c['id_member'] === SkullGallery::me();
+		$own = SkullGallery::me() > 0 && $c['id_member'] === SkullGallery::me() && !SkullGallery::postingBanned();
 		$minutes = (int) SkullGallery::setting('mg_comment_edit_minutes', 0);
 		if (!SkullGallery::canManageAlbum($album) && !($own && ($minutes === 0 || time() - $c['created'] < $minutes * 60)))
 			SkullGallery::fail('mg_err_permission');
@@ -1602,6 +1602,8 @@ class SkullGalleryManage
 		$id = isset($_REQUEST['id']) ? (int) $_REQUEST['id'] : 0;
 		$c = $id > 0 ? SkullGalleryBrowse::loadCollection($id) : null;
 		if ($id > 0 && (empty($c) || ((int) $c['id_member'] !== SkullGallery::me() && !SkullGallery::isStaff())))
+			SkullGallery::fail('mg_err_permission');
+		if (SkullGallery::postingBanned())
 			SkullGallery::fail('mg_err_permission');
 
 		if (isset($_POST['save']))

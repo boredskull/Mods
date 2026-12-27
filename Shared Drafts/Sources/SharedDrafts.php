@@ -1,11 +1,11 @@
 <?php
 /**
- * BoredSkull Shared Drafts 1.2.0 - ISC licence.
+ * BoredSkull Shared Drafts 1.2.1 - ISC licence.
  * Hooks and access checks only. SMF loads this file on every page, so the rest lives in
  * SharedDrafts-Workspace.php, SharedDrafts-Publish.php and SharedDrafts-Admin.php.
  */
 if (!defined('SMF')) die('No direct access');
-define('BSD_VERSION', '1.2.0');
+define('BSD_VERSION', '1.2.1');
 
 function BSD_language() { loadLanguage('SharedDrafts'); }
 function BSD_text($key) { global $txt; return $txt['bsd_'.$key] ?? $key; }

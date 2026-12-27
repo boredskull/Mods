@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0: likes. ISC licence.
+ * BoredSkull API & Webhooks 1.1.1: likes. ISC licence.
  *
  * SMF's Likes class is written for the like button. This runs the same code for an
  * API call: same checks, same alerts, same hooks for other mods, no HTML at the end.

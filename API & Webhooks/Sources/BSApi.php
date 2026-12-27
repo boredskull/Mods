@@ -1,6 +1,6 @@
 <?php
 /**
- * BoredSkull API & Webhooks 1.1.0
+ * BoredSkull API & Webhooks 1.1.1
  * ISC licence. SMF 2.1.x, PHP 7.0+.
  *
  * The part every page loads: hooks only. The API itself is in BSApiServer.php and
@@ -9,7 +9,7 @@
  */
 if (!defined('SMF')) die('No direct access');
 
-define('BSAPI_VERSION', '1.1.0');
+define('BSAPI_VERSION', '1.1.1');
 
 function BSAPI_is_api_request()
 {

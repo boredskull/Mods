@@ -1,6 +1,6 @@
 <?php
 /**
- * Board Downloads 1.5.0 for SMF 2.1.x.
+ * Board Downloads 1.5.1 for SMF 2.1.x.
  * Settings, permissions and credits.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -51,6 +51,12 @@ class BoredBoardDownloads_Admin extends BoredBoardDownloads_Pages
         global $context;
         if (!in_array('bd_submit', $context['non_guest_permissions'], true))
             $context['non_guest_permissions'][] = 'bd_submit';
+    }
+
+    /** integrate_post_ban_permissions: a ban from posting, or a mute, covers this mod too. */
+    public static function hooksPostBanPermissions(&$denied_permissions)
+    {
+        $denied_permissions = array_merge($denied_permissions, array('bd_submit'));
     }
 
     public static function hooksCredits()

@@ -1,6 +1,6 @@
 <?php
 /**
- * Skull Portal 1.2.0 - BoredSkull. ISC License.
+ * Skull Portal 1.2.1 - BoredSkull. ISC License.
  * Loads and shows blocks, on the portal and on the forum's pages.
  * Public extension hooks: integrate_skullportal_blocks(&$types),
  * integrate_skullportal_block_output(&$html, $block, $page).
@@ -136,9 +136,22 @@ function skullportal_types($extensions = true)
     return $types;
 }
 
+/** BBCode only: HTML is shown as text, the way posts show it. HTML has a block type of its own. */
 function skullportal_render_bbc($block)
 {
-    return parse_bbc($block['content'], true, 'skullportal' . $block['id_block']);
+    global $sourcedir;
+    // [html] would let markup back in.
+    $content = (string) $block['content'];
+    while (preg_match('~\[/?html\]~i', $content))
+        $content = preg_replace('~\[/?html\]~i', '', $content);
+    $content = skullportal_esc($content);
+    // SMF cleans link addresses when a post is saved. That code is only loaded when a link isn't an ordinary one.
+    if (preg_match('~\[(?:i?url|ftp)\b~i', $content) && strpos(str_ireplace(array('http://', 'https://', 'mailto:'), '', $content), ':') !== false)
+    {
+        require_once($sourcedir . '/Subs-Post.php');
+        fixTags($content);
+    }
+    return parse_bbc($content, true, 'skullportal' . $block['id_block']);
 }
 
 function skullportal_render_text($block)

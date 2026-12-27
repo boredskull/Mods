@@ -1,4 +1,4 @@
-# Shared Drafts 1.2.0
+# Shared Drafts 1.2.1
 BoredSkull Mods Ecosystem | SMF 2.1.x | PHP 7.3 or newer | ISC
 
 A private place for your staff to write topics together before anybody else sees them.
@@ -46,6 +46,9 @@ Drafts are kept unless you tick SMF's option to remove all data.
 - `integrate_bsd_before_publish(&$allow, &$draft)` can stop a publication or change its subject and body.
 - `integrate_bsd_after_publish($id_draft, $id_topic, $draft)` runs once the topic exists.
 - From 1.2.0, `SharedDrafts.php` holds only the hooks and access checks. Other functions are in `SharedDrafts-Workspace.php`, `-Publish.php` and `-Admin.php`.
+
+## 1.2.1
+- Security: staff who are banned from posting, or muted by the warning system, can no longer write, change or publish drafts.
 
 ## 1.2.0
 Fixed

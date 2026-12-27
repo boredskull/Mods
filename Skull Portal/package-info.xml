@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" version="2.1">
  <id>boredskull:skullportal</id>
  <name>Skull Portal</name>
- <version>1.2.0</version>
+ <version>1.2.1</version>
  <type>modification</type>
  <license>https://opensource.org/license/isc-license-txt</license>
  <install for="2.1 - 2.1.99">
@@ -29,7 +29,7 @@
   <!-- SMF Package Manager displays its completion page before following this link. -->
   <redirect url="?action=admin;area=skullportal" timeout="3000" />
  </install>
- <upgrade from="1.0.0-1.1.0" for="2.1 - 2.1.99">
+ <upgrade from="1.0.0-1.2.0" for="2.1 - 2.1.99">
   <require-file name="Sources/SkullPortal.php" destination="$sourcedir" />
   <require-file name="Sources/SkullPortal-Blocks.php" destination="$sourcedir" />
   <require-file name="Sources/SkullPortalAdmin.php" destination="$sourcedir" />

@@ -1,5 +1,5 @@
 <?php
-/** BoredSkull API & Webhooks 1.1.0 installer. ISC licence. Safe to run again (upgrades from test builds). */
+/** BoredSkull API & Webhooks 1.1.1 installer. ISC licence. Safe to run again (upgrades from test builds). */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');

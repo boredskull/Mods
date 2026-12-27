@@ -1,6 +1,6 @@
 <?php
 /**
- * Knowledge Base 1.1.0 - standalone SMF 2.1.x knowledge articles.
+ * Knowledge Base 1.1.1 - standalone SMF 2.1.x knowledge articles.
  * The small part that loads on every page. The rest loads when it's needed.
  * Copyright (c) 2026 BoredSkull. ISC licence.
  */
@@ -9,7 +9,7 @@ if (!defined('SMF'))
 
 class BoredKnowledgeBase
 {
-    const VERSION = '1.1.0';
+    const VERSION = '1.1.1';
     const PAGE_SIZE = 20;
 
     public static function setting($name, $default = 0)

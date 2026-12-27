@@ -1,4 +1,4 @@
-[size=14pt][b]Blogs Pro[/b][/size] 1.2.0 for SMF 2.1
+[size=14pt][b]Blogs Pro[/b][/size] 1.2.1 for SMF 2.1
 by [url=https://boredskull.net]BoredSkull[/url] - ISC License
 
 A full blogging system for SMF 2.1: proper member and staff blogs with their own pages, not just boards dressed up as blogs. 100% hook-based, so no core file edits. Needs PHP 7.3 or newer.
@@ -67,6 +67,11 @@ From 1.2.0 BSBlogs.php holds only the hooks. Include BSBlogs-Core.php if you cal
 Tick "Remove all data associated with this modification" to drop the blog tables, settings, permissions and alerts. Leave it unticked to keep everything for a reinstall.
 
 [b]Changelog[/b]
+1.2.1
+[list]
+[li]Security: members who are banned from posting, or muted by the warning system, can no longer start blogs, write or edit entries (co-authors included), or comment[/li]
+[/list]
+
 1.2.0 - renamed from Blogs to Blogs Pro
 [list]
 [li]Security: a cover image address could carry styles that changed the page for every reader[/li]

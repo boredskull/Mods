@@ -1,5 +1,5 @@
 <?php
-/** Skull Portal 1.2.0 installer. Executed by the SMF package manager. Existing blocks and settings are kept. */
+/** Skull Portal 1.2.1 installer. Executed by the SMF package manager. Existing blocks and settings are kept. */
 if (!defined('SMF')) die('No direct access');
 global $smcFunc, $modSettings;
 db_extend('packages');

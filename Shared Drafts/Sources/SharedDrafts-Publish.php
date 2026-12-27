@@ -1,5 +1,5 @@
 <?php
-/** Shared Drafts 1.2.0: publishing, and recovering a publication that was interrupted. ISC licence. */
+/** Shared Drafts 1.2.1: publishing, and recovering a publication that was interrupted. ISC licence. */
 if (!defined('SMF')) die('No direct access');
 require_once(__DIR__.'/SharedDrafts-Workspace.php');
 

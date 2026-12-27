@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:SkullGallery</id>
 	<name>Skull Gallery</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -28,6 +28,7 @@
 		<hook hook="integrate_actions" function="SkullGallery::hookActions" />
 		<hook hook="integrate_menu_buttons" function="SkullGallery::hookMenuButtons" />
 		<hook hook="integrate_load_permissions" function="SkullGallery::hookPermissions" />
+		<hook hook="integrate_post_ban_permissions" function="SkullGallery::hookPostBanPermissions" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="SkullGallery::hookIllegalGuestPermissions" />
 		<hook hook="integrate_admin_areas" function="SkullGallery::hookAdminAreas" />
 		<hook hook="integrate_profile_areas" function="SkullGallery::hookProfileAreas" />
@@ -49,7 +50,7 @@
 		<redirect url="?action=admin;area=skullgallery" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.0 - 1.1.0" for="2.1.*">
+	<upgrade from="1.0.0 - 1.2.0" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file" parsebbc="false">license.txt</license>
 
@@ -73,6 +74,7 @@
 		<hook hook="integrate_actions" function="SkullGallery::hookActions" />
 		<hook hook="integrate_menu_buttons" function="SkullGallery::hookMenuButtons" />
 		<hook hook="integrate_load_permissions" function="SkullGallery::hookPermissions" />
+		<hook hook="integrate_post_ban_permissions" function="SkullGallery::hookPostBanPermissions" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="SkullGallery::hookIllegalGuestPermissions" />
 		<hook hook="integrate_admin_areas" function="SkullGallery::hookAdminAreas" />
 		<hook hook="integrate_profile_areas" function="SkullGallery::hookProfileAreas" />
@@ -97,6 +99,7 @@
 		<hook hook="integrate_actions" function="SkullGallery::hookActions" reverse="true" />
 		<hook hook="integrate_menu_buttons" function="SkullGallery::hookMenuButtons" reverse="true" />
 		<hook hook="integrate_load_permissions" function="SkullGallery::hookPermissions" reverse="true" />
+		<hook hook="integrate_post_ban_permissions" function="SkullGallery::hookPostBanPermissions" reverse="true" />
 		<hook hook="integrate_load_illegal_guest_permissions" function="SkullGallery::hookIllegalGuestPermissions" reverse="true" />
 		<hook hook="integrate_admin_areas" function="SkullGallery::hookAdminAreas" reverse="true" />
 		<hook hook="integrate_profile_areas" function="SkullGallery::hookProfileAreas" reverse="true" />

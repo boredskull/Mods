@@ -10,7 +10,7 @@
 if (!defined('SMF')) die('No direct access');
 
 if (!defined('SKC_VERSION'))
-	define('SKC_VERSION', '1.2.0');
+	define('SKC_VERSION', '1.2.1');
 
 /* ---------------------------------------------------------------------
  * Small helpers

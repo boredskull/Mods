@@ -1,12 +1,12 @@
 <?php
-/** Skull Portal 1.2.0: administration and credits. */
+/** Skull Portal 1.2.1: administration and credits. */
 if (!defined('SMF')) die('No direct access');
 
 function skullportal_credits()
 {
     global $context;
 
-    $context['copyrights']['mods'][] = 'Skull Portal 1.2.0 <a href="https://boredskull.net/">BoredSkull</a> &copy; 2026';
+    $context['copyrights']['mods'][] = 'Skull Portal 1.2.1 <a href="https://boredskull.net/">BoredSkull</a> &copy; 2026';
 }
 
 function skullportal_presets()
