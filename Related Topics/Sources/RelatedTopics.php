@@ -6,12 +6,12 @@
  * Shows a row of topics similar to the one being viewed at the bottom
  * (or top) of the topic page. Hook-only: no core files are edited.
  *
- * Finding topics with a similar subject means looking through every topic on the forum, so
- * the answer is kept in a table and only worked out again now and then. Who can see what is
- * still checked on every view.
+ * Finding topics with a similar subject means looking through every topic on
+ * the forum, so the answer is kept in a table and only worked out again now
+ * and then. Who can see what is still checked on every view.
  *
  * @package RelatedTopics
- * @version 1.1.0
+ * @version 1.1.1
  * @license ISC Bryan "Bored Skull" Deakin
  */
 
@@ -19,7 +19,7 @@ if (!defined('SMF'))
 	die('No direct access...');
 
 if (!defined('RTOPICS_VERSION'))
-	define('RTOPICS_VERSION', '1.1.0');
+	define('RTOPICS_VERSION', '1.1.1');
 
 /**
  * Default values for every setting. Also used by install.php.
@@ -154,9 +154,12 @@ function rtopics_display(&$messages, &$posters)
 
 	loadLanguage('RelatedTopics');
 	loadTemplate('RelatedTopics');
-	// Nearly every topic has some, so it may as well join SMF's combined file. Not if only last
-	// pages have them, or each topic would need two versions of the forum's styles.
-	loadCSSFile('related_topics.css', array('minimize' => !rtopics_opt('last_page_only')), 'smf_related_topics');
+
+	// Nearly every topic has some, so it may as well join SMF's combined file.
+	// Not if only last pages have them, or each topic would need two versions
+	// of the forum's styles.
+	$combine = !rtopics_opt('last_page_only');
+	loadCSSFile('related_topics.css', array('minimize' => $combine), 'smf_related_topics');
 
 	// Things that depend on the viewer are done after the cache.
 	foreach ($items as &$item)
@@ -185,7 +188,8 @@ function rtopics_display(&$messages, &$posters)
 		'mobile' => rtopics_opt('mobile') == 'stack' ? 'stack' : 'scroll',
 		'accent' => rtopics_sanitize_color(rtopics_opt('accent')),
 		'animate' => (bool) rtopics_opt('animate'),
-		// Overlay always needs a media area; minimal and gradient never use one.
+		// Overlay always needs a media area. Minimal and gradient never use
+		// one.
 		'show_media' => $style == 'overlay' || ($style == 'cards' && rtopics_opt('show_image')),
 		'show_board' => (bool) rtopics_opt('show_board'),
 		'show_excerpt' => (bool) rtopics_opt('show_excerpt'),
@@ -193,8 +197,13 @@ function rtopics_display(&$messages, &$posters)
 		'new_window' => (bool) rtopics_opt('new_window'),
 	);
 
+	// Only pictures and moving the block above quick reply need a script.
+	if ($context['related_topics_opts']['show_media'] || $context['related_topics_opts']['position'] == 'before_reply')
+		loadJavaScriptFile('related_topics.js', array('defer' => true, 'minimize' => $combine), 'smf_related_topics');
+
 	$context['template_layers'][] = 'related_topics';
 }
+
 /**
  * Pull search keywords out of a subject.
  *
@@ -205,7 +214,8 @@ function rtopics_keywords($subject)
 {
 	global $smcFunc, $txt, $language, $user_info;
 
-	// Everybody shares the result, so use the forum's own language for the words to ignore.
+	// Everybody shares the result, so use the forum's own language for the
+	// words to ignore.
 	$other = !empty($user_info['language']) && $user_info['language'] !== $language;
 	loadLanguage('RelatedTopics', $language, false, $other);
 	$stop_list = isset($txt['rtopics_stopwords_list']) ? $txt['rtopics_stopwords_list'] : '';
@@ -290,10 +300,11 @@ function rtopics_conditions($id_topic, $id_board, $id_cat, $excluded)
 }
 
 /**
- * Topics with a similar subject, best first, whether or not this member can see them.
+ * Topics with a similar subject, best first, whether or not this member can
+ * see them.
  *
- * Kept in a table. Worked out again when it gets old, or if the subject or the matching
- * settings change.
+ * Kept in a table. Worked out again when it gets old, or if the subject or the
+ * matching settings change.
  *
  * @return int[] Topic IDs
  */
@@ -301,7 +312,8 @@ function rtopics_matches($id_topic, $id_board, $id_cat, $excluded)
 {
 	global $smcFunc, $modSettings, $language, $user_info;
 
-	// SMF has already censored the subject for this member, so get the original.
+	// SMF has already censored the subject for this member, so get the
+	// original.
 	$request = $smcFunc['db_query']('', '
 		SELECT m.subject, rt.matches, rt.hash, rt.updated
 		FROM {db_prefix}topics AS t
@@ -324,7 +336,8 @@ function rtopics_matches($id_topic, $id_board, $id_cat, $excluded)
 
 	if ($stored['hash'] === $hash)
 	{
-		// Search engines work through every topic. An old answer is fine for them.
+		// Search engines work through every topic. An old answer is fine for
+		// them.
 		$oldest = time() - rtopics_clamp(rtopics_opt('refresh'), 1, 90) * 86400;
 		if ((int) $stored['updated'] > $oldest || !empty($user_info['possibly_robot']))
 			return $stored['matches'] === '' ? array() : array_map('intval', explode(',', $stored['matches']));
@@ -343,7 +356,8 @@ function rtopics_matches($id_topic, $id_board, $id_cat, $excluded)
 }
 
 /**
- * The slow part: look through every topic's subject and score the ones that match.
+ * The slow part: look through every topic's subject and score the ones that
+ * match.
  *
  * @return int[] Up to 60 topic IDs, best first
  */
@@ -435,7 +449,7 @@ function rtopics_search($id_topic, $subject, $id_board, $id_cat, $excluded)
 /**
  * Find and build the related topics for a topic.
  *
- * @return array List of items ready for the template (minus viewer formatting).
+ * @return array Items ready for the template, minus viewer formatting.
  */
 function rtopics_find($id_topic, $id_board, $id_cat, $excluded)
 {
@@ -450,7 +464,8 @@ function rtopics_find($id_topic, $id_board, $id_cat, $excluded)
 		FROM {db_prefix}topics AS t
 			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)';
 
-	// 1. Topics with a similar subject. Are they still there, and can this member see them?
+	// 1. Topics with a similar subject. Are they still there, and can this
+	// member see them?
 	$picked = array();
 	$ids = rtopics_matches($id_topic, $id_board, $id_cat, $excluded);
 	if (!empty($ids))
@@ -503,8 +518,9 @@ function rtopics_find($id_topic, $id_board, $id_cat, $excluded)
 }
 
 /**
- * Load first-post details and turn rows into template items. Always done for the member who
- * is looking, as censoring, pictures and what can be read all depend on them.
+ * Load first-post details and turn rows into template items. Always done for
+ * the member who is looking, as censoring, pictures and what can be read all
+ * depend on them.
  *
  * @param array $picked Rows keyed by topic ID, in display order.
  * @return array
@@ -520,10 +536,12 @@ function rtopics_build_items($picked)
 	$style = rtopics_opt('style');
 	$want_excerpt = (bool) rtopics_opt('show_excerpt');
 
-	// Overlay always has a picture area, Cards only when "Show pictures" is on.
+	// Overlay always has a picture area, Cards only when "Show pictures" is
+	// on.
 	$want_images = $style == 'overlay' || ($style == 'cards' && rtopics_opt('show_image'));
 
-	// First post subjects and authors, and the text if it's going to be used.
+	// First post subjects and authors, and the text if it's going to be
+	// used.
 	$details = array();
 	$request = $smcFunc['db_query']('', '
 		SELECT m.id_msg, m.subject, m.poster_time, m.id_member, COALESCE(mem.real_name, m.poster_name) AS poster_name' . ($want_excerpt || $want_images ? ', m.body' : '') . '

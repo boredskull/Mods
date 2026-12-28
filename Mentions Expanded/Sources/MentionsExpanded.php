@@ -2,16 +2,18 @@
 /**
  * Mentions Expanded
  *
- * Adds @everyone, @here and @groupname mentions on top of SMF 2.1's core mentions.
+ * Adds @everyone, @here and @groupname mentions on top of SMF 2.1's core
+ * mentions.
  *
- * This file has what is needed to show a page. Sending mentions is in MentionsExpanded-Post.php
- * and the admin side is in MentionsExpanded-Admin.php.
+ * This file has what is needed to show a page. Sending mentions is in
+ * MentionsExpanded-Post.php and the admin side is in
+ * MentionsExpanded-Admin.php.
  *
  * @package MentionsExpanded
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -28,8 +30,8 @@ function mex_enabled()
 }
 
 /**
- * Groups the admin has made mentionable, as id => escaped group name. Asked for at most
- * once per page, even on forums without caching.
+ * Groups the admin has made mentionable, as id => escaped group name. Asked
+ * for at most once per page, even on forums without caching.
  */
 function mex_mentionable_groups()
 {
@@ -80,7 +82,7 @@ function mex_mentionable_groups()
 }
 
 /**
- * Regex matching @everyone, @here and the mentionable groups in displayed text.
+ * Regex matching @everyone, @here and the mentionable groups in posts.
  *
  * @return string Empty if there is nothing to highlight.
  */
@@ -113,7 +115,7 @@ function mex_highlight_pattern()
 }
 
 /**
- * integrate_post_parsebbc - highlight @everyone / @here / @group in displayed posts.
+ * integrate_post_parsebbc - highlight @everyone / @here / @group in posts.
  */
 function mex_post_parsebbc(&$message, &$smileys, &$cache_id, &$parse_tags)
 {
@@ -141,8 +143,8 @@ function mex_post_parsebbc(&$message, &$smileys, &$cache_id, &$parse_tags)
 			continue;
 		}
 
-		// Most @ signs are SMF's own mentions or email addresses. Only look up the group
-		// names if this could really be one of ours.
+		// Most @ signs are SMF's own mentions or email addresses. Only look
+		// up the group names if this could really be one of ours.
 		if ($skip > 0 || strpos($part, '@') === false || !preg_match('~(?:^|[\s(;,])@\S~', $part))
 			continue;
 
@@ -178,10 +180,10 @@ function mex_load_theme()
 }
 
 /**
- * integrate_fetch_alerts - our alerts read the same as SMF's "mentioned you" ones.
+ * integrate_fetch_alerts - our alerts read the same as SMF's own.
  *
- * They are stored under a name of their own, because when a post is edited SMF deletes every
- * "mention" alert that didn't come from one of its own mentions.
+ * They are stored under a name of their own, because when a post is edited SMF
+ * deletes every "mention" alert that didn't come from one of its own mentions.
  */
 function mex_fetch_alerts(&$alerts, &$formats)
 {
@@ -194,24 +196,78 @@ function mex_fetch_alerts(&$alerts, &$formats)
 }
 
 /**
- * integrate_skc_mentions - suggestions in Skull Composer's @mention list.
+ * The mentions to suggest while typing.
  *
- * Only what this member may use in this board, so nobody is offered a mention that would do nothing.
+ * Only what this member may use in this board, so nobody is offered a mention
+ * that would do nothing.
+ *
+ * @return array[] Each with the name and a short description, not escaped
  */
-function mex_skc_mentions(&$extras)
+function mex_suggestions()
 {
 	global $modSettings, $txt;
 
 	if (!mex_enabled())
-		return;
+		return array();
 
 	loadLanguage('MentionsExpanded');
 
+	$suggestions = array();
 	foreach (array('everyone', 'here') as $target)
 		if (!empty($modSettings['mentions_expanded_' . $target]) && allowedTo('mention_' . $target))
-			$extras[] = array('name' => $target, 'desc' => $txt['mentions_expanded_suggest_' . $target]);
+			$suggestions[] = array('name' => $target, 'desc' => $txt['mentions_expanded_suggest_' . $target]);
 
 	if (allowedTo('mention_groups'))
 		foreach (mex_mentionable_groups() as $name)
-			$extras[] = array('name' => un_htmlspecialchars($name), 'desc' => $txt['mentions_expanded_suggest_group']);
+			$suggestions[] = array('name' => un_htmlspecialchars($name), 'desc' => $txt['mentions_expanded_suggest_group']);
+
+	return $suggestions;
+}
+
+/**
+ * integrate_post_end - adds our mentions to the suggestions in SMF's editor.
+ */
+function mex_load_suggestions()
+{
+	global $user_info;
+
+	if ($user_info['is_guest'])
+		return;
+
+	$suggestions = mex_suggestions();
+	if (empty($suggestions))
+		return;
+
+	$suggestions = json_encode($suggestions, JSON_HEX_TAG | JSON_HEX_AMP);
+	if ($suggestions === false)
+		return;
+
+	// SMF loads the first three itself, but on topic pages not until after the
+	// hook we use. Ours has to come last. Loading a file twice does no harm.
+	loadJavaScriptFile('jquery.caret.min.js', array('defer' => true), 'smf_caret');
+	loadJavaScriptFile('jquery.atwho.min.js', array('defer' => true), 'smf_atwho');
+	if (allowedTo('mention'))
+		loadJavaScriptFile('mentions.js', array('defer' => true, 'minimize' => true), 'smf_mentions');
+
+	addJavaScriptVar('mex_suggestions', $suggestions);
+	loadJavaScriptFile('mentions_expanded.js', array('defer' => true, 'minimize' => true), 'smf_mentions_expanded');
+}
+
+/**
+ * integrate_display_buttons - the same for quick reply.
+ */
+function mex_display_buttons()
+{
+	global $context;
+
+	if (!empty($context['can_reply']))
+		mex_load_suggestions();
+}
+
+/**
+ * integrate_skc_mentions - suggestions in Skull Composer's @mention list.
+ */
+function mex_skc_mentions(&$extras)
+{
+	$extras = array_merge((array) $extras, mex_suggestions());
 }

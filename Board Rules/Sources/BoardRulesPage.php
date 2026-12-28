@@ -2,14 +2,14 @@
 /**
  * Board Rules for SMF 2.1
  *
- * The rules page, accepting the rules, registration, alerts and other things that are only
- * needed now and then.
+ * The rules page, accepting the rules, registration, alerts and other things
+ * that are only needed now and then.
  *
  * @package BoardRules
  * @author BoredSkull <https://boredskull.net>
  * @copyright 2026 BoredSkull
  * @license ISC (see license.txt)
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 if (!defined('SMF'))
@@ -18,7 +18,7 @@ if (!defined('SMF'))
 require_once(__DIR__ . '/BoardRules.php');
 
 if (!defined('BOARDRULES_VERSION'))
-	define('BOARDRULES_VERSION', '1.1.0');
+	define('BOARDRULES_VERSION', '1.1.1');
 
 /* -------------------------------------------------------------------------
  * Hooks
@@ -49,7 +49,8 @@ function BoardRules_AdminAreas(&$admin_areas)
 }
 
 /**
- * integrate_credits - copyright line under "Modifications" on the credits page.
+ * integrate_credits - copyright line under "Modifications" on the credits
+ * page.
  */
 function BoardRules_Credits()
 {
@@ -123,7 +124,8 @@ function BoardRules_Page()
 {
 	global $context, $txt, $modSettings, $scripturl, $user_info, $smcFunc;
 
-	if ($user_info['is_guest'] && !empty($modSettings['boardrules_guests_hidden']))
+	// Hidden from guests, unless they have to agree to them to register.
+	if ($user_info['is_guest'] && !empty($modSettings['boardrules_guests_hidden']) && !BoardRules_RegistrationNeedsRules())
 		is_not_guest();
 
 	BoardRules_LoadTemplateOnce();
@@ -131,20 +133,26 @@ function BoardRules_Page()
 	if (isset($_REQUEST['sa']) && $_REQUEST['sa'] === 'accept')
 		return BoardRules_Accept();
 
-	// Language: explicit choice (if rules exist in it) or the member's own with fallback.
+	// On forums that are closed to guests this page is shown as part of
+	// registration. See BoardRules_Signup().
+	$base_url = $scripturl . (BoardRules_CurrentAction() === 'signup' ? '?action=signup;rules' : '?action=rules');
+
+	// Language: explicit choice (if rules exist in it) or the member's own
+	// with fallback.
 	$used_langs = BoardRules_UsedLanguages();
 	$explicit_lang = isset($_GET['lang']) && is_string($_GET['lang']) && in_array($_GET['lang'], $used_langs, true);
 	$lang = $explicit_lang ? $_GET['lang'] : BoardRules_EffectiveLang();
 
 	$data = BoardRules_GetData($lang);
 
-	// Names of boards that board-specific rules apply to (only boards this user can see).
+	// Names of the boards that board-specific rules apply to. Only the boards
+	// this user can see, and none for guests if they can't browse the forum.
 	$board_ids = array();
 	foreach ($data as $cat)
 		foreach ($cat['rules'] as $rule)
 			$board_ids = array_merge($board_ids, $rule['boards']);
 	$board_names = array();
-	if (!empty($board_ids))
+	if (!empty($board_ids) && (!$user_info['is_guest'] || !empty($modSettings['allow_guestAccess'])))
 	{
 		$request = $smcFunc['db_query']('', '
 			SELECT b.id_board, b.name
@@ -174,7 +182,8 @@ function BoardRules_Page()
 					if (isset($board_names[$id_board]))
 						$applies[] = '<a href="' . $scripturl . '?board=' . $id_board . '.0">' . $board_names[$id_board] . '</a>';
 
-				// A board-only rule for boards this user can't see is irrelevant to them.
+				// A rule that's only for boards this user can't see doesn't
+				// concern them.
 				if (empty($applies))
 					continue;
 			}
@@ -246,14 +255,15 @@ function BoardRules_Page()
 		BoardRules_MarkAlertsRead($user_info['id']);
 
 	$context['page_title'] = $txt['boardrules_title'];
-	$context['canonical_url'] = $scripturl . '?action=rules';
+	$context['boardrules_url'] = $base_url;
+	$context['canonical_url'] = $base_url;
 	$context['linktree'][] = array(
-		'url' => $scripturl . '?action=rules',
+		'url' => $base_url,
 		'name' => $txt['boardrules_title'],
 	);
 	$context['sub_template'] = 'boardrules_page';
 
-	addInlineJavaScript(BoardRules_PageJs(), true);
+	loadJavaScriptFile('boardrules.js', array('defer' => true, 'minimize' => false), 'smf_boardrules');
 }
 
 /**
@@ -269,7 +279,7 @@ function BoardRules_Accept()
 	$smcFunc['db_insert']('replace',
 		'{db_prefix}boardrules_accept',
 		array('id_member' => 'int', 'version' => 'int', 'accept_time' => 'int'),
-		array($user_info['id'], (int) $modSettings['boardrules_version'], time()),
+		array($user_info['id'], !empty($modSettings['boardrules_version']) ? (int) $modSettings['boardrules_version'] : 0, time()),
 		array('id_member')
 	);
 	cache_put_data('boardrules_acc_' . $user_info['id'], null);
@@ -304,7 +314,7 @@ function BoardRules_MarkAlertsRead($id_member)
 }
 
 /**
- * All enabled categories + rules visible in $lang (plus language-neutral ones).
+ * All enabled categories and rules in $lang, plus the language-neutral ones.
  */
 function BoardRules_GetData($lang)
 {
@@ -357,61 +367,30 @@ function BoardRules_GetData($lang)
 	return $data;
 }
 
-/**
- * Filter, expand/collapse and print helpers for the rules page.
- */
-function BoardRules_PageJs()
-{
-	return <<<'JS'
-	(function () {
-		var root = document.getElementById("boardrules");
-		if (!root) return;
-		var cats = root.querySelectorAll(".boardrules_cat");
-		var input = document.getElementById("boardrules_filter");
-		var none = document.getElementById("boardrules_nomatch");
-		if (input) input.addEventListener("input", function () {
-			var q = this.value.trim().toLowerCase(), shown = 0;
-			cats.forEach(function (cat) {
-				var any = false;
-				cat.querySelectorAll(".boardrules_rule").forEach(function (li) {
-					var hit = q === "" || li.textContent.toLowerCase().indexOf(q) !== -1;
-					li.style.display = hit ? "" : "none";
-					if (hit) { any = true; shown++; }
-				});
-				cat.style.display = any ? "" : "none";
-				if (q !== "" && any) cat.open = true;
-			});
-			if (none) none.style.display = shown ? "none" : "";
-		});
-		root.querySelectorAll("[data-boardrules]").forEach(function (btn) {
-			btn.addEventListener("click", function (e) {
-				e.preventDefault();
-				var mode = this.getAttribute("data-boardrules");
-				if (mode === "print") { cats.forEach(function (c) { c.open = true; }); window.print(); return; }
-				cats.forEach(function (c) { c.open = mode === "expand"; });
-			});
-		});
-		if (location.hash && location.hash.indexOf("#rule-") === 0) {
-			var t = document.getElementById(location.hash.substring(1));
-			if (t) { var p = t.closest(".boardrules_cat"); if (p) p.open = true; t.classList.add("boardrules_target"); t.scrollIntoView(); }
-		}
-	})();
-JS;
-}
-
 /* -------------------------------------------------------------------------
  * Registration
  * ---------------------------------------------------------------------- */
 
+/**
+ * ?action=signup - the registration form, with our checkbox added.
+ */
 function BoardRules_Signup()
 {
 	global $sourcedir;
+
+	// When guests can't browse the forum, SMF turns them away from
+	// action=rules, so the checkbox links to the rules here instead.
+	if (isset($_GET['rules']) && BoardRules_RegistrationNeedsRules())
+		return BoardRules_Page();
 
 	require_once($sourcedir . '/Register.php');
 	Register();
 	BoardRules_AddRegField();
 }
 
+/**
+ * ?action=signup2 - turns the form down if the checkbox wasn't ticked.
+ */
 function BoardRules_Signup2()
 {
 	global $sourcedir, $txt, $context;
@@ -421,7 +400,8 @@ function BoardRules_Signup2()
 	if (empty($_POST['boardrules_accept']))
 	{
 		$context['boardrules_reg_error'] = true;
-		$_SESSION['register']['limit'] = 5; // As SMF does, so they don't have to wait the full 10 seconds again.
+		// As SMF does, so they don't have to wait the full 10 seconds again.
+		$_SESSION['register']['limit'] = 5;
 		Register(array($txt['boardrules_reg_error']));
 		BoardRules_AddRegField();
 		return;
@@ -439,7 +419,7 @@ function BoardRules_Signup2()
  */
 function BoardRules_AddRegField()
 {
-	global $context, $txt, $scripturl;
+	global $context, $txt, $scripturl, $modSettings;
 
 	if (!isset($context['sub_template']) || $context['sub_template'] !== 'registration_form')
 		return;
@@ -449,7 +429,7 @@ function BoardRules_AddRegField()
 
 	$context['custom_fields'][] = array(
 		'name' => $txt['boardrules_reg_label'],
-		'desc' => sprintf($txt['boardrules_reg_desc'], $scripturl . '?action=rules'),
+		'desc' => sprintf($txt['boardrules_reg_desc'], $scripturl . (empty($modSettings['allow_guestAccess']) ? '?action=signup;rules' : '?action=rules')),
 		'input_html' => '<input type="checkbox" name="boardrules_accept" id="boardrules_accept" value="1" required' . (!empty($_POST['boardrules_accept']) ? ' checked' : '') . '>',
 		'show_reg' => 2,
 		'colname' => 'boardrules_accept',

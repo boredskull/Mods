@@ -85,7 +85,8 @@ foreach ($defaults as $key => $value)
 if (!empty($new))
 	updateSettings($new);
 
-// Default permissions (first install only): everyone can view, members can follow.
+// Default permissions (first install only): everyone can view, members can
+// follow.
 if (empty($modSettings['as_permissions_set']))
 {
 	$groups = array(-1, 0);

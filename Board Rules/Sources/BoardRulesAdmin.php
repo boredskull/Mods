@@ -6,7 +6,7 @@
  * @author BoredSkull <https://boredskull.net>
  * @copyright 2026 BoredSkull
  * @license ISC (see license.txt)
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 if (!defined('SMF'))
@@ -429,9 +429,10 @@ function BoardRules_AdminChanges()
 		);
 	$smcFunc['db_free_result']($request);
 
-	// Acceptance statistics for the current version.
-	$version = (int) $modSettings['boardrules_version'];
-	$last = (int) $modSettings['boardrules_last_update'];
+	// Acceptance statistics for the current version. Neither setting exists
+	// until the first update is published.
+	$version = !empty($modSettings['boardrules_version']) ? (int) $modSettings['boardrules_version'] : 0;
+	$last = !empty($modSettings['boardrules_last_update']) ? (int) $modSettings['boardrules_last_update'] : 0;
 	$stats = array('version' => $version, 'members' => 0, 'accepted' => 0, 'newer' => 0);
 
 	$request = $smcFunc['db_query']('', '
@@ -488,7 +489,7 @@ function BoardRules_PublishUpdate($summary, $send_alert)
 	if ($summary === '')
 		$summary = $txt['boardrules_default_summary'];
 
-	$version = (int) $modSettings['boardrules_version'] + 1;
+	$version = (!empty($modSettings['boardrules_version']) ? (int) $modSettings['boardrules_version'] : 0) + 1;
 	$now = time();
 
 	updateSettings(array(
@@ -560,18 +561,27 @@ function BoardRules_SendAlerts($version, $summary, $now)
 		)
 	);
 
-	$smcFunc['db_query']('', '
-		UPDATE {db_prefix}members
-		SET alerts = alerts + 1
-		WHERE id_member IN (
-			SELECT ua.id_member
-			FROM {db_prefix}user_alerts AS ua
-			WHERE ua.content_type = {string:type}
-				AND ua.content_id = {int:version}
-				AND ua.alert_time = {int:now}
-		)',
+	// Who got one? They all have one more unread alert now.
+	$members = array();
+	$request = $smcFunc['db_query']('', '
+		SELECT id_member
+		FROM {db_prefix}user_alerts
+		WHERE content_type = {string:type}
+			AND content_id = {int:version}
+			AND alert_time = {int:now}',
 		array('type' => 'boardrules', 'version' => $version, 'now' => $now)
 	);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+		$members[] = (int) $row['id_member'];
+	$smcFunc['db_free_result']($request);
+
+	foreach (array_chunk($members, 500) as $chunk)
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}members
+			SET alerts = alerts + 1
+			WHERE id_member IN ({array_int:members})',
+			array('members' => $chunk)
+		);
 }
 
 /* ------------------------------- Settings ----------------------------- */
@@ -586,7 +596,7 @@ function BoardRules_AdminSettings($return_config = false)
 		array('title', 'boardrules_settings_general'),
 		array('check', 'boardrules_enabled'),
 		array('check', 'boardrules_menu_button'),
-		array('check', 'boardrules_guests_hidden'),
+		array('check', 'boardrules_guests_hidden', 'subtext' => $txt['boardrules_guests_hidden_sub']),
 		array('large_text', 'boardrules_intro', 'subtext' => $txt['boardrules_intro_sub']),
 		array('check', 'boardrules_numbering'),
 		array('check', 'boardrules_show_changelog'),
@@ -626,7 +636,8 @@ function BoardRules_AdminSettings($return_config = false)
 /* -------------------------------- Helpers ----------------------------- */
 
 /**
- * Bumps the data revision so every cached copy is discarded, and updates the summary.
+ * Bumps the data revision so every cached copy is discarded, and updates the
+ * summary.
  */
 function BoardRules_Touch()
 {

@@ -3,7 +3,7 @@
 /**
  * Related Topics - uninstall: runs only when "Remove all data" is ticked.
  *
- * @license ISC (see LICENSE)
+ * @license ISC (see license.txt)
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))

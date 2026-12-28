@@ -4,7 +4,7 @@
  * Related Topics for SMF 2.1 - settings, credits and upkeep
  *
  * @package RelatedTopics
- * @version 1.1.0
+ * @version 1.1.1
  * @license ISC Bryan "Bored Skull" Deakin
  */
 
@@ -27,7 +27,8 @@ function rtopics_credits()
 
 /**
  * Hook: integrate_weekly_maintenance
- * Clears matches for topics that nobody has looked at for a long time, or that have gone.
+ * Clears matches for topics that nobody has looked at for a long time, or that
+ * have gone.
  */
 function rtopics_weekly_maintenance()
 {
@@ -70,7 +71,7 @@ function rtopics_admin_search(&$language_files, &$include_files, &$settings_sear
 }
 
 /**
- * Admin settings page: Admin > Configuration > Modification Settings > Related Topics
+ * Admin settings page, under Admin > Configuration > Modification Settings
  */
 function rtopics_settings($return_config = false)
 {

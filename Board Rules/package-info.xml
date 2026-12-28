@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:BoardRules</id>
 	<name>Board Rules</name>
-	<version>1.1.0</version>
+	<version>1.1.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -17,6 +17,7 @@
 		<require-file name="Themes/default/languages/BoardRules.english.php" destination="$languagedir" />
 		<require-file name="Themes/default/css/boardrules.css" destination="$themedir/css" />
 		<require-file name="Themes/default/css/boardrules_icon.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/boardrules.js" destination="$themedir/scripts" />
 
 		<database>install.php</database>
 
@@ -32,7 +33,20 @@
 		<redirect url="?action=admin;area=boardrules;sa=settings" timeout="3000" />
 	</install>
 
-	<!-- Existing rules, acceptances and preferences remain intact. Hooks now load the file they need. -->
+	<!-- Rules and settings are kept. 1.1.0 already has these hooks. -->
+	<upgrade for="2.1.*" from="1.1.0">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<require-file name="Sources/BoardRules.php" destination="$sourcedir" />
+		<require-file name="Sources/BoardRulesPage.php" destination="$sourcedir" />
+		<require-file name="Sources/BoardRulesAdmin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/BoardRules.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/BoardRules.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/css/boardrules.css" destination="$themedir/css" />
+		<require-file name="Themes/default/css/boardrules_icon.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/boardrules.js" destination="$themedir/scripts" />
+	</upgrade>
+
+	<!-- Older versions also need their hooks to load the right file. -->
 	<upgrade for="2.1.*" from="1.0.1, 1.0.2, 1.0.3">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<require-file name="Sources/BoardRules.php" destination="$sourcedir" />
@@ -42,6 +56,7 @@
 		<require-file name="Themes/default/languages/BoardRules.english.php" destination="$languagedir" />
 		<require-file name="Themes/default/css/boardrules.css" destination="$themedir/css" />
 		<require-file name="Themes/default/css/boardrules_icon.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/boardrules.js" destination="$themedir/scripts" />
 
 		<hook hook="integrate_pre_include" function="$sourcedir/BoardRules.php" reverse="true" />
 		<hook hook="integrate_actions" function="BoardRules_Actions" reverse="true" />
@@ -72,7 +87,10 @@
 		<hook hook="integrate_fetch_alerts" function="BoardRules_FetchAlerts" file="$sourcedir/BoardRulesPage.php" reverse="true" />
 		<hook hook="integrate_delete_members" function="BoardRules_DeleteMembers" file="$sourcedir/BoardRulesPage.php" reverse="true" />
 
-		<!-- Only runs when "Remove all data associated with this modification" is ticked. -->
+		<!-- Always runs: the alerts have no text once the mod is gone. -->
+		<code>uninstall-alerts.php</code>
+
+		<!-- Only runs when "Remove all data" is ticked. -->
 		<database>uninstall.php</database>
 
 		<remove-file name="$sourcedir/BoardRules.php" />
@@ -82,5 +100,6 @@
 		<remove-file name="$languagedir/BoardRules.english.php" />
 		<remove-file name="$themedir/css/boardrules.css" />
 		<remove-file name="$themedir/css/boardrules_icon.css" />
+		<remove-file name="$themedir/scripts/boardrules.js" />
 	</uninstall>
 </package-info>

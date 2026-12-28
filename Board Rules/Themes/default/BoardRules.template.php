@@ -6,7 +6,7 @@
  * @author BoredSkull <https://boredskull.net>
  * @copyright 2026 BoredSkull
  * @license ISC (see license.txt)
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 /* -------------------------------------------------------------------------
@@ -50,12 +50,12 @@ function template_boardrules_page()
 	if (count($context['boardrules_languages']) > 0)
 	{
 		echo '
-				<select class="boardrules_lang" aria-label="', $txt['boardrules_language'], '" onchange="if (this.value) location.href = this.value;">
-					<option value="', $scripturl, '?action=rules"', $context['boardrules_lang'] === '' ? ' selected' : '', '>', $txt['boardrules_lang_auto'], '</option>';
+				<select class="boardrules_lang" aria-label="', $txt['boardrules_language'], '">
+					<option value="', $context['boardrules_url'], '"', $context['boardrules_lang'] === '' ? ' selected' : '', '>', $txt['boardrules_lang_auto'], '</option>';
 
 		foreach ($context['boardrules_languages'] as $lang => $name)
 			echo '
-					<option value="', $scripturl, '?action=rules;lang=', $lang, '"', $context['boardrules_lang'] === $lang ? ' selected' : '', '>', $name, '</option>';
+					<option value="', $context['boardrules_url'], ';lang=', $lang, '"', $context['boardrules_lang'] === $lang ? ' selected' : '', '>', $name, '</option>';
 
 		echo '
 				</select>';
@@ -138,9 +138,8 @@ function template_boardrules_page()
 	echo '
 		<div class="infobox boardrules_noprint" id="boardrules_nomatch" style="display: none;">', $txt['boardrules_no_match'], '</div>';
 
-	// The acceptance form must remain available even when all categories
-	// have been deleted, otherwise forced acceptance can trap existing members.
-	// Accept the current version.
+	// Accept the current version. The form has to be there even when all the
+	// categories have been deleted, or forced acceptance could trap members.
 	if (!empty($context['boardrules_needs_accept']))
 		echo '
 		<form action="', $scripturl, '?action=rules;sa=accept" method="post" accept-charset="', $context['character_set'], '" class="roundframe boardrules_acceptbox boardrules_noprint">
@@ -301,7 +300,7 @@ function template_boardrules_admin_rules()
 					', $n > 1 ? '<a href="' . $base . ';sa=moverule;rule=' . $rule['id'] . ';dir=up;' . $sess . '" title="' . $txt['boardrules_move_up'] . '">&#9650;</a>' : '<span class="boardrules_dim">&#9650;</span>', '
 					', $n < $last ? '<a href="' . $base . ';sa=moverule;rule=' . $rule['id'] . ';dir=down;' . $sess . '" title="' . $txt['boardrules_move_down'] . '">&#9660;</a>' : '<span class="boardrules_dim">&#9660;</span>', '
 					<a href="', $base, ';sa=editrule;rule=', $rule['id'], '">', $txt['modify'], '</a> |
-					<a href="', $base, ';sa=deleterule;rule=', $rule['id'], ';', $sess, '" onclick="return confirm(', JavaScriptEscape($txt['boardrules_confirm_delete_rule']), ');">', $txt['delete'], '</a>
+					<a href="', $base, ';sa=deleterule;rule=', $rule['id'], ';', $sess, '" class="you_sure" data-confirm="', $txt['boardrules_confirm_delete_rule'], '">', $txt['delete'], '</a>
 				</td>
 			</tr>';
 		}
@@ -438,7 +437,7 @@ function template_boardrules_admin_cats()
 					', $n > 1 ? '<a href="' . $base . ';sa=movecat;cat=' . $cat['id'] . ';dir=up;' . $sess . '" title="' . $txt['boardrules_move_up'] . '">&#9650;</a>' : '<span class="boardrules_dim">&#9650;</span>', '
 					', $n < $last ? '<a href="' . $base . ';sa=movecat;cat=' . $cat['id'] . ';dir=down;' . $sess . '" title="' . $txt['boardrules_move_down'] . '">&#9660;</a>' : '<span class="boardrules_dim">&#9660;</span>', '
 					<a href="', $base, ';sa=editcat;cat=', $cat['id'], '">', $txt['modify'], '</a> |
-					<a href="', $base, ';sa=deletecat;cat=', $cat['id'], ';', $sess, '" onclick="return confirm(', JavaScriptEscape($txt['boardrules_confirm_delete_cat']), ');">', $txt['delete'], '</a>
+					<a href="', $base, ';sa=deletecat;cat=', $cat['id'], ';', $sess, '" class="you_sure" data-confirm="', $txt['boardrules_confirm_delete_cat'], '">', $txt['delete'], '</a>
 				</td>
 			</tr>';
 	}
@@ -522,7 +521,7 @@ function template_boardrules_admin_changes()
 	echo '
 			</dl>
 			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
-			<input type="submit" class="button" value="', $txt['boardrules_publish_button'], '" onclick="return confirm(', JavaScriptEscape($txt['boardrules_confirm_publish']), ');">
+			<input type="submit" class="button you_sure" value="', $txt['boardrules_publish_button'], '" data-confirm="', $txt['boardrules_confirm_publish'], '">
 		</div>
 	</form>
 

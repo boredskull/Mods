@@ -1,4 +1,13 @@
 <?php
+/**
+ * Mentions Expanded - English language strings
+ *
+ * @package MentionsExpanded
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ */
+
 // Version: 2.1; MentionsExpanded
 
 global $txt;
@@ -35,7 +44,7 @@ $txt['permissionhelp_mention_here'] = 'Lets members notify everyone currently on
 $txt['permissionname_mention_groups'] = 'Use @groupname';
 $txt['permissionhelp_mention_groups'] = 'Lets members notify a whole membergroup by writing @ followed by its name.';
 
-// Suggestions in Skull Composer
+// Suggestions while typing
 $txt['mentions_expanded_suggest_everyone'] = 'Notify everyone who can see this board';
 $txt['mentions_expanded_suggest_here'] = 'Notify everyone who is online now';
 $txt['mentions_expanded_suggest_group'] = 'Notify this group';

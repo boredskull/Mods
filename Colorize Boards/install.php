@@ -1,6 +1,9 @@
 <?php
 /**
  * Colorize Boards - install: switch the mod on by default.
+ *
+ * @package Colorize Boards
+ * @license ISC - Bryan "BoredSkull" Deakin
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))

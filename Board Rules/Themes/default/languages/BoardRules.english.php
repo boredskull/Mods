@@ -14,7 +14,8 @@ $txt['boardrules_credits'] = 'Board Rules %s <a href="https://boredskull.net">Bo
 // General
 $txt['boardrules_title'] = 'Forum Rules';
 $txt['boardrules_menu'] = 'Rules';
-$txt['whoall_rules'] = 'Reading the <a href="{scripturl}?action=rules">forum rules</a>.';
+// Who's Online. %1$s = the forum's address, filled in by SMF.
+$txt['whoall_rules'] = 'Reading the <a href="%1$s?action=rules">forum rules</a>.';
 
 // Rules page
 $txt['boardrules_filter'] = 'Search the rules...';
@@ -114,6 +115,7 @@ $txt['boardrules_settings_general'] = 'Rules page';
 $txt['boardrules_enabled'] = 'Enable Board Rules';
 $txt['boardrules_menu_button'] = 'Show a "Rules" button in the main menu';
 $txt['boardrules_guests_hidden'] = 'Hide the rules from guests';
+$txt['boardrules_guests_hidden_sub'] = 'Hides the "Rules" button and board rules. While new members must accept the rules when registering, guests can still open the rules page from the registration form.';
 $txt['boardrules_intro'] = 'Introduction text';
 $txt['boardrules_intro_sub'] = 'Shown at the top of the rules page. BBCode allowed.';
 $txt['boardrules_numbering'] = 'Number categories and rules (1, 1.1, 1.2 ...)';

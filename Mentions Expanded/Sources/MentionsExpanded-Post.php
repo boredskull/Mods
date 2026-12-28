@@ -2,13 +2,14 @@
 /**
  * Mentions Expanded
  *
- * Finding mentions when a post is made or edited, and queueing the notifications.
+ * Finding mentions when a post is made or edited, and queueing the
+ * notifications.
  *
  * @package MentionsExpanded
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -17,7 +18,8 @@ if (!defined('SMF'))
 require_once(__DIR__ . '/MentionsExpanded.php');
 
 /**
- * Remove quoted, code and nobbc content so quoting someone's @everyone doesn't re-fire it.
+ * Remove quoted, code and nobbc content so quoting someone's @everyone doesn't
+ * re-fire it.
  */
 function mex_clean_body($body)
 {
@@ -57,7 +59,7 @@ function mex_token_pattern($token)
 /**
  * Work out which expanded targets a post contains.
  *
- * @return string[] Any of 'everyone' and 'here', and 'g' plus the ID for each group
+ * @return string[] Any of 'everyone', 'here', and 'g' plus each group's ID
  */
 function mex_find_targets($body)
 {
@@ -96,8 +98,8 @@ function mex_allowed_targets($targets, $board_id)
 {
 	global $board_info;
 
-	// SMF has already loaded the permissions for the board we're in. Asking about a board by
-	// its ID would look them up again.
+	// SMF has already loaded the permissions for the board we're in. Asking
+	// about a board by its ID would look them up again.
 	$board = !empty($board_info['id']) && (int) $board_info['id'] === $board_id ? null : $board_id;
 
 	// @everyone already covers every group.
@@ -116,7 +118,8 @@ function mex_allowed_targets($targets, $board_id)
 }
 
 /**
- * Shared logic for new posts and edits: log new targets and queue the background task.
+ * Shared logic for new posts and edits: log new targets and queue the
+ * background task.
  */
 function mex_process($msg_id, $board_id, $topic_id, $subject, $targets, $poster_id, $poster_name)
 {
@@ -165,7 +168,8 @@ function mex_process($msg_id, $board_id, $topic_id, $subject, $targets, $poster_
 		if ($key[0] === 'g')
 			$data['groups'][] = (int) substr($key, 1);
 
-	// Snapshot who is online right now - by the time the task runs that may have changed.
+	// Snapshot who is online right now. By the time the task runs that may
+	// have changed.
 	if (in_array('here', $keys) && !$data['everyone'])
 	{
 		$minutes = max(1, min(1440, (int) (isset($modSettings['mentions_expanded_here_minutes']) ? $modSettings['mentions_expanded_here_minutes'] : 15)));

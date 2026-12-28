@@ -8,7 +8,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -97,16 +97,22 @@ function mex_settings($return_config = false)
 	{
 		checkSession();
 
-		// Only allow valid, non-post-count groups. This is not just a UI restriction.
+		// Only allow valid, non-post-count groups. This is not just a UI
+		// restriction.
 		$groups = array();
 		if (!empty($_POST['mentions_expanded_groups']) && is_array($_POST['mentions_expanded_groups']))
 		{
-			$requested = array_unique(array_filter(array_map('intval', $_POST['mentions_expanded_groups']), function ($id) { return $id > 0 && $id !== 3; }));
+			$requested = array_unique(array_filter(array_map('intval', $_POST['mentions_expanded_groups']), function ($id)
+			{
+				return $id > 0 && $id !== 3;
+			}));
 			if (!empty($requested))
 			{
 				$request = $smcFunc['db_query']('', '
-					SELECT id_group FROM {db_prefix}membergroups
-					WHERE id_group IN ({array_int:groups}) AND min_posts = {int:no_posts}',
+					SELECT id_group
+					FROM {db_prefix}membergroups
+					WHERE id_group IN ({array_int:groups})
+						AND min_posts = {int:no_posts}',
 					array('groups' => array_values($requested), 'no_posts' => -1)
 				);
 				while ($row = $smcFunc['db_fetch_assoc']($request))
@@ -126,7 +132,8 @@ function mex_settings($return_config = false)
 		redirectexit('action=admin;area=modsettings;sa=mentionsexpanded');
 	}
 
-	// Groups for the checkbox list (no post-count groups, no local moderators).
+	// Groups for the checkbox list, without post-count groups and local
+	// moderators.
 	$selected = array_filter(array_map('intval', explode(',', isset($modSettings['mentions_expanded_groups']) ? $modSettings['mentions_expanded_groups'] : '')));
 	$context['mex_all_groups'] = array();
 
@@ -167,8 +174,9 @@ function mex_credits()
 /**
  * integrate_weekly_maintenance
  *
- * The list of who was notified is only there to stop anybody being told twice about the same
- * post. @everyone adds a row for every member each time, so don't keep them forever.
+ * The list of who was notified is only there to stop anybody being told twice
+ * about the same post. @everyone adds a row for every member each time, so
+ * don't keep them forever.
  */
 function mex_weekly_maintenance()
 {

@@ -4,7 +4,7 @@
  * Related Topics for SMF 2.1 - template
  *
  * @package RelatedTopics
- * @version 1.1.0
+ * @version 1.1.1
  * @license ISC Bryan "Bored Skull" Deakin
  */
 
@@ -30,18 +30,6 @@ function template_related_topics_below()
 		return;
 
 	template_related_topics_block();
-
-	// Move the block up so it sits between the posts and the quick reply box.
-	if ($context['related_topics_opts']['position'] == 'before_reply')
-		echo '
-	<script>
-		(function () {
-			var rt = document.getElementById("related_topics"),
-				target = document.getElementById("quickreply_anchor") || document.getElementById("quickreply");
-			if (rt && target && target.parentNode)
-				target.parentNode.insertBefore(rt, target);
-		})();
-	</script>';
 }
 
 /**
@@ -69,7 +57,7 @@ function template_related_topics_block()
 	$target = $o['new_window'] ? ' target="_blank" rel="noopener"' : '';
 
 	echo '
-	<section id="related_topics" class="', implode(' ', $classes), '" style="--rt-accent: ', $o['accent'], '; --rt-cols: ', $o['columns'], ';" aria-labelledby="rt_heading">
+	<section id="related_topics" class="', implode(' ', $classes), '" style="--rt-accent: ', $o['accent'], '; --rt-cols: ', $o['columns'], ';" aria-labelledby="rt_heading"', $o['position'] == 'before_reply' ? ' data-move="1"' : '', '>
 		<div class="rt_head">
 			<h3 id="rt_heading" class="rt_title">', $o['title'], '</h3>
 		</div>
@@ -87,7 +75,7 @@ function template_related_topics_block()
 
 			if (!empty($item['image']))
 				echo '
-					<img src="', htmlspecialchars($item['image'], ENT_QUOTES, 'UTF-8'), '" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'rt_broken\'); this.remove();">';
+					<img src="', htmlspecialchars($item['image'], ENT_QUOTES, 'UTF-8'), '" alt="" loading="lazy" decoding="async">';
 
 			echo '
 					<span class="rt_placeholder" aria-hidden="true"><span>', $item['initial'], '</span></span>';

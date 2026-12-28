@@ -1,90 +1,102 @@
-[size=4][b]Activity Stream[/b][/size] 1.2.0
-by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
+[center][img]https://boredskull.net/template/header.png[/img]
 
-A forum-wide timeline, similar to the activity streams in Invision Community and vBulletin. Members follow each other, browse ready-made streams, and build and save their own. Hooks only, with no core or theme edits.
+[size=6][b]Activity Stream 1.2.1[/b][/size]
+[i]Everything happening on your forum, in one place.[/i][/center]
 
-[b]What appears[/b]
+On a busy forum it's easy to miss things. Unread posts tells you which topics have moved on, but not who's been posting, what people liked or who just joined.
+
+Activity Stream brings it all together in one timeline. Members can follow the people they're interested in and build streams of their own.
+
+[size=4][b]✨ What It Does[/b][/size]
+[hr]
 [list]
-[li]New topics and replies, with a short preview (quotes removed)[/li]
-[li]Likes, grouped as "Anna, Ben and 3 others liked…"[/li]
-[li]New members joining[/li]
-[li]Items from other mods, through an extension hook (see below)[/li]
-[/list]
-Activity comes from data SMF already stores, so nothing new is tracked. The timeline is grouped by day, with icons, avatars and "Load more" paging.
-
-[b]Streams[/b]
-[list]
-[li][b]All activity:[/b] everything you're allowed to see[/li]
-[li][b]Following:[/b] activity from members you follow[/li]
-[li][b]Popular:[/b] topics with the most replies and likes recently[/li]
-[li][b]My activity:[/b] your own posts and likes[/li]
-[li][b]Custom streams:[/b] choose the kinds of activity, whose activity (everyone, people I follow, or only me), boards and time period. Each stream gets its own tab, and any tab can be your default.[/li]
-[/list]
-
-[b]Following[/b]
-[list]
-[li]A Follow button on each member's Activity profile page (works without reloading)[/li]
-[li]Follower and following counts[/li]
-[li]A "People I follow" page to add people by name, see followers and follow back[/li]
+[li][b]One timeline[/b]: new topics, replies, likes and new members, grouped by day with a short preview of each post[/li]
+[li][b]Ready-made streams[/b]: All activity, Following, Popular and My activity[/li]
+[li][b]Make your own[/b]: choose the kinds of activity, whose it is, which boards and how far back to go. Each stream gets its own tab[/li]
+[li][b]Follow people[/b]: a Follow button on each member's Activity page, with follower and following counts[/li]
+[li][b]People I follow[/b]: add people by name, see who follows you and follow them back[/li]
+[li][b]Private stays private[/b]: activity only shows to people who can see the board it happened in. Posts waiting for approval and the recycle bin are never shown[/li]
+[li][b]Respects your members[/b]: boards and members on someone's ignore list are hidden from them, and your word censor applies[/li]
+[li][b]Light on your server[/b]: it starts with the newest posts and stops when the page is full. Only a small part of the mod loads on ordinary pages[/li]
 [/list]
 
-[b]Privacy and permissions[/b]
+[size=4][b]🆕 New Since 1.2.0[/b][/size]
+[hr]
 [list]
-[li]Activity only appears to members who can see the board it happened in. Unapproved posts are never shown.[/li]
-[li]Boards and members on someone's ignore list are hidden from them.[/li]
-[li]The admin can exclude boards (the recycle bin is always excluded).[/li]
-[li]New permissions: [i]View the activity stream[/i] (guests included by default) and [i]Follow members and build activity streams[/i].[/li]
+[li]The licence shows in the Package Manager when you upgrade, as well as when you install[/li]
 [/list]
 
-[b]For mod authors[/b]
-[code]integrate_activity_stream_types (&$types)            // add: $types['wall'] = 'Wall posts';
-integrate_activity_stream_fetch (&$items, $config, $before, $limit)
-// append items: array('type' => 'wall', 'time' => 1700000000, 'key' => 'w123',
-//   'actor' => 5, 'html' => 'Safe HTML line', 'snippet' => 'Safe HTML', 'url' => '...')
-// Only return items older than $before, newest first, at most $limit.[/code]
-
-[b]Settings[/b]
-Admin > Configuration > Modification Settings > Activity Stream: item types, items per page, popular period, custom streams per member, excluded boards and the menu button.
-
-[b]Requirements[/b]
-SMF 2.1.x and PHP 7.0+.
-
-[b]New in 1.1.0[/b] (fixes)
+[size=4][b]🐛 Fixed Since 1.2.0[/b][/size]
+[hr]
 [list]
-[li][b]Security[/b]: a stream name is now always escaped in the edit form, including when the form is shown again after an error. Saved names aren't escaped twice.[/li]
-[li][b]Nothing skipped when paging[/b]: "Load more" now continues from the exact last item (time plus a unique ID), so items posted in the same second are never skipped or repeated. Old links still work.[/li]
-[li][b]Excluded boards[/b] are saved as a plain list of board IDs, and read back correctly whatever format an older version saved.[/li]
-[li][b]Turning custom streams off[/b] (maximum 0) now hides members' existing custom streams too. They're kept, and come back if streams are turned on again. Lowering the maximum hides the streams over the new limit in the same way.[/li]
+[li][b]Privacy[/b]: guests and members who aren't allowed to view profiles could still see a member's activity and follower counts from any profile link[/li]
+[li]Tidied the code to follow SMF's coding guidelines[/li]
 [/list]
 
-[b]New in 1.1.1[/b] (maintenance)
+If you stop guests from viewing profiles, please update soon.
+
+[size=4][b]📥 Installation[/b][/size]
+[hr]
+Install through the SMF Package Manager, then go to [b]Admin > Configuration > Modification Settings > Activity Stream[/b].
+
+[b]Compatibility:[/b] SMF 2.1.x
+[b]File modifications:[/b] None. Activity Stream only uses hooks
+[b]Requirements:[/b] PHP 7.1 or newer, the same as SMF 2.1. Tested on PHP 8.3
+
+[b]Upgrading:[/b] Install it over any earlier version. Follows, streams, permissions and settings are kept.
+
+[b]Uninstalling:[/b] Follows, streams and settings are kept unless you tick the option to remove all data.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
 [list]
-[li]Fixed the undefined array key cannot_as_view warning when guests without Activity Stream access visit the Activity page.[/li]
-[li]Loads Activity Stream language strings before checking page access.[/li]
-[li]Adds a clear permission-denied message without changing guest permissions or privacy settings.[/li]
+[li]Turn topics, replies, likes or new members on or off, and leave out any boards you like[/li]
+[li]Choose how many items show on a page, and how many days Popular covers[/li]
+[li]Limit how many streams each member can make, or turn them off[/li]
+[li]Rename the menu button, or hide it[/li]
+[li]Under [b]Permissions[/b], choose which groups can view the activity stream, and which can follow members and build streams[/li]
 [/list]
 
-[b]New in 1.1.2[/b] (fixes)
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
 [list]
-[li][b]Settings moved[/b] to Admin > Configuration > Modification Settings > Activity Stream. They can also be found with the admin search, and old links to the previous page go to the new one.[/li]
-[li]Fixed a database error on a member's Activity profile page when the viewer has anyone on their ignore list.[/li]
-[li]Topic titles in the timeline and the Popular list now use the forum's word censoring.[/li]
-[li]Popular no longer counts likes when likes are turned off.[/li]
-[li]Stream names with characters such as & or quotes are no longer cut short when saved.[/li]
-[li]A custom menu button label is now escaped when shown.[/li]
-[li]"Open this stream by default" is ticked when you edit your default stream, and unticking it goes back to All activity.[/li]
-[li]The "follow limit reached" message now shows the number instead of a placeholder.[/li]
-[li]Who's Online shows "Viewing the Activity Stream".[/li]
-[li]Upgrading from 1.1.1 is now supported.[/li]
+[li][b]Enhanced Reactions[/b]: adds reactions to the timeline. Needs version 1.1.1 or newer[/li]
+[li][b]Board Downloads[/b]: adds new downloads to the timeline[/li]
+[li][b]Community Digest[/b]: can use the people a member follows in their digest[/li]
 [/list]
 
-[b]New in 1.2.0[/b] (efficiency release)
+[size=4][b]💡 Good to Know[/b][/size]
+[hr]
 [list]
-[li][b]Streams no longer read every message on the forum[/b] to find the latest ones. They start with the newest and stop when the page is full.[/li]
-[li]Popular only reads the messages from its own period.[/li]
-[li]The latest likes are found with an index, added to SMF's likes table and removed again if you uninstall.[/li]
-[li]Only a small part of the mod loads on ordinary pages, and its styles and script are separate from the rest of the forum's.[/li]
-[li]Fixed: with SMF's caching on, members who turned word censoring off could see censored titles under Popular, and the other way round.[/li]
-[li]Fixed: saving the settings added an error to the forum's error log.[/li]
-[li]Upgrades from 1.0.x and 1.1.x, keeping follows, streams and settings.[/li]
+[li]Guests can view the activity stream to begin with. You can change that in the permissions[/li]
+[li]Someone needs permission to view profiles as well as the activity stream to see another member's Activity page[/li]
+[li]It uses what SMF already stores, so your members aren't tracked any more than they were before[/li]
+[li]An index is added to SMF's likes table to find the latest ones quickly. It's removed when you uninstall[/li]
 [/list]
+
+[size=4][b]🧩 For Developers[/b][/size]
+[hr]
+[list]
+[li][font=monospace]integrate_activity_stream_types (&$types)[/font]: add your own kind of activity, as key => label[/li]
+[li][font=monospace]integrate_activity_stream_fetch (&$items, $config, $before, $limit)[/font]: add items older than $before, newest first, up to $limit. Each one needs type, time, key, actor and html, and can have a snippet and url[/li]
+[/list]
+
+The classes are now in files of their own, such as Class-ActivityStream.php. [font=monospace]ActivityStream.php[/font] is still there and loads the main class, so mods that look for it keep working.
+
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
+[list]
+[li][url="https://github.com/boredskull/mods/tree/main/Activity%20Stream"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/Activity%20Stream"]Codeberg[/url][/li]
+[/list]
+
+[hr]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
+
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]

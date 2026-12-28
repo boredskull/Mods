@@ -2,6 +2,9 @@
 /**
  * Colorize Boards - uninstall: only runs when "Remove all data associated
  * with this modification" is ticked. Deletes the saved colours and setting.
+ *
+ * @package Colorize Boards
+ * @license ISC - Bryan "BoredSkull" Deakin
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))

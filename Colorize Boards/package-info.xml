@@ -3,14 +3,16 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:ColorizeBoards</id>
 	<name>Colorize Boards</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
-		<readme parsebbc="true">readme.txt</readme>
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
 		<require-file name="Sources/ColorizeBoards.php" destination="$sourcedir" />
 		<require-file name="Sources/ColorizeBoards-Admin.php" destination="$sourcedir" />
 		<require-file name="Languages/ColorizeBoards.english.php" destination="$languagedir" />
+		<require-file name="Scripts/colorize_boards.js" destination="$themedir/scripts" />
 
 		<!-- Admin forms + saving -->
 		<hook hook="integrate_edit_board" function="colorize_boards_edit_board" file="$sourcedir/ColorizeBoards-Admin.php" />
@@ -30,14 +32,16 @@
 		<redirect url="?action=admin;area=manageboards;sa=settings" timeout="3000" />
 	</install>
 
-	<!-- Colours and settings are kept. The admin code moves to its own file. -->
-	<upgrade for="2.1.*" from="1.0.1,1.0.2,1.1.0">
-		<readme parsebbc="true">readme.txt</readme>
-		<!-- SMF looks for this in the wrong place when it checks an upgrade, so tell it not to mind. -->
+	<!-- Colours and settings are kept. The admin code has its own file. -->
+	<upgrade for="2.1.*" from="1.0.1,1.0.2,1.1.0,1.2.0">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
+		<!-- SMF looks in the wrong place for this, so tell it not to mind. -->
 		<remove-file name="$sourcedir/ColorizeBoards110.php" error="ignore" />
 		<require-file name="Sources/ColorizeBoards.php" destination="$sourcedir" />
 		<require-file name="Sources/ColorizeBoards-Admin.php" destination="$sourcedir" />
 		<require-file name="Languages/ColorizeBoards.english.php" destination="$languagedir" />
+		<require-file name="Scripts/colorize_boards.js" destination="$themedir/scripts" />
 		<hook hook="integrate_edit_board" function="colorize_boards_edit_board" file="$sourcedir/ColorizeBoards.php" reverse="true" />
 		<hook hook="integrate_edit_category" function="colorize_boards_edit_category" file="$sourcedir/ColorizeBoards.php" reverse="true" />
 		<hook hook="integrate_modify_board" function="colorize_boards_modify_board" file="$sourcedir/ColorizeBoards.php" reverse="true" />
@@ -74,6 +78,7 @@
 		<remove-file name="$sourcedir/ColorizeBoards.php" />
 		<remove-file name="$sourcedir/ColorizeBoards-Admin.php" />
 		<remove-file name="$languagedir/ColorizeBoards.english.php" />
+		<remove-file name="$themedir/scripts/colorize_boards.js" />
 
 		<!-- The stylesheets it made -->
 		<code>uninstall.php</code>

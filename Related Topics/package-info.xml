@@ -3,15 +3,17 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:RelatedTopics</id>
 	<name>Related Topics</name>
-	<version>1.1.0</version>
+	<version>1.1.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
 		<require-file name="Sources/RelatedTopics.php" destination="$sourcedir" />
 		<require-file name="Sources/RelatedTopicsAdmin.php" destination="$sourcedir" />
 		<require-file name="Themes/default/RelatedTopics.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/related_topics.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/related_topics.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/RelatedTopics.english.php" destination="$languagedir" />
 
 		<database>install.php</database>
@@ -26,13 +28,15 @@
 		<redirect url="$scripturl?action=admin;area=modsettings;sa=relatedtopics" timeout="3000" />
 	</install>
 
-	<!-- All settings are kept. Adds the table for matches; admin code moves to its own file. -->
-	<upgrade for="2.1.*" from="1.0.1, 1.0.2, 1.0.3">
+	<!-- All settings are kept. Older versions get the table for matches. -->
+	<upgrade for="2.1.*" from="1.0.1, 1.0.2, 1.0.3, 1.1.0">
 		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">license.txt</license>
 		<require-file name="Sources/RelatedTopics.php" destination="$sourcedir" />
 		<require-file name="Sources/RelatedTopicsAdmin.php" destination="$sourcedir" />
 		<require-file name="Themes/default/RelatedTopics.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/related_topics.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/related_topics.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/RelatedTopics.english.php" destination="$languagedir" />
 
 		<database>install.php</database>
@@ -57,11 +61,12 @@
 		<hook hook="integrate_weekly_maintenance" function="rtopics_weekly_maintenance" file="$sourcedir/RelatedTopicsAdmin.php" reverse="true" />
 
 		<database>uninstall.php</database>
-		
+
 		<remove-file name="$sourcedir/RelatedTopics.php" />
 		<remove-file name="$sourcedir/RelatedTopicsAdmin.php" />
 		<remove-file name="$themedir/RelatedTopics.template.php" />
 		<remove-file name="$themedir/css/related_topics.css" />
+		<remove-file name="$themedir/scripts/related_topics.js" />
 		<remove-file name="$languagedir/RelatedTopics.english.php" />
 	</uninstall>
 </package-info>

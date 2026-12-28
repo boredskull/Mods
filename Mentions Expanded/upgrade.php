@@ -1,5 +1,15 @@
 <?php
-/** Mentions Expanded non-destructive schema upgrade. */
+/**
+ * Mentions Expanded - database upgrade
+ *
+ * Adds what's missing. Existing settings and history are kept.
+ *
+ * @package MentionsExpanded
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ */
+
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
 	require_once(dirname(__FILE__) . '/SSI.php');
 elseif (!defined('SMF'))

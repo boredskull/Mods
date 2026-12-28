@@ -3,13 +3,14 @@
  * Mentions Expanded - background notification task.
  *
  * Checks the current post/board state and records each processed recipient to
- * prevent duplicate notifications across retries, edits and overlapping groups.
+ * prevent duplicate notifications across retries, edits and overlapping
+ * groups.
  *
  * @package MentionsExpanded
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 if (!defined('SMF'))
@@ -34,7 +35,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 			return true;
 
 		// Core's edit hook runs BEFORE the edited body is saved. Never send a
-		// notification until we've verified what actually exists in the database.
+		// notification until we've verified what actually exists in the
+		// database.
 		$request = $smcFunc['db_query']('', '
 			SELECT m.id_board, m.id_topic, m.body, m.subject, m.approved, m.modified_time,
 				t.approved AS topic_approved
@@ -47,7 +49,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 		$post = $smcFunc['db_fetch_assoc']($request);
 		$smcFunc['db_free_result']($request);
 
-		// Deleted, unapproved or moved to an inaccessible context? Do not notify.
+		// Deleted, unapproved or moved to an inaccessible context? Do not
+		// notify.
 		if (empty($post) || empty($post['approved']) || empty($post['topic_approved']))
 			return true;
 
@@ -109,8 +112,9 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 			$targets[] = 'mem.id_member IN ({array_int:t_here})';
 		}
 
-		// Which groups can see this board? SMF 2.1's board_permissions_view is the authoritative
-		// table for board visibility. It's the same for everybody, so only ask once.
+		// Which groups can see this board? SMF 2.1's board_permissions_view is
+		// the authoritative table for board visibility. It's the same for
+		// everybody, so only ask once.
 		$can_see = array(0 => array(), 1 => array());
 		$request = $smcFunc['db_query']('', '
 			SELECT id_group, deny
@@ -127,9 +131,10 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 			$visibility .= ' AND NOT ' . $this->inGroups('deny', $can_see[1], $params);
 		$visibility = '(mem.id_group = {int:admin} OR FIND_IN_SET({int:admin}, mem.additional_groups) != 0 OR (' . $visibility . '))';
 
-		// Core mentions have their own notification task. Skip those recipients
-		// regardless of which job is scheduled first so we don't duplicate emails. Also
-		// skip anybody we've already told about this post.
+		// Core mentions have their own notification task. Skip those
+		// recipients regardless of which job is scheduled first so we don't
+		// duplicate emails. Also skip anybody we've already told about this
+		// post.
 		$request = $smcFunc['db_query']('', '
 			SELECT mem.id_member, mem.email_address, mem.lngfile
 			FROM {db_prefix}members AS mem
@@ -177,7 +182,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 
 			$want = $this->send(array_filter($want), $msg, $poster, $d, $post);
 
-			// Another task is busy with the same members. Leave this one to be tried again.
+			// Another task is busy with the same members. Leave this one to be
+			// tried again.
 			if ($want === false)
 				return false;
 
@@ -189,8 +195,9 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 				}
 		}
 
-		// Email delivery happens after the DB transaction. A crashed mail process
-		// could lose an email, but claiming recipients prevents email floods on retry.
+		// Email delivery happens after the DB transaction. A crashed mail
+		// process could lose an email, but claiming recipients prevents email
+		// floods on retry.
 		if (!empty($email))
 		{
 			require_once($sourcedir . '/Subs-Post.php');
@@ -204,7 +211,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 					$scripturl . '?msg=' . $msg,
 					un_htmlspecialchars($mbname));
 
-				// SMF puts each address in its mail queue separately, so nobody sees the others.
+				// SMF puts each address in its mail queue separately, so
+				// nobody sees the others.
 				sendmail($addresses, $subject, $body, null, 'mex_' . $msg, false, 3);
 			}
 		}
@@ -225,8 +233,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 	/**
 	 * SQL for "is this member in one of these groups?"
 	 *
-	 * Group 0 ("Regular Members") only applies to members with no primary group, exactly
-	 * as SMF builds $user_info['groups'].
+	 * Group 0 ("Regular Members") only applies to members with no primary
+	 * group, exactly as SMF builds $user_info['groups'].
 	 */
 	private function inGroups($name, array $groups, array &$params)
 	{
@@ -260,15 +268,16 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 	/**
 	 * Claim these members for this post and send their alerts, all in one go.
 	 *
-	 * @param int[] $want id_member => how they want to know (1 = alert, 2 = email)
-	 * @return int[]|bool Those we got, or false if another task kept getting in the way
+	 * @param int[] $want id_member => how (1 = alert, 2 = email)
+	 * @return int[]|bool Those we got, or false if another task got in the way
 	 */
 	private function send(array $want, $msg, $poster, array $d, array $post)
 	{
 		global $smcFunc, $scripturl, $cache_enable;
 
-		// SMF may have already sent an alert for a mention that has since been edited out. Can't
-		// have happened if the post was never edited. This looks through all of their alerts.
+		// SMF may have already sent an alert for a mention that has since been
+		// edited out. Can't have happened if the post was never edited. This
+		// looks through all of their alerts.
 		if (!empty($want) && !empty($post['modified_time']))
 		{
 			$request = $smcFunc['db_query']('', '
@@ -303,8 +312,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 				}
 			}
 
-			// Claims, alerts and the alert counters belong to one transaction, so a retry
-			// can't send any of them twice.
+			// Claims, alerts and the alert counters belong to one transaction,
+			// so a retry can't send any of them twice.
 			$smcFunc['db_transaction']('begin');
 			try
 			{
@@ -315,7 +324,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 					array('id_msg', 'id_member')
 				);
 
-				// Did another task get to some of them first? Take those out and start again.
+				// Did another task get to some of them first? Take those out
+				// and start again.
 				if ($smcFunc['db_affected_rows']() != count($claims))
 				{
 					$smcFunc['db_transaction']('rollback');
@@ -344,8 +354,8 @@ class MentionsExpanded_Notify extends SMF_BackgroundTask
 						array('id_alert')
 					);
 
-					// Each of them has one more. updateMemberData() would count every alert
-					// they have again, member by member.
+					// Each of them has one more. updateMemberData() would
+					// count every alert they have again, member by member.
 					$smcFunc['db_query']('', '
 						UPDATE {db_prefix}members
 						SET alerts = alerts + 1

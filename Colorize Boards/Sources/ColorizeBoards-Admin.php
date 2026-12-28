@@ -3,9 +3,10 @@
 /**
  * Colorize Boards for SMF 2.1
  *
- * The edit forms, saving, and building the stylesheet. Only loaded when one of those is
- * needed. Lets admins give board names, board descriptions, category names and category
- * descriptions their own colour (plus optional bold / italic).
+ * The edit forms, saving, and building the stylesheet. Only loaded when one of
+ * those is needed. Lets admins give board names, board descriptions, category
+ * names and category descriptions their own colour (plus optional bold /
+ * italic).
  * Everything is done through integration hooks - no core files are edited.
  *
  * Storage: one JSON blob in $modSettings['colorize_boards_data']
@@ -13,7 +14,7 @@
  *    "c": {"<id_cat>":   {"n": "#0000ff", "d": "",        "b": 0, "i": 1}}}
  *
  * @package Colorize Boards
- * @version 1.2.0
+ * @version 1.2.1
  * @license ISC - Bryan "BoredSkull" Deakin
  */
 
@@ -144,7 +145,8 @@ function colorize_boards_from_post($type = 'b', $id = 0)
 		'i' => !empty($_POST['colorize_italic']) ? 1 : 0,
 	);
 	$data = colorize_boards_data();
-	$old = isset($data[$type][(int)$id]) ? $data[$type][(int)$id] : array();
+	$old = isset($data[$type][(int) $id]) ? $data[$type][(int) $id] : array();
+
 	return cb110_post($base, $old);
 }
 
@@ -172,9 +174,9 @@ function colorize_boards_name_css($s)
 /**
  * Builds the stylesheet for the current theme.
  *
- * Board links are matched by their URL, so the colours show up everywhere SMF links to a
- * board: board index, child boards, linktree, Recent Posts, Stats, Unread, search results,
- * etc. Boards that share a style share a rule.
+ * Board links are matched by their URL, so the colours show up everywhere SMF
+ * links to a board: board index, child boards, linktree, Recent Posts, Stats,
+ * Unread, search results, etc. Boards that share a style share a rule.
  *
  * @return string
  */
@@ -187,9 +189,10 @@ function colorize_boards_css()
 	{
 		$s = cb110_effective($s);
 
-		// Ends-with match so board=1.0 never hits board=11.0 or the unread/markread/sort
-		// links; .nav_page excludes pagination. The linktree wraps names in a span. The
-		// second one is for queryless URLs.
+		// Ends-with match so board=1.0 never hits board=11.0 or the
+		// unread/markread/sort links; .nav_page excludes pagination. The
+		// linktree wraps names in a span. The second one is for queryless
+		// URLs.
 		$selectors = array();
 		foreach (array('?board=' . $id . '.0', '/board,' . $id . '.0.html') as $url)
 		{
@@ -210,7 +213,8 @@ function colorize_boards_css()
 		$cat_names[colorize_boards_name_css($s)][] = '#category_' . $id . ' .catbg,#category_' . $id . ' .catbg a,a[href$="#c' . $id . '"],a[href$="#c' . $id . '"] span';
 		$cat_descs[$s['d'] === '' ? '' : 'color:' . $s['d'] . '!important;'][] = '#category_' . $id . ' .desc';
 
-		// SMF puts the ID on the heading bar itself; some themes put it around the bar.
+		// SMF puts the ID on the heading bar itself; some themes put it around
+		// the bar.
 		$boxes[cb110_box_css($s)][] = '#category_' . $id . '.cat_bar,#category_' . $id . ' .cat_bar';
 
 		// Written so that it counts for less than a board's own style.
@@ -228,8 +232,9 @@ function colorize_boards_css()
 }
 
 /**
- * Background and accent border. This is 'background' because themes, the default one
- * included, often have a gradient there that would cover up a plain background-color.
+ * Background and accent border. This is 'background' because themes, the
+ * default one included, often have a gradient there that would cover up a
+ * plain background-color.
  */
 function cb110_box_css($s)
 {
@@ -252,18 +257,20 @@ function colorize_boards_write($file, $css)
 
 	// Written under another name first, so nobody can be sent half a file.
 	$temp = $dir . $file . '.' . mt_rand() . '.tmp';
-	if (@file_put_contents($temp, $css) !== strlen($css) || !@rename($temp, $dir . $file))
+	if (file_put_contents($temp, $css) !== strlen($css) || !rename($temp, $dir . $file))
 	{
-		@unlink($temp);
+		if (file_exists($temp))
+			unlink($temp);
+
 		return false;
 	}
-	@chmod($dir . $file, 0644);
+	chmod($dir . $file, 0644);
 
 	// Keep recent ones for a day, for pages that are already open.
 	$current = substr($file, strrpos($file, '_'));
 	foreach ((array) glob($dir . 'colorize_boards_*') as $old)
-		if (substr($old, -strlen($current)) !== $current && @filemtime($old) < time() - 86400)
-			@unlink($old);
+		if (substr($old, -strlen($current)) !== $current && is_file($old) && is_writable($old) && filemtime($old) < time() - 86400)
+			unlink($old);
 
 	return true;
 }
@@ -288,10 +295,11 @@ function colorize_boards_color_input($name, $value)
 	elseif (preg_match('~^#[0-9a-f]{6}$~', $value))
 		$picker = $value;
 
+	// colorize_boards.js keeps the two in step.
 	return '
-		<input type="text" name="' . $name . '" id="' . $name . '" value="' . $value . '" size="10" maxlength="20" placeholder="#rrggbb" oninput="var p = document.getElementById(\'' . $name . '_picker\'), c = this.value; if (/^#[0-9a-f]{3}$/i.test(c)) c = String.fromCharCode(35) + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; if (/^#[0-9a-f]{6}$/i.test(c)) p.value = c;">
-		<input type="color" id="' . $name . '_picker" value="' . $picker . '" oninput="var t = document.getElementById(\'' . $name . '\'); t.value = this.value; t.dispatchEvent(new Event(\'input\'));" title="' . $txt['colorize_boards_pick'] . '">
-		<a href="#" onclick="var t = document.getElementById(\'' . $name . '\'); t.value = \'\'; t.dispatchEvent(new Event(\'input\')); return false;" class="smalltext">' . $txt['colorize_boards_clear'] . '</a>';
+		<input type="text" name="' . $name . '" id="' . $name . '" value="' . $value . '" size="10" maxlength="20" placeholder="#rrggbb" class="colorize_text">
+		<input type="color" id="' . $name . '_picker" value="' . $picker . '" data-field="' . $name . '" class="colorize_picker" title="' . $txt['colorize_boards_pick'] . '">
+		<a href="#" data-field="' . $name . '" class="colorize_clear smalltext">' . $txt['colorize_boards_clear'] . '</a>';
 }
 
 /**
@@ -369,16 +377,19 @@ function colorize_boards_edit_category()
 
 	$context['custom_category_settings'] += colorize_boards_fields('c', $id, $txt['colorize_boards_cat_name'], $txt['colorize_boards_cat_desc']);
 }
-/** Got to add some copyrights **/
 
+/**
+ * Hook: integrate_credits
+ */
 function colorize_credits()
 {
 	global $context, $txt;
 
 	loadLanguage('ColorizeBoards');
 
-	$context['credits_modifications'][] = sprintf($txt['colorize_credits'], '1.2.0');
+	$context['credits_modifications'][] = sprintf($txt['colorize_credits'], '1.2.1');
 }
+
 /* ------------------------------------------------------------------------
  * Admin: saving
  * --------------------------------------------------------------------- */
@@ -502,110 +513,241 @@ function colorize_boards_board_settings(&$config_vars)
  * Backgrounds, accent borders, presets and theme overrides
  * --------------------------------------------------------------------- */
 
-function cb110_hex($x) {
- if (!is_string($x)) return '';
- $x=strtolower(trim($x));
- if (preg_match('/^#([0-9a-f]{3})$/',$x,$m)) return '#'.str_repeat($m[1][0],2).str_repeat($m[1][1],2).str_repeat($m[1][2],2);
- return preg_match('/^#[0-9a-f]{6}$/',$x)?$x:'';
+/**
+ * Only allow hexadecimal colours, always returned with 6 digits.
+ *
+ * @param mixed $value
+ * @return string Clean colour or '' if invalid/blank.
+ */
+function cb110_hex($value)
+{
+	if (!is_string($value))
+		return '';
+
+	$value = strtolower(trim($value));
+
+	if (preg_match('/^#([0-9a-f]{3})$/', $value, $m))
+		return '#' . str_repeat($m[1][0], 2) . str_repeat($m[1][1], 2) . str_repeat($m[1][2], 2);
+
+	return preg_match('/^#[0-9a-f]{6}$/', $value) ? $value : '';
 }
-function cb110_extras($s) {
- if (!is_array($s)) $s=array();
- return array('bg'=>cb110_hex(isset($s['bg'])?$s['bg']:''),
- 'edge'=>cb110_hex(isset($s['edge'])?$s['edge']:''),
- 'inherit'=>!empty($s['inherit'])?1:0);
+
+/**
+ * The background, accent border and category options out of some settings.
+ *
+ * @return array
+ */
+function cb110_extras($s)
+{
+	if (!is_array($s))
+		$s = array();
+
+	return array(
+		'bg' => cb110_hex(isset($s['bg']) ? $s['bg'] : ''),
+		'edge' => cb110_hex(isset($s['edge']) ? $s['edge'] : ''),
+		'inherit' => !empty($s['inherit']) ? 1 : 0,
+	);
 }
-function cb110_themes($s) {
- $out=array();
- if (empty($s['themes'])||!is_array($s['themes'])) return $out;
- foreach($s['themes'] as $id=>$v) {
-  if(!ctype_digit((string)$id)||(int)$id<1||(int)$id>100000||!is_array($v))continue;
-  $out[(int)$id]=array_merge(array(
-   'n'=>colorize_boards_clean_color(isset($v['n'])?$v['n']:''),
-   'd'=>colorize_boards_clean_color(isset($v['d'])?$v['d']:''),
-   'b'=>!empty($v['b'])?1:0,'i'=>!empty($v['i'])?1:0),cb110_extras($v));
- }
- return $out;
+
+/**
+ * The settings that are just for one theme, as theme ID => settings.
+ *
+ * @return array
+ */
+function cb110_themes($s)
+{
+	$themes = array();
+
+	if (empty($s['themes']) || !is_array($s['themes']))
+		return $themes;
+
+	foreach ($s['themes'] as $id => $theme)
+	{
+		if (!ctype_digit((string) $id) || (int) $id < 1 || (int) $id > 100000 || !is_array($theme))
+			continue;
+
+		$themes[(int) $id] = array_merge(array(
+			'n' => colorize_boards_clean_color(isset($theme['n']) ? $theme['n'] : ''),
+			'd' => colorize_boards_clean_color(isset($theme['d']) ? $theme['d'] : ''),
+			'b' => !empty($theme['b']) ? 1 : 0,
+			'i' => !empty($theme['i']) ? 1 : 0,
+		), cb110_extras($theme));
+	}
+
+	return $themes;
 }
-function cb110_empty($s) {
- foreach(array('n','d','b','i','bg','edge','inherit') as $k)if(!empty($s[$k]))return false;
- return empty($s['themes']);
+
+/**
+ * Is there nothing in these settings worth saving?
+ *
+ * @return bool
+ */
+function cb110_empty($s)
+{
+	foreach (array('n', 'd', 'b', 'i', 'bg', 'edge', 'inherit') as $key)
+		if (!empty($s[$key]))
+			return false;
+
+	return empty($s['themes']);
 }
-function cb110_effective($s) {
- global $settings;
- $id=isset($settings['theme_id'])?(int)$settings['theme_id']:0;
- if($id>0&&!empty($s['themes'][$id]))$s=array_merge($s,$s['themes'][$id]);
- return $s;
+
+/**
+ * The settings to use in the current theme.
+ *
+ * @return array
+ */
+function cb110_effective($s)
+{
+	global $settings;
+
+	$id = isset($settings['theme_id']) ? (int) $settings['theme_id'] : 0;
+
+	if ($id > 0 && !empty($s['themes'][$id]))
+		$s = array_merge($s, $s['themes'][$id]);
+
+	return $s;
 }
-function cb110_post($base,$old) {
- $extra=cb110_extras(array('bg'=>isset($_POST['cb110_bg'])?$_POST['cb110_bg']:'',
- 'edge'=>isset($_POST['cb110_edge'])?$_POST['cb110_edge']:'',
- 'inherit'=>!empty($_POST['cb110_inherit'])?1:0));
- $theme=isset($_POST['cb110_theme'])&&is_scalar($_POST['cb110_theme'])?max(0,min(100000,(int)$_POST['cb110_theme'])):0;
- if($theme) {
-  $value=array_merge($base,$extra);
-  $base=$old;
-  if(!isset($base['themes'])||!is_array($base['themes']))$base['themes']=array();
-  $base['themes'][$theme]=$value;
-  return $base;
- }
- $base=array_merge($base,$extra);
- $base['themes']=!empty($old['themes'])&&is_array($old['themes'])?$old['themes']:array();
- return $base;
+
+/**
+ * Adds the posted background, accent border and category options.
+ *
+ * @param array $base The rest of the posted settings
+ * @param array $old What is saved now
+ * @return array
+ */
+function cb110_post($base, $old)
+{
+	$extras = cb110_extras(array(
+		'bg' => isset($_POST['cb110_bg']) ? $_POST['cb110_bg'] : '',
+		'edge' => isset($_POST['cb110_edge']) ? $_POST['cb110_edge'] : '',
+		'inherit' => !empty($_POST['cb110_inherit']) ? 1 : 0,
+	));
+	$theme = isset($_POST['cb110_theme']) && is_scalar($_POST['cb110_theme']) ? max(0, min(100000, (int) $_POST['cb110_theme'])) : 0;
+
+	// Just for one theme? Then everything else stays as it was.
+	if ($theme > 0)
+	{
+		$value = array_merge($base, $extras);
+		$base = $old;
+
+		if (!isset($base['themes']) || !is_array($base['themes']))
+			$base['themes'] = array();
+
+		$base['themes'][$theme] = $value;
+
+		return $base;
+	}
+
+	$base = array_merge($base, $extras);
+	$base['themes'] = !empty($old['themes']) && is_array($old['themes']) ? $old['themes'] : array();
+
+	return $base;
 }
-function cb110_fields($s, $type) {
- global $txt;
- $bg=htmlspecialchars(isset($s['bg'])?$s['bg']:'',ENT_QUOTES,'UTF-8');
- $edge=htmlspecialchars(isset($s['edge'])?$s['edge']:'',ENT_QUOTES,'UTF-8');
- $on=!empty($s['inherit'])?' checked':'';
- return '<div class="cb110_ui"><label>'.$txt['cb110_preset'].' <select id="cb110_preset"><option value="">'.$txt['cb110_custom'].'</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option><option value="midnight">Midnight</option><option value="pastel">Pastel</option></select></label> '
- .'<label>'.$txt['cb110_bg'].' <input id="cb110_bg" name="cb110_bg" size="9" maxlength="7" placeholder="#rrggbb" value="'.$bg.'"></label> '
- .'<label>'.$txt['cb110_edge'].' <input id="cb110_edge" name="cb110_edge" size="9" maxlength="7" placeholder="#rrggbb" value="'.$edge.'"></label> '
- .($type === 'c' ? '<label><input type="checkbox" name="cb110_inherit" value="1"'.$on.'> '.$txt['cb110_inherit'].'</label> ' : '')
- .'<label>'.$txt['cb110_theme'].' <input type="number" name="cb110_theme" min="0" max="100000" value="0" style="width:6em"></label> '
- .($type === 'b' ? '<label><input type="checkbox" name="cb110_bulk" value="1"> '.$txt['cb110_bulk'].'</label> ' : '')
- .'<button type="button" id="cb110_reset">'.$txt['cb110_reset'].'</button>'
- .'<div id="cb110_preview" style="margin:12px 0;padding:12px;border:1px solid #888"><strong id="cb110_name">'.$txt['cb110_example'].'</strong><p id="cb110_desc">'.$txt['cb110_example_desc'].'</p></div><p id="cb110_contrast" role="status" aria-live="polite"></p></div>'
- .cb110_js();
+
+/**
+ * The form fields for the presets, background, accent border and preview.
+ *
+ * @param array $s The current settings
+ * @param string $type 'b' or 'c'
+ * @return string
+ */
+function cb110_fields($s, $type)
+{
+	global $txt;
+
+	$bg = htmlspecialchars(isset($s['bg']) ? $s['bg'] : '', ENT_QUOTES, 'UTF-8');
+	$edge = htmlspecialchars(isset($s['edge']) ? $s['edge'] : '', ENT_QUOTES, 'UTF-8');
+
+	addJavaScriptVar('colorize_boards_txt', json_encode(array(
+		'name' => $txt['cb110_contrast_name'],
+		'desc' => $txt['cb110_contrast_desc'],
+		'pass' => $txt['cb110_contrast_pass'],
+		'fail' => $txt['cb110_contrast_fail'],
+		'none' => $txt['cb110_contrast_none'],
+	), JSON_HEX_TAG | JSON_HEX_AMP));
+	loadJavaScriptFile('colorize_boards.js', array('defer' => true, 'minimize' => false), 'smf_colorize_boards');
+
+	// The colours themselves are in colorize_boards.js.
+	$presets = '';
+	foreach (array('ocean', 'forest', 'sunset', 'midnight', 'pastel') as $preset)
+		$presets .= '
+				<option value="' . $preset . '">' . $txt['cb110_preset_' . $preset] . '</option>';
+
+	$html = '
+		<div class="cb110_ui">
+			<label>' . $txt['cb110_preset'] . ' <select id="cb110_preset">
+				<option value="">' . $txt['cb110_custom'] . '</option>' . $presets . '
+			</select></label>
+			<label>' . $txt['cb110_bg'] . ' <input id="cb110_bg" name="cb110_bg" size="9" maxlength="7" placeholder="#rrggbb" value="' . $bg . '"></label>
+			<label>' . $txt['cb110_edge'] . ' <input id="cb110_edge" name="cb110_edge" size="9" maxlength="7" placeholder="#rrggbb" value="' . $edge . '"></label>';
+
+	if ($type === 'c')
+		$html .= '
+			<label><input type="checkbox" name="cb110_inherit" value="1"' . (!empty($s['inherit']) ? ' checked' : '') . '> ' . $txt['cb110_inherit'] . '</label>';
+
+	$html .= '
+			<label>' . $txt['cb110_theme'] . ' <input type="number" name="cb110_theme" min="0" max="100000" value="0" style="width:6em"></label>';
+
+	if ($type === 'b')
+		$html .= '
+			<label><input type="checkbox" name="cb110_bulk" value="1"> ' . $txt['cb110_bulk'] . '</label>';
+
+	$html .= '
+			<button type="button" id="cb110_reset">' . $txt['cb110_reset'] . '</button>
+			<div id="cb110_preview" style="margin:12px 0;padding:12px;border:1px solid #888">
+				<strong id="cb110_name">' . $txt['cb110_example'] . '</strong>
+				<p id="cb110_desc">' . $txt['cb110_example_desc'] . '</p>
+			</div>
+			<p id="cb110_contrast" role="status" aria-live="polite"></p>
+		</div>';
+
+	return $html;
 }
-function cb110_js() {
- return <<<'HTML'
-<script>
-(function(){
-'use strict';
-var p=document.getElementById('cb110_preset'), b=document.getElementById('cb110_bg'), e=document.getElementById('cb110_edge');
-var n=document.getElementById('colorize_name_color'), d=document.getElementById('colorize_desc_color');
-if(!p||!b||!e||!n||!d)return;
-var preview=document.getElementById('cb110_preview'), nn=document.getElementById('cb110_name'), dd=document.getElementById('cb110_desc'), status=document.getElementById('cb110_contrast');
-var presets={ocean:['#ffffff','#dcecf8','#3982b7'],forest:['#153723','#e2f1e5','#287b48'],sunset:['#602c18','#fff0df','#e47739'],midnight:['#f0f5ff','#25314b','#809ee0'],pastel:['#553e65','#faefff','#c19bdb']};
-function hex(x){if(/^#[a-f0-9]{3}$/i.test(x))return '#'+x.slice(1).split('').map(function(y){return y+y;}).join('');return /^#[a-f0-9]{6}$/i.test(x)?x:'';}
-function lum(x){var a=[1,3,5].map(function(i){var v=parseInt(x.slice(i,i+2),16)/255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
-function contrast(x,y){var a=lum(x),b=lum(y);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}
-function update(){
-var bg=hex(b.value),edge=hex(e.value),name=hex(n.value),desc=hex(d.value),out=[];
-preview.style.backgroundColor=bg||'';preview.style.borderInlineStart=edge?'4px solid '+edge:'';
-nn.style.color=name||'';dd.style.color=desc||'';
-if(bg&&name){var x=contrast(bg,name);out.push('Name: '+x.toFixed(2)+':1 '+(x>=4.5?'AA pass':'below AA'));}
-if(bg&&desc){var y=contrast(bg,desc);out.push('Description: '+y.toFixed(2)+':1 '+(y>=4.5?'AA pass':'below AA'));}
-status.textContent=out.join(' | ')||'Contrast check requires hexadecimal text and background colours.';
-}
-p.addEventListener('change',function(){var v=presets[p.value];if(v){n.value=v[0];d.value=v[0];b.value=v[1];e.value=v[2];[n,d].forEach(function(x){x.dispatchEvent(new Event('input'));});update();}});
-document.getElementById('cb110_reset').addEventListener('click',function(){[n,d,b,e].forEach(function(x){x.value='';});p.value='';update();});
-[n,d,b,e].forEach(function(x){x.addEventListener('input',update);});update();
-})();
-</script>
-HTML;
-}
-function cb110_bulk($id,$s) {
- global $smcFunc;
- if(empty($_POST['cb110_bulk'])||$id<=0)return;
- $q=$smcFunc['db_query']('','SELECT id_cat FROM {db_prefix}boards WHERE id_board={int:id}',array('id'=>$id));
- if(!$q)return;
- $r=$smcFunc['db_fetch_assoc']($q);$smcFunc['db_free_result']($q);
- if(!$r)return;
- $q=$smcFunc['db_query']('','SELECT id_board FROM {db_prefix}boards WHERE id_cat={int:id}',array('id'=>(int)$r['id_cat']));
- if(!$q)return;
- $data=colorize_boards_data();
- while($r=$smcFunc['db_fetch_assoc']($q))if((int)$r['id_board']!==$id)$data['b'][(int)$r['id_board']]=$s;
- $smcFunc['db_free_result']($q);
- colorize_boards_save($data);
+
+/**
+ * Copies a board's settings to every other board in its category.
+ *
+ * @param int $id The board to copy from
+ * @param array $s Its settings
+ */
+function cb110_bulk($id, $s)
+{
+	global $smcFunc;
+
+	$id = (int) $id;
+
+	if (empty($_POST['cb110_bulk']) || $id <= 0)
+		return;
+
+	$request = $smcFunc['db_query']('', '
+		SELECT id_cat
+		FROM {db_prefix}boards
+		WHERE id_board = {int:board}',
+		array(
+			'board' => $id,
+		)
+	);
+	$row = $smcFunc['db_fetch_assoc']($request);
+	$smcFunc['db_free_result']($request);
+
+	if (empty($row))
+		return;
+
+	$data = colorize_boards_data();
+
+	$request = $smcFunc['db_query']('', '
+		SELECT id_board
+		FROM {db_prefix}boards
+		WHERE id_cat = {int:category}
+			AND id_board != {int:board}',
+		array(
+			'category' => (int) $row['id_cat'],
+			'board' => $id,
+		)
+	);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+		$data['b'][(int) $row['id_board']] = $s;
+	$smcFunc['db_free_result']($request);
+
+	colorize_boards_save($data);
 }

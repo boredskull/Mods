@@ -84,25 +84,21 @@ $tables = array(
 foreach ($tables as $table)
 	$smcFunc['db_create_table']('{db_prefix}' . $table['name'], $table['columns'], $table['indexes'], array(), 'ignore');
 
-// Default settings - only add the ones that don't exist yet so upgrades keep their config.
+// Default settings. Only add the ones that don't exist yet, so that upgrades
+// keep their config. Everything that starts off or empty is left out, because
+// SMF doesn't store a new setting without a value.
 $defaults = array(
 	'boardrules_enabled' => 1,
 	'boardrules_menu_button' => 1,
-	'boardrules_guests_hidden' => 0,
 	'boardrules_intro' => 'Welcome! These rules keep our community friendly, useful and safe. By using the forum you agree to follow them. If anything is unclear, please contact a member of staff.',
 	'boardrules_numbering' => 1,
 	'boardrules_show_changelog' => 1,
 	'boardrules_reg_accept' => 1,
 	'boardrules_banner' => 1,
-	'boardrules_force_accept' => 0,
 	'boardrules_alerts' => 1,
 	'boardrules_show_messageindex' => 1,
-	'boardrules_show_display' => 0,
 	'boardrules_show_post' => 1,
 	'boardrules_board_style' => 'open',
-	'boardrules_version' => 0,
-	'boardrules_last_update' => 0,
-	'boardrules_last_summary' => '',
 	'boardrules_rev' => 1,
 );
 
@@ -114,7 +110,8 @@ foreach ($defaults as $key => $value)
 if (!empty($new_settings))
 	updateSettings($new_settings);
 
-// Members can turn the "rules updated" alert off in their profile; default is on.
+// Members can turn the "rules updated" alert off in their profile. It's on by
+// default.
 $smcFunc['db_insert']('ignore',
 	'{db_prefix}user_alerts_prefs',
 	array('id_member' => 'int', 'alert_pref' => 'string', 'alert_value' => 'int'),

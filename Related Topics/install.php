@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Related Topics - install and upgrade: adds the table for matches, and default settings
- * without touching existing ones.
+ * Related Topics - install and upgrade: adds the table for matches, and
+ * default settings without touching existing ones.
  *
- * @license ISC (see LICENSE)
+ * @license ISC (see license.txt)
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -34,7 +34,8 @@ $smcFunc['db_create_table']('{db_prefix}related_topics',
 require_once($sourcedir . '/RelatedTopics.php');
 
 $new_settings = array();
-// During an upgrade SMF may still have the old list in memory, so name the new one here.
+// During an upgrade SMF may still have the old list in memory, so name the new
+// one here.
 foreach (rtopics_defaults() + array('rtopics_refresh' => 7) as $key => $value)
 {
 	if (!isset($modSettings[$key]))

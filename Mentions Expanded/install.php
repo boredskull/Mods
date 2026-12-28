@@ -17,7 +17,8 @@ global $smcFunc, $modSettings;
 
 db_extend('packages');
 
-// Tracks which expanded targets have already been sent for a message, so edits don't re-notify.
+// Tracks which expanded targets have already been sent for a message, so edits
+// don't re-notify.
 $smcFunc['db_create_table']('{db_prefix}mentions_expanded_log',
 	array(
 		array('name' => 'id_msg', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'not_null' => true, 'default' => 0),
@@ -31,8 +32,9 @@ $smcFunc['db_create_table']('{db_prefix}mentions_expanded_log',
 	'ignore'
 );
 
-// Records recipients already processed by expanded mention tasks, including email-only users.
-// The primary key makes retries and overlapping group mentions idempotent.
+// Records recipients already processed by expanded mention tasks, including
+// email-only users. The primary key makes retries and overlapping group
+// mentions idempotent.
 $smcFunc['db_create_table']('{db_prefix}mentions_expanded_recipients',
 	array(
 		array('name' => 'id_msg', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'not_null' => true, 'default' => 0),
@@ -44,7 +46,8 @@ $smcFunc['db_create_table']('{db_prefix}mentions_expanded_recipients',
 	'ignore'
 );
 
-// Default settings - only set the ones that don't exist yet so a reinstall keeps the admin's choices.
+// Default settings. Only set the ones that don't exist yet, so a reinstall
+// keeps the admin's choices.
 $defaults = array(
 	'mentions_expanded_enabled' => 1,
 	'mentions_expanded_everyone' => 1,

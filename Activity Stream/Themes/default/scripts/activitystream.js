@@ -6,13 +6,22 @@
  * - Follow / unfollow without reloading
  * - Stream builder: "All boards" toggle
  */
-(function () {
+(function()
+{
 	'use strict';
 
-	function $(s, r) { return (r || document).querySelector(s); }
-	function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+	function $(s, r)
+	{
+		return (r || document).querySelector(s);
+	}
 
-	function loadMore(link) {
+	function $$(s, r)
+	{
+		return Array.prototype.slice.call((r || document).querySelectorAll(s));
+	}
+
+	function loadMore(link)
+	{
 		var timeline = $('[data-as-timeline]');
 		if (!timeline)
 			return;
@@ -22,8 +31,14 @@
 		link.setAttribute('aria-busy', 'true');
 
 		fetch(link.href + ';fragment=1', { credentials: 'same-origin' })
-			.then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-			.then(function (html) {
+			.then(function(r)
+			{
+				if (!r.ok)
+					throw new Error(r.status);
+				return r.text();
+			})
+			.then(function(html)
+			{
 				var box = document.createElement('div');
 				box.innerHTML = html;
 				var frag = $('[data-as-fragment]', box) || box;
@@ -32,7 +47,8 @@
 				var lists = $$('ol.as_items', timeline);
 				var last = lists[lists.length - 1];
 				var firstHead = $('h4.as_day', frag);
-				if (last && firstHead && firstHead.getAttribute('data-day') === last.getAttribute('data-day')) {
+				if (last && firstHead && firstHead.getAttribute('data-day') === last.getAttribute('data-day'))
+				{
 					var firstList = $('ol.as_items', frag);
 					while (firstList && firstList.firstChild)
 						last.appendChild(firstList.firstChild);
@@ -46,7 +62,8 @@
 					more.remove();
 
 				var firstNew = null;
-				while (frag.firstChild) {
+				while (frag.firstChild)
+				{
 					var node = frag.firstChild;
 					if (!firstNew && node.nodeType === 1)
 						firstNew = node;
@@ -59,25 +76,33 @@
 				else
 					wrap.remove();
 			})
-			.catch(function () {
+			.catch(function()
+			{
 				// Fall back to a normal page load.
 				window.location.href = link.href;
 			})
-			.finally(function () {
+			.finally(function()
+			{
 				link.textContent = original;
 				link.removeAttribute('aria-busy');
 			});
 	}
 
-	function toggleFollow(btn) {
+	function toggleFollow(btn)
+	{
 		var following = btn.classList.contains('as_following');
 		var url = btn.getAttribute(following ? 'data-unfollow' : 'data-follow');
 
 		btn.setAttribute('aria-busy', 'true');
 		fetch(url + ';js=1', { credentials: 'same-origin' })
-			.then(function (r) { return r.json(); })
-			.then(function (data) {
-				if (!data.ok) {
+			.then(function(r)
+			{
+				return r.json();
+			})
+			.then(function(data)
+			{
+				if (!data.ok)
+				{
 					if (data.error)
 						window.alert(data.error);
 					return;
@@ -89,13 +114,21 @@
 				if (count && typeof data.followers === 'number')
 					count.textContent = data.followers.toLocaleString();
 			})
-			.catch(function () { window.location.href = url; })
-			.finally(function () { btn.removeAttribute('aria-busy'); });
+			.catch(function()
+			{
+				window.location.href = url;
+			})
+			.finally(function()
+			{
+				btn.removeAttribute('aria-busy');
+			});
 	}
 
-	document.addEventListener('click', function (e) {
+	document.addEventListener('click', function(e)
+	{
 		var more = e.target.closest('[data-as-more]');
-		if (more) {
+		if (more)
+		{
 			e.preventDefault();
 			if (!more.hasAttribute('aria-busy'))
 				loadMore(more);
@@ -103,7 +136,8 @@
 		}
 
 		var follow = e.target.closest('[data-as-follow]');
-		if (follow) {
+		if (follow)
+		{
 			e.preventDefault();
 			if (!follow.hasAttribute('aria-busy'))
 				toggleFollow(follow);
@@ -115,13 +149,19 @@
 			e.preventDefault();
 	});
 
-	function init() {
+	function init()
+	{
 		var all = $('#as_all_boards');
 		var list = $('#as_board_list');
-		if (all && list) {
-			var sync = function () {
+		if (all && list)
+		{
+			var sync = function()
+			{
 				list.classList.toggle('as_disabled', all.checked);
-				$$('input', list).forEach(function (cb) { cb.disabled = all.checked; });
+				$$('input', list).forEach(function(cb)
+				{
+					cb.disabled = all.checked;
+				});
 			};
 			all.addEventListener('change', sync);
 			sync();

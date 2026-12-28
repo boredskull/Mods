@@ -1,89 +1,99 @@
-[center][size=5][b]Colorize Boards - v1.2.0[/b][/size]
-[b]Custom Board & Category Colours for SMF 2.1.x[/b]
-[b]By BoredSkull[/b][/center]
+[center][img]https://boredskull.net/template/header.png[/img]
+
+[size=6][b]Colorize Boards 1.2.1[/b][/size]
+[i]Give every board a colour of its own.[/i][/center]
+
+On a busy board index, every board looks the same. Your announcements sit in the same colour as the off-topic chat, and new members have to read the lot to find their way around.
+
+Colorize Boards lets you give boards and categories their own colours. You pick them on the pages where you already edit your boards, with no code to write.
+
+[size=4][b]✨ What It Does[/b][/size]
 [hr]
-[b]Overview[/b]
-Bring a splash of colour to your SMF forum with Colorize Boards, allowing administrators to customise board and category names and descriptions with individual colours and optional bold or italic formatting.
-Inspired by the original Colorize Boards modification, this version has been rebuilt using updated coding practices for SMF 2.1.x, providing a modern, lightweight implementation while retaining the original concept.
-[color=green][b]Uses SMF hooks. No core or theme file edits required![/b][/color]
-[hr]
-[b]Features[/b]
 [list]
-[li][b]Board Colours[/b] - Customise individual board names and descriptions.[/li]
-[li][b]Category Colours[/b] - Assign separate colours to category names and descriptions.[/li]
-[li][b]Text Formatting[/b] - Apply optional bold or italic styling to names.[/li]
-[li][b]Colour Picker[/b] - Select colours visually or enter hexadecimal codes or colour names.[/li]
-[li][b]Global Toggle[/b] - Enable or disable the modification through the administration panel.[/li]
-[li][b]Theme Friendly[/b] - Leave colour fields blank to retain the theme's default styling.[/li]
+[li][b]Names and descriptions[/b]: give each board and category its own text colours, with names in bold or italic if you like[/li]
+[li][b]Backgrounds and accent borders[/b]: make a board or category stand out on the board index[/li]
+[li][b]Easy to pick[/b]: use the colour picker, or type a code such as #ff0000 or a name such as red. Leave it blank to keep your theme's colour[/li]
+[li][b]Five presets[/b]: Ocean, Forest, Sunset, Midnight and Pastel to get you started[/li]
+[li][b]Live preview[/b]: see your text and background colours as you choose, and check that they're easy to read[/li]
+[li][b]Whole categories[/b]: use a category's background and border for all its boards, or copy one board's style to the rest[/li]
+[li][b]Different themes[/b]: use the same colours everywhere, or set different ones for a single theme[/li]
+[li][b]Colours all over the forum[/b]: they show on the board index, at the top of each board, and on board links in recent posts, unread posts, statistics and search results[/li]
+[li][b]Light on your server[/b]: colours go into one small stylesheet, which is only made again when you change something[/li]
 [/list]
+
+[size=4][b]🆕 New Since 1.2.0[/b][/size]
 [hr]
-[b]Installation & Configuration[/b]
-Install the package through [b]Admin > Packages > Download Packages > Upload Package[/b], then select [b]Install Now[/b].
-To configure colours:
 [list]
-[li]Navigate to [b]Admin > Forum > Boards > Modify Boards[/b].[/li]
-[li]Edit a board or category to access the additional styling options.[/li]
-[li]Choose a colour using the picker, hexadecimal value (e.g. #ff0000) or colour name (e.g. red).[/li]
-[li]Leave fields blank to preserve the default theme colours.[/li]
+[li]The preset names and the readability check can now be translated[/li]
+[li]The licence shows in the Package Manager before you install[/li]
 [/list]
-The modification can be enabled or disabled under [b]Admin > Forum > Boards > Settings[/b].
+
+[size=4][b]🐛 Fixed Since 1.2.0[/b][/size]
 [hr]
-[b]Where Colours Appear[/b]
-Custom colours are applied throughout the forum, including:
 [list]
-[li]Board index and child boards[/li]
-[li]Category headings[/li]
-[li]Message index headers[/li]
-[li]Linktree navigation[/li]
-[li]Board links in Recent Posts, Statistics, Unread Posts and search results[/li]
+[li]The Ocean preset used white text on a pale blue background, which was very hard to read. It's now dark blue[/li]
+[li]Problems saving or removing the stylesheet are no longer hidden from the error log[/li]
+[li]Tidied the code to follow SMF's coding guidelines. Your colours look and work the same as before[/li]
 [/list]
+
+[size=4][b]📥 Installation[/b][/size]
 [hr]
-[b]Technical Notes[/b]
+Install through the SMF Package Manager, then go to [b]Admin > Forum > Boards[/b].
+
+[b]Compatibility:[/b] SMF 2.1.x
+[b]File modifications:[/b] None. Colorize Boards only uses hooks
+[b]Requirements:[/b] PHP 7.1 or newer, the same as SMF 2.1. Tested on PHP 8.3
+
+[b]Upgrading:[/b] Install it over 1.0.1, 1.0.2, 1.1.0 or 1.2.0. Your colours and settings are kept.
+
+[b]Uninstalling:[/b] Your colours are kept unless you tick the option to remove all data.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
 [list]
-[li][b]100% Hook Based[/b] - No modifications to SMF core files or theme templates.[/li]
-[li][b]Updated Implementation[/b] - Rebuilt for SMF 2.1.x using modern coding practices rather than relying on the original modification's implementation.[/li]
-[li][b]No Database Changes[/b] - Colour preferences are stored in a single setting without creating or modifying database tables.[/li]
-[li][b]Light On Your Server[/b] - Colours are written to one small stylesheet when you change them. Browsers keep it, so they are not worked out or sent again on every page.[/li]
-[li][b]Theme Compatibility[/b] - Supports the default SMF theme and custom themes retaining standard board and category markup (#board_X and #category_X).[/li]
+[li]Go to [b]Admin > Forum > Boards > Modify Boards[/b] and edit a board or category[/li]
+[li]Choose your colours, or start from a preset, then save[/li]
+[li]To set colours for one theme, enter its ID. Use 0 for all themes[/li]
+[li]Turn the whole mod on or off under [b]Admin > Forum > Boards > Settings[/b][/li]
 [/list]
+
+[size=4][b]💡 Good to Know[/b][/size]
 [hr]
-[b]Credits[/b]
-Inspired by the original [b]Colorize Boards[/b] modification. Credit goes to the original creator for the concept.
-This release is a modern redevelopment for SMF 2.1.x, featuring updated code and hook-based integration.
-[b]Developed by BoredSkull[/b]
-https://boredskull.net
-[hr]
-[b]Changes in v1.2.0 (efficiency release)[/b]
 [list]
-[li]Colours are now written to one small stylesheet when they change, instead of being worked out and added to every page. If the default theme's css folder can't be written to, they go in the page as before.[/li]
-[li]Boards with the same style share one rule.[/li]
-[li]The admin code is only loaded when it is needed.[/li]
-[li]Fixed: category background colours and accent borders did not show.[/li]
-[li]Fixed: board background colours were hidden behind the gradient in SMF's default theme.[/li]
-[li]Fixed: "Apply category styling to its board rows" did nothing. A board's own colours take priority over it.[/li]
-[li]Fixed: the preview and contrast check now follow the colour picker and the Clear links.[/li]
-[li]Saved colours and settings are kept.[/li]
+[li]A board's own colours always come before its category's[/li]
+[li]Name colours are used on links around the forum too, so very light ones can be hard to see there. That includes the Midnight preset[/li]
+[li]Copying a style to the other boards in a category replaces the colours they had[/li]
+[li]The readability check only works with codes such as #ff0000, not colour names. It's a guide, and won't stop you saving[/li]
+[li]Works with SMF's default theme, and custom themes that keep its usual board layout. On others, some backgrounds and borders may not show[/li]
+[li]No database tables are added[/li]
+[li]Inspired by the original Colorize Boards mod. Thanks to its creator for the idea[/li]
+[/list]
+
+[size=4][b]🧩 For Developers[/b][/size]
+[hr]
+Colorize Boards doesn't add hooks of its own. These are the main ones it uses:
+[list]
+[li][font=monospace]integrate_load_theme[/font]: adds the stylesheet[/li]
+[li][font=monospace]integrate_messageindex_buttons[/font]: colours the heading at the top of each board[/li]
+[li][font=monospace]integrate_edit_board[/font] and [font=monospace]integrate_edit_category[/font]: add the colour options to the edit pages[/li]
+[li][font=monospace]integrate_modify_board[/font] and [font=monospace]integrate_modify_category[/font]: save them[/li]
+[li][font=monospace]integrate_delete_board[/font] and [font=monospace]integrate_delete_category[/font]: clear the colours of anything you delete[/li]
+[/list]
+
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
+[list]
+[li][url="https://github.com/boredskull/mods/tree/main/Colorize%20Boards"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/Colorize%20Boards"]Codeberg[/url][/li]
 [/list]
 
 [hr]
-[b]Changes in v1.1.0[/b]
-[list]
-[li]Clear saved colours for child boards when their parent board is deleted and descendants are also removed.[/li]
-[li]Protect saved colour data from malformed or invalid settings.[/li]
-[li]Make the colour picker reflect three-character hex input.[/li]
-[li]Guard against incomplete admin form submissions.[/li]
-[li]Correct version information and support in-place upgrades from v1.0.1.[/li]
-[/list]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
 
-[hr]
-[b]New in 1.1.0[/b]
-[list]
-[li]Five colour presets, a live edit-screen preview and contrast warnings for hexadecimal text/background combinations.[/li]
-[li]Optional background colours and accent borders for boards and categories.[/li]
-[li]Category-wide styling inheritance for board rows; leave unchecked to style the category heading only.[/li]
-[li]Bulk apply board styling to all boards in the same category (replaces their existing styles).[/li]
-[li]Optional theme-specific overrides: enter the installed SMF theme ID to save settings for that theme. Use 0 for defaults across themes.[/li]
-[li]Clear-colours button, non-destructive upgrades from 1.0.1/1.0.2 and no core or theme edits.[/li]
-[/list]
-[b]Notes[/b]
-Contrast warnings are guidance, not enforced; theme styles can affect the final contrast. The colour preview covers text/background only. Preview and bulk editing require JavaScript. A theme-specific override uses current form values and can be changed by resaving that theme ID. Existing default styles remain until changed. Test with your installed theme before public deployment.
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]

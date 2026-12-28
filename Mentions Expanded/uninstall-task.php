@@ -1,8 +1,20 @@
 <?php
-/** Remove queued Mentions Expanded tasks on uninstall. */
+/**
+ * Mentions Expanded - removes queued tasks
+ *
+ * Always runs on uninstall.
+ *
+ * @package MentionsExpanded
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ */
+
 if (!defined('SMF'))
 	die('No direct access...');
+
 global $smcFunc;
+
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}background_tasks
 	WHERE task_class = {string:class}',

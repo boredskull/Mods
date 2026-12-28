@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Activity Stream: remove the index added to SMF's likes (runs on every uninstall).
+ * Activity Stream: remove the index added to SMF's likes (runs on every
+ * uninstall).
  *
  * @package ActivityStream
  * @author BoredSkull https://boredskull.net

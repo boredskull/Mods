@@ -1,6 +1,10 @@
 <?php
-// Related Topics - English language file
-// License: ISC
+/**
+ * Related Topics - English language strings
+ *
+ * @package RelatedTopics
+ * @license ISC Bryan "Bored Skull" Deakin
+ */
 
 global $txt;
 
@@ -10,13 +14,13 @@ $txt['rtopics_by'] = 'by';
 $txt['rtopics_replies'] = 'Replies';
 $txt['rtopics_views'] = 'Views';
 
-// Common words that are ignored when matching subjects. Translators: replace with your language.
+// Common words that are ignored when matching subjects. Translators: replace
+// with your language.
 $txt['rtopics_stopwords_list'] = 'the,and,for,are,but,not,you,your,all,any,can,had,her,was,one,our,out,has,have,him,his,how,its,may,new,now,old,see,two,who,did,get,got,let,say,she,too,use,with,this,that,from,they,will,what,when,where,which,would,there,their,about,into,than,then,them,been,just,like,some,more,very,also,only,does,doing,here,help,need,needed,please,question,problem,issue,anyone,someone,thanks,thank,using,best,good,why';
 
 // Admin
 $txt['rtopics_admin_title'] = 'Related Topics';
 $txt['rtopics_credits'] = 'Related Topics %s <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
-
 
 $txt['rtopics_section_general'] = 'General';
 $txt['rtopics_enabled'] = 'Show related topics';

@@ -1,4 +1,11 @@
 <?php
+/**
+ * Colorize Boards - English language strings
+ *
+ * @package Colorize Boards
+ * @license ISC - Bryan "BoredSkull" Deakin
+ */
+
 // Version: 2.1; ColorizeBoards
 
 $txt['colorize_boards_enable'] = 'Enable Colorize Boards<div class="smalltext">Colours are set on each board\'s and category\'s edit page.</div>';
@@ -25,3 +32,17 @@ $txt['cb110_bulk'] = 'Apply these settings to all boards in this category (overw
 $txt['cb110_reset'] = 'Clear colours in form';
 $txt['cb110_example'] = 'Community Discussion';
 $txt['cb110_example_desc'] = 'Preview of the board description';
+
+// Colour presets
+$txt['cb110_preset_ocean'] = 'Ocean';
+$txt['cb110_preset_forest'] = 'Forest';
+$txt['cb110_preset_sunset'] = 'Sunset';
+$txt['cb110_preset_midnight'] = 'Midnight';
+$txt['cb110_preset_pastel'] = 'Pastel';
+
+// Contrast check. %1$s = the contrast, such as 4.52, %2$s = pass or fail.
+$txt['cb110_contrast_name'] = 'Name: %1$s:1 %2$s';
+$txt['cb110_contrast_desc'] = 'Description: %1$s:1 %2$s';
+$txt['cb110_contrast_pass'] = 'AA pass';
+$txt['cb110_contrast_fail'] = 'below AA';
+$txt['cb110_contrast_none'] = 'Contrast check requires hexadecimal text and background colours.';

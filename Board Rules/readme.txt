@@ -1,52 +1,107 @@
-[size=14pt][b]Board Rules[/b][/size] v1.1.0 for SMF 2.1.x
-By [url=https://boredskull.net]BoredSkull[/url] - ISC License
+[center][img]https://boredskull.net/template/header.png[/img]
 
-A complete, hook-based rules system for your forum. No core files are edited.
+[size=6][b]Board Rules 1.1.1[/b][/size]
+[i]Clear rules, in one place, that people actually see.[/i][/center]
 
-[b]Features[/b]
+Most forums keep their rules in a pinned topic that nobody opens. When you change one, you've no way of knowing who has read it.
+
+Board Rules gives your rules a page of their own, shows the right ones on the right boards, and tells members when something changes.
+
+[size=4][b]✨ What It Does[/b][/size]
+[hr]
 [list]
-[li]Dedicated rules page ([i]?action=rules[/i]) with categories, automatic numbering (1.1, 1.2...), table of contents, live search, expand/collapse, permalinks to each rule and a print-friendly view.[/li]
-[li]Admin management of individual rules: add, edit, delete, reorder, enable/disable, and an optional penalty badge per rule (e.g. "Warning", "Ban").[/li]
-[li]Board-specific rules: a rule can apply forum-wide or to selected boards only. Board rules are shown above the topic list, above topics and/or on the posting page (each optional, expanded or collapsed).[/li]
-[li]Notifications when rules change: publish an update with a summary, show members a "rules updated" notice, send SMF alerts (members can opt out in their alert preferences) and optionally require members to re-accept before they continue using the forum.[/li]
-[li]Acceptance tracking with statistics and a full change history.[/li]
-[li]Optional acceptance of the rules during registration (required checkbox on the registration form).[/li]
-[li]Multilingual rules: categories and rules can be for all languages or a single language, with automatic fallback to the forum default language and a language switcher on the rules page.[/li]
-[li]Full BBCode support with the standard editor.[/li]
-[li]A ready-made set of 24 standard forum rules in 5 categories is installed as an example - edit them to suit your community.[/li]
-[li]"Who's online" support, menu button, credits entry and clean uninstall.[/li]
+[li][b]A proper rules page[/b]: rules are grouped into categories and numbered for you, with a contents list, search, a printable version and a link to every rule[/li]
+[li][b]Rules for each board[/b]: a rule can cover the whole forum or just the boards you choose. Board rules can show above the topic list, above topics and on the posting page[/li]
+[li][b]Penalty badges[/b]: add an optional badge to a rule, such as "Warning" or "Ban"[/li]
+[li][b]Change notices[/b]: publish an update with a short summary, show members a notice and send an alert. Fix a typo without telling anyone[/li]
+[li][b]Acceptance[/b]: ask members to accept new rules before they carry on, and see how many have[/li]
+[li][b]Registration[/b]: new members agree to the rules when they sign up[/li]
+[li][b]Easy to manage[/b]: add, edit, reorder or switch off rules one at a time, with BBCode[/li]
+[li][b]More than one language[/b]: write rules for every language or just one[/li]
+[li][b]Ready to use[/b]: comes with 24 example rules in 5 categories to edit or replace[/li]
 [/list]
 
-[b]After installing[/b]
-Go to [i]Admin > Configuration > Board Rules[/i]. Rule changes do not notify anybody until you either tick "This is a significant change" when saving, or use [i]Changes & Notifications > Publish update[/i].
-
-[b]Uninstalling[/b]
-Tick "Remove all data associated with this modification" to delete the rules tables, settings and alerts. Leave it unticked to keep your rules for a later reinstall.
-
-[b]Changes in v1.0.2[/b]
+[size=4][b]🆕 New Since 1.1.0[/b][/size]
+[hr]
 [list]
-[li]Members can still accept an update when the rules list is empty, preventing forced-acceptance lockouts.[/li]
-[li]New members are no longer automatically counted as having accepted rules when the registration checkbox is switched off.[/li]
-[li]Improved alert metadata resilience, posted board-ID validation and language selection behaviour.[/li]
-[li]Corrected internal version numbers and added a data-preserving 1.0.1 upgrade path.[/li]
+[li]On forums that guests can't browse, new visitors can now read the rules while they register[/li]
+[li]The settings page explains what guests can still see when you hide the rules from them[/li]
 [/list]
 
-[b]Changes in v1.0.3[/b]
+[size=4][b]🐛 Fixed Since 1.1.0[/b][/size]
+[hr]
 [list]
-[li]"Require members to re-accept" now applies everywhere. Before, members could still browse the board index, boards and topics without accepting, because the check ran in a hook SMF doesn't call on those pages.[/li]
-[li]Forced acceptance no longer redirects SSI pages (portals and external scripts) or RSS feeds.[/li]
-[li]Deleting a member now removes their acceptance record.[/li]
-[li]The readme now shows correctly in the Package Manager.[/li]
-[li]Added an upgrade path from 1.0.2 (and 1.0.1); rules, acceptances and settings are kept.[/li]
+[li]Members who had to accept both your rules and a new registration agreement or privacy policy were stuck in an endless redirect[/li]
+[li]With the rules hidden from guests, the link on the registration form led to the login page instead of the rules[/li]
+[li]The rules link in Who's Online was broken[/li]
+[li]Uninstalling without removing the data left blank alerts behind, with errors in the log[/li]
+[li]On a new install, opening Changes & Notifications and publishing the first update added errors to the log[/li]
 [/list]
 
-[b]Changes in v1.1.0 (efficiency release)[/b]
+[size=4][b]📥 Installation[/b][/size]
+[hr]
+Install through the SMF Package Manager, then go to [b]Admin > Configuration > Board Rules[/b].
+
+[b]Compatibility:[/b] SMF 2.1.x
+[b]File modifications:[/b] None. Board Rules only uses hooks
+[b]Requirements:[/b] Nothing beyond SMF itself
+
+[b]Upgrading:[/b] Install it over 1.0.1, 1.0.2, 1.0.3 or 1.1.0. Your rules, settings and members' acceptances are kept.
+
+[b]Uninstalling:[/b] Your rules and settings are kept unless you tick the option to remove all data. The mod's alerts are always removed.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
 [list]
-[li]Boards without rules of their own no longer use the database. With caching off, opening any board used to load every rule on the forum to check.[/li]
-[li]Boards with rules only load the rules for that board.[/li]
-[li]Members who have accepted the latest rules are only checked once per visit, not on every page.[/li]
-[li]The stylesheet is only loaded on pages that show rules. Other pages just get the menu icon.[/li]
-[li]Fixed: the error page for a board that visitors can't open showed them its name and rules.[/li]
-[li]The rules page, registration and alert code is only loaded when it is needed.[/li]
-[li]Upgrades from 1.0.1, 1.0.2 and 1.0.3; rules, acceptances and settings are kept.[/li]
+[li]Edit the example rules under [b]Rules[/b] and [b]Categories[/b]. They show as soon as the mod is installed[/li]
+[li]Under [b]Settings[/b], write your introduction and choose where board rules appear[/li]
+[li]Choose whether new members must accept the rules, and whether existing members must accept updates[/li]
+[li]When you change something important, publish it under [b]Changes & Notifications[/b][/li]
 [/list]
+
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
+[list]
+[li][b]Community Insight[/b]: can show how many members have accepted the rules in its reports[/li]
+[/list]
+
+[size=4][b]💡 Good to Know[/b][/size]
+[hr]
+[list]
+[li]New members have to agree to the rules from the start. You can turn that off in the settings[/li]
+[li]Making existing members accept updates is off until you turn it on. Administrators are never blocked[/li]
+[li]Nobody is told about a change until you publish it[/li]
+[li]Hiding the rules from guests removes the menu button and board rules. While new members must accept the rules, guests can still open the rules page[/li]
+[li]Still on 1.0.3 or older with private boards? Please update. Those versions showed a private board's name and rules on its error page[/li]
+[/list]
+
+[size=4][b]🧩 For Developers[/b][/size]
+[hr]
+Board Rules doesn't add hooks of its own. These are the SMF hooks it uses:
+[list]
+[li][font=monospace]integrate_actions[/font]: adds the rules page, and the tick box on the registration form[/li]
+[li][font=monospace]integrate_load_theme[/font]: shows the notice and board rules, and asks members to accept updates[/li]
+[li][font=monospace]integrate_menu_buttons[/font]: adds the Rules button[/li]
+[li][font=monospace]integrate_admin_areas[/font]: adds the admin pages[/li]
+[li][font=monospace]integrate_alert_types[/font] and [font=monospace]integrate_fetch_alerts[/font]: add the "rules updated" alert and its text[/li]
+[li][font=monospace]integrate_delete_members[/font]: removes a deleted member's acceptance record[/li]
+[li][font=monospace]integrate_credits[/font]: adds the mod to the credits page[/li]
+[/list]
+
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
+[list]
+[li][url="https://github.com/boredskull/mods/tree/main/Board%20Rules"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/Board%20Rules"]Codeberg[/url][/li]
+[/list]
+
+[hr]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
+
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]

@@ -2,14 +2,15 @@
 /**
  * Board Rules for SMF 2.1
  *
- * What every page needs: the menu button, the "rules changed" notice and the rules for the
- * current board. The rules page, registration and alerts are in BoardRulesPage.php.
+ * What every page needs: the menu button, the "rules changed" notice and the
+ * rules for the current board. The rules page, registration and alerts are in
+ * BoardRulesPage.php.
  *
  * @package BoardRules
  * @author BoredSkull <https://boredskull.net>
  * @copyright 2026 BoredSkull
  * @license ISC (see license.txt)
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 if (!defined('SMF'))
@@ -71,8 +72,8 @@ function BoardRules_LoadTheme()
 		$context['template_layers'][] = 'boardrules_notice';
 	}
 
-	// Not allowed in this board? Then they shouldn't see its rules on the error page. Its own
-	// moderators are let in anyway.
+	// Not allowed in this board? Then they shouldn't see its rules on the
+	// error page. Its own moderators are let in anyway.
 	if (!empty($board_info['error']) && ($board_info['error'] !== 'access' || empty($user_info['is_mod']) || !empty($modSettings['deny_boards_access'])))
 		return;
 
@@ -159,7 +160,8 @@ function BoardRules_NeedsAcceptance()
 	if (!empty($modSettings['boardrules_reg_accept']) && !empty($user_settings['date_registered']) && (int) $user_settings['date_registered'] >= (int) $modSettings['boardrules_last_update'])
 		return $needs;
 
-	// Once accepted, a version stays accepted, so don't ask the database on every page.
+	// Once accepted, a version stays accepted, so don't ask the database on
+	// every page.
 	$current = $modSettings['boardrules_version'] . '-' . $modSettings['boardrules_last_update'];
 	if (isset($_SESSION['boardrules_accepted']) && $_SESSION['boardrules_accepted'] === $current)
 		return $needs;
@@ -204,18 +206,41 @@ function BoardRules_ForceAcceptance()
 	if (empty($modSettings['boardrules_force_accept']) || $user_info['is_guest'] || $user_info['is_admin'])
 		return;
 
-	// SSI pages (portals, external scripts) load the theme too: never redirect those.
+	// SSI pages (portals, external scripts) load the theme too, but should
+	// never be redirected.
 	if (SMF === 'SSI')
 		return;
 
 	if (isset($_REQUEST['xml']) || isset($_REQUEST['api']) || isset($_REQUEST['ajax']))
 		return;
 
+	// SMF sends members to action=agreement in the same way when there's a
+	// new registration agreement or privacy policy. Anything it lets through
+	// has to be let through here too, or the two would redirect to each other
+	// forever.
 	$allowed = array(
-		'rules', 'logout', 'login', 'login2', 'keepalive', 'jsoption', 'verificationcode',
-		'dlattach', 'helpadmin', 'reminder', 'activate', 'xmlhttp', 'viewsmfile', 'about:unknown', '.xml',
+		'rules' => true,
+		'agreement' => true,
+		'acceptagreement' => true,
+		'login' => true,
+		'login2' => true,
+		'logintfa' => true,
+		'logout' => true,
+		'pm' => array('sa' => array('popup')),
+		'profile' => array('area' => array('popup', 'alerts_popup')),
+		'keepalive' => true,
+		'jsoption' => true,
+		'verificationcode' => true,
+		'dlattach' => true,
+		'helpadmin' => true,
+		'reminder' => true,
+		'activate' => true,
+		'viewsmfile' => true,
+		'about:unknown' => true,
+		'xmlhttp' => true,
+		'.xml' => true,
 	);
-	if (in_array(BoardRules_CurrentAction(), $allowed, true))
+	if (is_filtered_request($allowed, 'action'))
 		return;
 
 	if (!BoardRules_NeedsAcceptance())
@@ -224,13 +249,28 @@ function BoardRules_ForceAcceptance()
 	redirectexit('action=rules;force');
 }
 
+/**
+ * Do new members have to agree to the rules before they can register?
+ */
+function BoardRules_RegistrationNeedsRules()
+{
+	global $modSettings;
+
+	if (empty($modSettings['boardrules_reg_accept']))
+		return false;
+
+	// 3 means that registration is switched off.
+	return empty($modSettings['registration_method']) || $modSettings['registration_method'] != 3;
+}
+
 /* -------------------------------------------------------------------------
  * Data helpers
  * ---------------------------------------------------------------------- */
 
 /**
- * A short summary of the rules, kept with SMF's own settings so that it costs nothing to
- * read: which languages are used, and which boards have rules of their own.
+ * A short summary of the rules, kept with SMF's own settings so that it costs
+ * nothing to read: which languages are used, and which boards have rules of
+ * their own.
  *
  * @param bool $rebuild The rules have changed
  * @return array array('langs' => string[], 'boards' => int[])
@@ -333,7 +373,8 @@ function BoardRules_UsedLanguages()
 }
 
 /**
- * Member language if rules exist in it, else the forum default, else neutral only.
+ * Member language if rules exist in it, else the forum default, else neutral
+ * only.
  */
 function BoardRules_EffectiveLang()
 {
@@ -372,8 +413,8 @@ function BoardRules_LoadTemplateOnce()
 	{
 		loadTemplate('BoardRules');
 
-		// Kept out of SMF's combined file, or every page that shows rules would get its own
-		// copy of the whole forum stylesheet.
+		// Kept out of SMF's combined file, or every page that shows rules
+		// would get its own copy of the whole forum stylesheet.
 		loadCSSFile('boardrules.css', array('minimize' => false), 'smf_boardrules');
 		$loaded = true;
 	}
