@@ -1,0 +1,54 @@
+/* Repository Manager Pro 1.1.1 - BoredSkull. Follows the theme's own colours. */
+.rmp_box { padding: 1em 1.2em; margin-bottom: 1em; }
+.rmp_box > :first-child { margin-top: 0; }
+.rmp_box h4 { margin: 1em 0 .3em; }
+.rmp_big { display: block; font-size: 1.1em; font-weight: bold; margin-bottom: .5em; }
+.rmp_paste { display: flex; flex-wrap: wrap; gap: .5em; }
+.rmp_paste input { flex: 1 1 20em; min-width: 0; padding: .55em .7em; font-size: 1em; box-sizing: border-box; }
+.rmp_check { display: block; margin: .6em 0; }
+.rmp_box details { margin-top: .8em; }
+.rmp_box summary { cursor: pointer; font-weight: bold; }
+.rmp_box dl.settings input[type="text"] { width: 100%; box-sizing: border-box; }
+.rmp_buttons { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; justify-content: flex-end; }
+.rmp_buttons .button, .rmp_paste .button, .rmp_inline .button { float: none; margin: 0; }
+.rmp_left { justify-content: flex-start; }
+.rmp_inline { display: inline-block; margin: 1px 0 1px .2em; }
+.rmp_buttons .rmp_inline { margin: 0; }
+.rmp_repo { display: flex; flex-wrap: wrap; gap: .6em 1.5em; align-items: center; justify-content: space-between; padding: .8em 1.2em; }
+.rmp_repo > div:first-child { flex: 1 1 18em; min-width: 0; overflow-wrap: anywhere; }
+.rmp_head { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .8em; }
+.rmp_facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3em 1.2em; margin: 0; }
+.rmp_facts dt { opacity: .75; }
+.rmp_facts dd { margin: 0; overflow-wrap: anywhere; }
+.rmp_log, .rmp_files { margin: .3em 0 0; padding-left: 1.3em; list-style: disc; }
+.rmp_files { max-height: 18em; overflow: auto; font-family: monospace; font-size: .9em; overflow-wrap: anywhere; }
+.rmp_ref, .rmp_kind, .rmp_state { display: inline-block; padding: 0 .55em; border-radius: 1em; font-size: .82em; border: 1px solid rgba(127, 127, 127, .4); white-space: nowrap; }
+.rmp_kind_theme { border-color: #8a63c9; }
+.rmp_kind_mod { border-color: #4a7fc1; }
+.rmp_state { font-size: .88em; }
+.rmp_state::before { content: ""; display: inline-block; width: .55em; height: .55em; border-radius: 50%; background: #999; margin-right: .4em; }
+.rmp_state_current::before { background: #3e9b4f; }
+.rmp_state_update { border-color: #e3a21a; }
+.rmp_state_update::before { background: #e3a21a; }
+.rmp_state_skipped, .rmp_state_other { opacity: .8; }
+.rmp_state_error::before { background: #c0392b; }
+.rmp_none { opacity: .65; }
+.rmp_filter { display: flex; flex-wrap: wrap; gap: .5em; margin: .6em 0; }
+.rmp_filter[hidden] { display: none; }
+.rmp_filter input { flex: 1 1 14em; padding: .45em .7em; }
+.rmp_table { margin-bottom: 1em; }
+.rmp_table td { vertical-align: middle; overflow-wrap: anywhere; }
+.rmp_table th { text-align: left; }
+.rmp_table td.righttext { white-space: nowrap; }
+.rmp_empty { padding: 1em; text-align: center; }
+button[data-rmp-wait] { opacity: .7; cursor: progress; }
+@media (max-width: 700px) {
+	.rmp_table thead { display: none; }
+	.rmp_table.table_grid, .rmp_table.table_grid tbody, .rmp_table.table_grid tr, .rmp_table.table_grid td { display: block; border: 0; }
+	.rmp_table tr { padding: .6em .8em; margin-bottom: .4em; }
+	.rmp_table.table_grid tr[hidden] { display: none; }
+	.rmp_table.table_grid td { padding: .15em 0; }
+	.rmp_table td.righttext { text-align: left; white-space: normal; }
+	.rmp_facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+	.rmp_facts dd { margin-bottom: .5em; }
+}

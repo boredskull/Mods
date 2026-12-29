@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -169,6 +169,27 @@ function skseo_removed_topics($topics)
 }
 
 /**
+ * How much of something in the queue may be told to search engines now.
+ *
+ * @param array $row From the queue, with what the topic is like at the moment
+ * @return string 'full', 'bare' (only its number, no title) or '' (nothing)
+ */
+function skseo_queue_visible($row)
+{
+	global $modSettings;
+
+	$public = skseo_public_boards();
+	if ($row['kind'] === 'board')
+		return isset($public[(int) $row['id']]) ? 'full' : '';
+	if (empty($modSettings['allow_guestAccess']))
+		return '';
+	// Deleted or recycled: say that it's gone, but not what it was called.
+	if (empty($row['id_topic']) || (!empty($modSettings['recycle_enable']) && (int) $modSettings['recycle_board'] === (int) $row['id_board']))
+		return 'bare';
+	return !empty($row['approved']) && empty($row['id_redirect_topic']) && isset($public[(int) $row['id_board']]) ? 'full' : '';
+}
+
+/**
  * Send queued URLs to IndexNow (shared endpoint: Bing, Yandex, Seznam, Naver and others).
  *
  * @param array|null $urls Send these instead of the queue (used by the admin test).
@@ -188,7 +209,8 @@ function skseo_indexnow_send($urls = null, $all = false)
 	if ($from_queue)
 	{
 		$request = $smcFunc['db_query']('', '
-			SELECT q.kind, q.id, COALESCE(b.name, m.subject, {string:none}) AS title
+			SELECT q.kind, q.id, COALESCE(b.name, m.subject, {string:none}) AS title,
+				t.id_topic, t.id_board, t.approved, t.id_redirect_topic
 			FROM {db_prefix}skseo_queue AS q
 				LEFT JOIN {db_prefix}boards AS b ON (q.kind = {string:board} AND b.id_board = q.id)
 				LEFT JOIN {db_prefix}topics AS t ON (q.kind = {string:topic} AND t.id_topic = q.id)
@@ -198,14 +220,33 @@ function skseo_indexnow_send($urls = null, $all = false)
 			LIMIT 1000',
 			array('board' => 'board', 'topic' => 'topic', 'none' => '', 'tries' => SKSEO_TRIES, 'now' => $started)
 		);
-		$urls = $sent = array();
+		$urls = $sent = $drop = $bare = array();
 		while ($row = $smcFunc['db_fetch_assoc']($request))
 		{
+			// Things may have been hidden since this was queued, so look again.
+			$show = skseo_queue_visible($row);
+			if ($show === '')
+			{
+				$drop[$row['kind']][] = (int) $row['id'];
+				continue;
+			}
 			$sent[$row['kind']][] = (int) $row['id'];
+			if ($show === 'bare')
+			{
+				$bare[] = skseo_url($row['kind'], $row['id']);
+				continue;
+			}
 			censorText($row['title']);
 			$urls[] = skseo_url($row['kind'], $row['id'], $row['title']);
 		}
 		$smcFunc['db_free_result']($request);
+		foreach ($drop as $kind => $ids)
+			$smcFunc['db_query']('', '
+				DELETE FROM {db_prefix}skseo_queue
+				WHERE kind = {string:kind} AND id IN ({array_int:ids}) AND added <= {int:started}',
+				array('kind' => $kind, 'ids' => $ids, 'started' => $started));
+		// Pretty URLs would put the title back in the bare ones.
+		$urls = array_merge(skseo_pretty($urls), $bare);
 	}
 	if (empty($urls))
 		return array(0, 'empty', 0);

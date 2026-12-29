@@ -6,13 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('SKSEO_VERSION', '1.2.0');
+define('SKSEO_VERSION', '1.2.1');
 
 /**
  * Defaults for every setting.
@@ -87,6 +87,54 @@ function skseo_url($kind, $id, $title = '', $start = 0)
 	if (!empty($modSettings['queryless_urls']) && (empty($server['is_cgi']) || ini_get('cgi.fix_pathinfo') == 1) && (!empty($server['is_apache']) || !empty($server['is_lighttpd']) || !empty($server['is_litespeed'])))
 		return $scripturl . '/' . $kind . ',' . (int) $id . '.' . $start . '.html';
 	return $scripturl . '?' . $kind . '=' . (int) $id . '.' . $start;
+}
+
+/**
+ * The addresses the Pretty URLs mod gives boards and topics, if it's on.
+ * It normally changes links as a page goes out, which sitemaps and IndexNow
+ * never see, so its own filters are asked here. Anything it leaves alone, or
+ * can't do, stays as it was.
+ *
+ * @param array $urls
+ * @return array The same keys
+ */
+function skseo_pretty($urls)
+{
+	global $context, $modSettings, $sourcedir, $boardurl;
+
+	if (!$urls || empty($modSettings['pretty_enable_filters']) || class_exists('BsfUrls', false) || !is_file($sourcedir . '/PrettyUrls-Filters.php'))
+		return $urls;
+	$read = function ($key) use ($modSettings)
+	{
+		$text = (string) ($modSettings[$key] ?? '');
+		$list = substr($text, 0, 2) === 'a:' ? @unserialize($text, array('allowed_classes' => false)) : json_decode($text, true);
+		return is_array($list) ? $list : array();
+	};
+	try
+	{
+		require_once($sourcedir . '/PrettyUrls-Filters.php');
+		// Scheduled tasks don't have these yet.
+		$context['pretty'] = ($context['pretty'] ?? array()) + array('action_array' => $read('pretty_action_array'), 'board_urls' => $read('pretty_board_urls'), 'db_count' => 0);
+		$root = rtrim((string) ($modSettings['pretty_root_url'] ?? $boardurl), '/') . '/';
+		foreach (array_chunk($urls, 1000, true) as $part)
+		{
+			$list = array();
+			foreach ($part as $key => $url)
+				$list[$key] = array('url' => $url, 'url_id' => $url);
+			foreach ($read('pretty_filter_callbacks') as $filter)
+				if (is_string($filter) && is_callable($filter))
+					$list = call_user_func($filter, $list);
+			foreach ($part as $key => $url)
+			{
+				$new = str_replace(array("\x12", '"'), array("'", '%22'), (string) ($list[$key]['replacement'] ?? ''));
+				$new = preg_replace('~[?;=]+$~', '', $new);
+				if ($new !== '' && strpos($new, $root) === 0)
+					$urls[$key] = $new;
+			}
+		}
+	}
+	catch (\Throwable $e) {}
+	return $urls;
 }
 
 /** Crawlers, however they say so. SMF's own guess misses a good few. */
@@ -195,6 +243,9 @@ function skseo_public_boards()
 	global $smcFunc, $modSettings;
 	static $boards = null;
 
+	// With guest access off for the whole forum, no board is public.
+	if (empty($modSettings['allow_guestAccess']))
+		return array();
 	if ($boards !== null)
 		return $boards;
 	$request = $smcFunc['db_query']('', '

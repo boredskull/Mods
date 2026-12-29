@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:repository_manager_pro</id>
+	<name>Repository Manager Pro</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+	<author name="BoredSkull">https://boredskull.net</author>
+
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/RepositoryManagerPro.php" destination="$sourcedir" />
+		<require-file name="Sources/RMPAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPRepository.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPScan.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPStore.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPThemes.php" destination="$sourcedir" />
+		<require-file name="Themes/default/RepositoryManagerPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/repositorymanagerpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/repositorymanagerpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/RepositoryManagerPro.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_fetch_alerts" function="rmp_fetch_alerts" file="$sourcedir/RepositoryManagerPro.php" />
+		<hook hook="integrate_admin_areas" function="rmp_admin_areas" file="$sourcedir/RepositoryManagerPro.php" />
+		<hook hook="integrate_daily_maintenance" function="rmp_daily_maintenance" file="$sourcedir/RepositoryManagerPro.php" />
+		<hook hook="integrate_credits" function="rmp_credits" file="$sourcedir/RepositoryManagerPro.php" />
+		<redirect url="$scripturl?action=admin;area=repositorymanagerpro" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0 - 1.1.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file" parsebbc="false">LICENSE.txt</license>
+		<require-file name="Sources/RepositoryManagerPro.php" destination="$sourcedir" />
+		<require-file name="Sources/RMPAdmin.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPRepository.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPScan.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPStore.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RMPThemes.php" destination="$sourcedir" />
+		<require-file name="Themes/default/RepositoryManagerPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/repositorymanagerpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/repositorymanagerpro.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/languages/RepositoryManagerPro.english.php" destination="$languagedir" />
+		<remove-file name="$sourcedir/RMPRepository.php" error="skip" />
+		<remove-file name="$sourcedir/RMPScan.php" error="skip" />
+		<remove-file name="$sourcedir/RMPStore.php" error="skip" />
+		<remove-file name="$sourcedir/RMPThemes.php" error="skip" />
+		<database>install.php</database>
+		<hook hook="integrate_fetch_alerts" function="rmp_fetch_alerts" file="$sourcedir/RepositoryManagerPro.php" />
+		<redirect url="$scripturl?action=admin;area=repositorymanagerpro" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_admin_areas" function="rmp_admin_areas" file="$sourcedir/RepositoryManagerPro.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="rmp_daily_maintenance" file="$sourcedir/RepositoryManagerPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="rmp_credits" file="$sourcedir/RepositoryManagerPro.php" reverse="true" />
+		<hook hook="integrate_fetch_alerts" function="rmp_fetch_alerts" file="$sourcedir/RepositoryManagerPro.php" reverse="true" />
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/RepositoryManagerPro.php" />
+		<remove-file name="$sourcedir/RMPAdmin.php" />
+		<remove-file name="$sourcedir/Class-RMPRepository.php" />
+		<remove-file name="$sourcedir/Class-RMPScan.php" />
+		<remove-file name="$sourcedir/Class-RMPStore.php" />
+		<remove-file name="$sourcedir/Class-RMPThemes.php" />
+		<remove-file name="$themedir/RepositoryManagerPro.template.php" />
+		<remove-file name="$themedir/css/repositorymanagerpro.css" />
+		<remove-file name="$themedir/scripts/repositorymanagerpro.js" />
+		<remove-file name="$languagedir/RepositoryManagerPro.english.php" />
+	</uninstall>
+</package-info>

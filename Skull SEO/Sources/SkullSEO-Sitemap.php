@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -114,7 +114,7 @@ function skseo_sitemap_scope()
 		array('public' => array_keys($public)));
 	list ($hidden) = $smcFunc['db_fetch_row']($request);
 	$smcFunc['db_free_result']($request);
-	$parts = array($public, (int) $hidden, $scripturl, $modSettings['queryless_urls'] ?? 0, $modSettings['skseo_changed'] ?? 0, SKSEO_VERSION);
+	$parts = array($public, (int) $hidden, $scripturl, $modSettings['queryless_urls'] ?? 0, $modSettings['skseo_changed'] ?? 0, $modSettings['pretty_enable_filters'] ?? 0, SKSEO_VERSION);
 	foreach ($modSettings as $key => $value)
 		if (strpos($key, 'bsf_') === 0)
 			$parts[] = $key . '=' . $value;
@@ -270,8 +270,11 @@ function skseo_sitemap_boards()
 		$smcFunc['db_free_result']($request);
 	}
 	$lines = skseo_sitemap_line('url', $scripturl, $changed ? max($changed) : 0);
+	$urls = array();
 	foreach ($boards as $id => $board)
-		$lines .= skseo_sitemap_line('url', skseo_url('board', $id, $board['name']), $changed[$id] ?? 0);
+		$urls[$id] = skseo_url('board', $id, $board['name']);
+	foreach (skseo_pretty($urls) as $id => $url)
+		$lines .= skseo_sitemap_line('url', $url, $changed[$id] ?? 0);
 	return skseo_urlset($lines);
 }
 
@@ -319,11 +322,14 @@ function skseo_topic_urls($where, $order, $vars, $since = 0)
 	if ($since)
 		uasort($found, function ($a, $b) { return $b[0] - $a[0]; });
 	$lines = '';
+	$urls = array();
 	foreach ($found as $id => $topic)
 	{
 		censorText($topic[1]);
-		$lines .= skseo_sitemap_line('url', skseo_url('topic', $id, $topic[1]), $topic[0]);
+		$urls[$id] = skseo_url('topic', $id, $topic[1]);
 	}
+	foreach (skseo_pretty($urls) as $id => $url)
+		$lines .= skseo_sitemap_line('url', $url, $found[$id][0]);
 	return $lines === '' ? null : skseo_urlset($lines);
 }
 
