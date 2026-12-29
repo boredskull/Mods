@@ -22,9 +22,9 @@ Versions below are taken from the individual package manifests in this repositor
 | --- | --- | --- |
 | [Accessibility Assistant](Accessibility%20Assistant/) | 1.5.0 | [README](Accessibility%20Assistant/README.md) |
 | [Achievements and Badges](Achievements%20And%20Badges/) | 1.0.4 | [README](Achievements%20And%20Badges/readme.txt) |
-| [Activity Stream](Activity%20Stream/) | 1.2.0 | [README](Activity%20Stream/readme.txt) |
+| [Activity Stream](Activity%20Stream/) | 1.2.1 | [README](Activity%20Stream/readme.txt) |
 | [AdPro](Ad%20Pro/) | 1.2.0 | [README](Ad%20Pro/README.md) |
-| [Advanced BBCode & Editor Manager](Advanced%20BBCode%20%26%20Editor%20Manager/) | 1.2.0 | [README](Advanced%20BBCode%20%26%20Editor%20Manager/readme.txt) |
+| [Advanced BBCode & Editor Manager](Advanced%20BBCode%20%26%20Editor%20Manager/) | 1.2.1 | [README](Advanced%20BBCode%20%26%20Editor%20Manager/readme.txt) |
 | [AI Assistant](AI%20Assistant/) | 1.3.0 | [README](AI%20Assistant/readme.txt) |
 | [Alerts Pro](Alerts%20Pro/) | 1.2.0 | [README](Alerts%20Pro/README.md) |
 | [Anonymous Posting](Anonymous%20Posting/) | 1.1.0 | [README](Anonymous%20Posting/README.md) |
@@ -34,11 +34,11 @@ Versions below are taken from the individual package manifests in this repositor
 | [Ban Appeals](Ban%20Appeals/) | 1.2.0 | [README](Ban%20Appeals/README.md) |
 | [Blogs Pro](Blogs%20Pro/) | 1.2.1 | [README](Blogs%20Pro/readme.txt) |
 | [Board Downloads](Board%20Downloads/) | 1.5.1 | [README](Board%20Downloads/README.md) |
-| [Board Rules](Board%20Rules/) | 1.1.0 | [README](Board%20Rules/readme.txt) |
+| [Board Rules](Board%20Rules/) | 1.1.1 | [README](Board%20Rules/readme.txt) |
 | [Bot Insights](Bot%20Insights/) | 1.4.1 | [README](Bot%20Insights/readme.txt) |
 | [Clubs](Clubs/) | 1.2.1 | [README](Clubs/readme.txt) |
 | [Codeberg Integration](Codeberg%20Integration/) | 1.0.0 | [README](Codeberg%20Integration/readme.txt) |
-| [Colorize Boards](Colorize%20Boards/) | 1.2.0 | [README](Colorize%20Boards/readme.txt) |
+| [Colorize Boards](Colorize%20Boards/) | 1.2.1 | [README](Colorize%20Boards/readme.txt) |
 | [Community Digest](Community%20Digest/) | 1.1.7 | [README](Community%20Digest/README.md) |
 | [Community Insights](Community%20Insight/) | 1.2.0 | [README](Community%20Insight/readme.txt) |
 | [Custom User Status](Custom%20User%20Status/) | 1.2.1 | [README](Custom%20User%20Status/README.md) |
@@ -54,7 +54,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Invites and Referrals](Invites%20And%20Referrals/) | 1.1.1 | [README](Invites%20And%20Referrals/readme.txt) |
 | [Knowledge Base](Knowledge%20Base/) | 1.1.1 | [README](Knowledge%20Base/README.md) |
 | [Member Spotlight](Member%20Spotlight/) | 1.2.0 | [README](Member%20Spotlight/README.md) |
-| [Mentions Expanded](Mentions%20Expanded/) | 1.2.1 | [README](Mentions%20Expanded/readme.txt) |
+| [Mentions Expanded](Mentions%20Expanded/) | 1.3.0 | [README](Mentions%20Expanded/readme.txt) |
 | [MenuPro](Menu%20Pro/) | 1.3.0 | [README](Menu%20Pro/readme.txt) |
 | [Moderation Toolkit](Moderation%20Toolkit/) | 1.2.0 | [README](Moderation%20Toolkit/README.md) |
 | [New Member Onboarding](New%20Member%20Onboarding/) | 1.1.0 | [README](New%20Member%20Onboarding/README.md) |
@@ -63,9 +63,9 @@ Versions below are taken from the individual package manifests in this repositor
 | [Profile Wall](Profile%20Wall/) | 1.2.0 | [README](Profile%20Wall/readme.txt) |
 | [Questions & Answers](Question%20Answer/) | 1.3.1 | [README](Question%20Answer/readme.txt) |
 | [Ranked Polls](Ranked%20Polls/) | 1.2.0 | [README](Ranked%20Polls/readme.txt) |
-| [Related Topics](Related%20Topics/) | 1.1.0 | [README](Related%20Topics/readme.txt) |
+| [Related Topics](Related%20Topics/) | 1.1.1 | [README](Related%20Topics/readme.txt) |
 | [Reply by Email](Reply%20By%20Email/) | 1.2.0 | [README](Reply%20By%20Email/README.md) |
-| [Rich Link Previews](Rich%20Link/) | 1.1.0 | [README](Rich%20Link/readme.txt) |
+| [Rich Link Previews](Rich%20Link/) | 1.1.1 | [README](Rich%20Link/readme.txt) |
 | [Scheduled Topics](Scheduled%20Topics/) | 1.1.0 | [README](Scheduled%20Topics/README.md) |
 | [Shared Drafts](Shared%20Drafts/) | 1.2.1 | [README](Shared%20Drafts/README.md) |
 | [Sign-in & Passkeys](SignIn%20%26%20Passkey/) | 1.1.0 | [README](SignIn%20%26%20Passkey/README.md) |
