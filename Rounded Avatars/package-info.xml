@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:RoundedAvatars</id>
+	<name>Rounded Avatars</name>
+	<version>1.0.1</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+	<install for="2.1 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license>license.txt</license>
+		<require-file name="Sources/Class-RoundedAvatars.php" destination="$sourcedir" />
+		<require-file name="Themes/default/RoundedAvatars.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/RoundedAvatars.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/css/rounded_avatars.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/rounded_avatars.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/images/rounded_avatars_sample.svg" destination="$imagesdir" />
+		<hook hook="integrate_load_theme" function="RoundedAvatars::loadTheme" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_admin_areas" function="RoundedAvatars::adminAreas" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_modify_modifications" function="RoundedAvatars::modifications" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_admin_search" function="RoundedAvatars::adminSearch" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_credits" function="RoundedAvatars::credits" file="$sourcedir/Class-RoundedAvatars.php" />
+		<redirect url="?action=admin;area=modsettings;sa=rounded_avatars" timeout="3" />
+	</install>
+	<upgrade from="1.0.0" for="2.1 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license>license.txt</license>
+		<require-file name="Sources/Class-RoundedAvatars.php" destination="$sourcedir" />
+		<require-file name="Themes/default/RoundedAvatars.template.php" destination="$themedir" />
+		<require-file name="Themes/default/languages/RoundedAvatars.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/css/rounded_avatars.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/rounded_avatars.js" destination="$themedir/scripts" />
+		<require-file name="Themes/default/images/rounded_avatars_sample.svg" destination="$imagesdir" />
+		<hook hook="integrate_load_theme" function="RoundedAvatars::loadTheme" file="$sourcedir/RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="RoundedAvatars::adminAreas" file="$sourcedir/RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="RoundedAvatars::modifications" file="$sourcedir/RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_admin_search" function="RoundedAvatars::adminSearch" file="$sourcedir/RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_credits" function="RoundedAvatars::credits" file="$sourcedir/RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_load_theme" function="RoundedAvatars::loadTheme" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_admin_areas" function="RoundedAvatars::adminAreas" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_modify_modifications" function="RoundedAvatars::modifications" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_admin_search" function="RoundedAvatars::adminSearch" file="$sourcedir/Class-RoundedAvatars.php" />
+		<hook hook="integrate_credits" function="RoundedAvatars::credits" file="$sourcedir/Class-RoundedAvatars.php" />
+		<remove-file name="$sourcedir/RoundedAvatars.php" error="skip" />
+		<redirect url="?action=admin;area=modsettings;sa=rounded_avatars" timeout="3" />
+	</upgrade>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_load_theme" function="RoundedAvatars::loadTheme" file="$sourcedir/Class-RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="RoundedAvatars::adminAreas" file="$sourcedir/Class-RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="RoundedAvatars::modifications" file="$sourcedir/Class-RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_admin_search" function="RoundedAvatars::adminSearch" file="$sourcedir/Class-RoundedAvatars.php" reverse="true" />
+		<hook hook="integrate_credits" function="RoundedAvatars::credits" file="$sourcedir/Class-RoundedAvatars.php" reverse="true" />
+		<database>uninstall-db.php</database>
+		<remove-file name="$sourcedir/Class-RoundedAvatars.php" />
+		<remove-file name="$themedir/RoundedAvatars.template.php" />
+		<remove-file name="$languagedir/RoundedAvatars.english.php" />
+		<remove-file name="$themedir/css/rounded_avatars.css" />
+		<remove-file name="$themedir/scripts/rounded_avatars.js" />
+		<remove-file name="$imagesdir/rounded_avatars_sample.svg" />
+	</uninstall>
+</package-info>

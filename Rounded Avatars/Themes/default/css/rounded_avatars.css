@@ -1,0 +1,66 @@
+/**
+ * Rounded Avatars for SMF 2.1
+ * The live preview on the settings page. Colours come from the theme.
+ *
+ * @package RoundedAvatars
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC (see license.txt)
+ *
+ * @version 1.0.1
+ */
+
+.ra_preview {
+	--ra-radius: 0;
+	--ra-size: 65px;
+	margin: 12px 0;
+	padding: 12px 16px;
+}
+.ra_controls, .ra_presets, .ra_samples {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.ra_controls input[type="range"] {
+	flex: 0 1 260px;
+	min-width: 140px;
+	padding: 0;
+}
+#ra_value {
+	min-width: 3.5em;
+	font-weight: bold;
+}
+.ra_presets {
+	gap: 4px;
+}
+.ra_presets .button {
+	float: none;
+	margin: 0;
+}
+.ra_samples {
+	align-items: flex-end;
+	gap: 20px 32px;
+	margin-top: 18px;
+}
+.ra_samples figure {
+	margin: 0;
+	text-align: center;
+}
+.ra_samples img {
+	border-radius: var(--ra-radius);
+	object-fit: cover;
+	vertical-align: bottom;
+}
+.ra_samples .ra_own {
+	max-width: calc(var(--ra-size) * 1.5);
+	max-height: var(--ra-size);
+}
+.ra_square .ra_own {
+	aspect-ratio: 1;
+	max-width: var(--ra-size);
+}
+.ra_samples figcaption {
+	margin-top: 6px;
+	font-size: 0.85em;
+}
