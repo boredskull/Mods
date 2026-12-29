@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>boredskull:YouTubeVideoCard</id>
 	<name>YouTube Video Card</name>
-	<version>1.2.0</version>
+	<version>1.2.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -20,6 +20,7 @@
 		<database>install.php</database>
 
 		<hook hook="integrate_pre_parsebbc" function="ytcard_pre_parsebbc" file="$sourcedir/YtCard.php" />
+		<hook hook="integrate_delete_members" function="ytcard_delete_members" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_sceditor_options" function="ytcard_editor" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_XMLhttpMain_subActions" function="ytcard_xml_actions" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_bbc_codes" function="ytcard_bbc_codes" file="$sourcedir/YtCard.php" />
@@ -44,6 +45,7 @@
 		<database>install.php</database>
 		<hook hook="integrate_profile_areas" function="ytcard_profile_areas" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_pre_parsebbc" function="ytcard_pre_parsebbc" file="$sourcedir/YtCard.php" />
+		<hook hook="integrate_delete_members" function="ytcard_delete_members" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_sceditor_options" function="ytcard_editor" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_XMLhttpMain_subActions" function="ytcard_xml_actions" file="$sourcedir/YtCard.php" />
 		<!-- No longer needed: pages without a video load nothing from this mod. -->
@@ -51,7 +53,7 @@
 		<hook hook="integrate_actions" function="ytcard_actions" file="$sourcedir/YtCard.php" reverse="true" />
 	</upgrade>
 
-	<upgrade from="1.1.0-1.1.1" for="2.1.*">
+	<upgrade from="1.1.0-1.2.0" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file">license.txt</license>
 		<require-file name="Sources/YtCard.php" destination="$sourcedir" />
@@ -63,6 +65,7 @@
 		<require-file name="Themes/default/languages/YtCard.finnish.php" destination="$languagedir" />
 		<database>install.php</database>
 		<hook hook="integrate_pre_parsebbc" function="ytcard_pre_parsebbc" file="$sourcedir/YtCard.php" />
+		<hook hook="integrate_delete_members" function="ytcard_delete_members" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_sceditor_options" function="ytcard_editor" file="$sourcedir/YtCard.php" />
 		<hook hook="integrate_XMLhttpMain_subActions" function="ytcard_xml_actions" file="$sourcedir/YtCard.php" />
 		<!-- No longer needed: pages without a video load nothing from this mod. -->
@@ -72,6 +75,7 @@
 
 	<uninstall for="2.1.*">
 		<hook hook="integrate_pre_parsebbc" function="ytcard_pre_parsebbc" file="$sourcedir/YtCard.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="ytcard_delete_members" file="$sourcedir/YtCard.php" reverse="true" />
 		<hook hook="integrate_sceditor_options" function="ytcard_editor" file="$sourcedir/YtCard.php" reverse="true" />
 		<hook hook="integrate_XMLhttpMain_subActions" function="ytcard_xml_actions" file="$sourcedir/YtCard.php" reverse="true" />
 		<hook hook="integrate_bbc_codes" function="ytcard_bbc_codes" file="$sourcedir/YtCard.php" reverse="true" />

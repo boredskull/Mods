@@ -47,6 +47,17 @@ function pw_wall_url($memID)
 }
 
 /**
+ * The approval queue or reports page. Administrators use the admin panel,
+ * everyone else who moderates walls uses the Moderation Center.
+ */
+function pw_admin_url($sa)
+{
+	global $scripturl, $context;
+
+	return $scripturl . '?action=' . (!empty($context['pw_in_modcenter']) ? 'moderate' : 'admin') . ';area=profilewall;sa=' . $sa;
+}
+
+/**
  * Load the template and only the files this page really uses.
  *
  * 'minimize' is off on purpose. SMF joins all minimized files into one bundle per
@@ -177,7 +188,33 @@ function pw_can_edit($comment, $memID)
 	if (!empty($modSettings['pw_edit_window']) && $comment['created'] + $modSettings['pw_edit_window'] * 60 < time())
 		return false;
 
-	return true;
+	// Someone who can't write here now can't use an old comment to do it.
+	return pw_post_status($memID, pw_wall_settings($memID)) === true;
+}
+
+/**
+ * Can the current user approve this comment? Comments held for the moderators
+ * can't be let through by the owner of the wall.
+ */
+function pw_can_approve($comment, $memID)
+{
+	return pw_can_moderate() || (pw_is_owner($memID) && empty($comment['needs_mod']));
+}
+
+/**
+ * Who has to approve something the current user writes on this wall?
+ */
+function pw_approval_needed($memID, $wall)
+{
+	global $modSettings;
+
+	if (pw_can_moderate())
+		return array('moderator' => false, 'owner' => false);
+
+	return array(
+		'moderator' => !allowedTo('profile_wall_autoapprove'),
+		'owner' => !pw_is_owner($memID) && !empty($modSettings['pw_owner_privacy']) && !empty($wall['owner_approval']),
+	);
 }
 
 function pw_can_delete($comment, $memID)
@@ -199,7 +236,7 @@ function pw_load_comment($id_comment, $memID = null)
 	global $smcFunc;
 
 	$request = $smcFunc['db_query']('', '
-		SELECT id_comment, id_profile, id_poster, id_parent, body, created, approved, pinned
+		SELECT id_comment, id_profile, id_poster, id_parent, body, created, approved, pinned, needs_mod
 		FROM {db_prefix}pw_comments
 		WHERE id_comment = {int:id}' . ($memID !== null ? '
 			AND id_profile = {int:member}' : '') . '
@@ -217,23 +254,25 @@ function pw_load_comment($id_comment, $memID = null)
  */
 function pw_get_body($field)
 {
-	global $sourcedir, $smcFunc, $modSettings;
+	global $sourcedir, $smcFunc, $modSettings, $context;
 
 	require_once($sourcedir . '/Subs-Post.php');
 
 	// WYSIWYG mode sends HTML; turn it back into BBC.
-	if (!empty($_REQUEST[$field . '_mode']) && isset($_REQUEST[$field]))
+	if (!empty($_REQUEST[$field . '_mode']) && isset($_REQUEST[$field]) && is_string($_REQUEST[$field]))
 	{
 		require_once($sourcedir . '/Subs-Editor.php');
 		$_REQUEST[$field] = un_htmlspecialchars(html_to_bbc($_REQUEST[$field]));
 		$_POST[$field] = $_REQUEST[$field];
 	}
 
-	$body = isset($_POST[$field]) ? (string) $_POST[$field] : '';
+	$body = isset($_POST[$field]) && is_string($_POST[$field]) ? $_POST[$field] : '';
 	$body = $smcFunc['htmlspecialchars']($body, ENT_QUOTES);
 	preparsecode($body);
 
-	if ($smcFunc['htmltrim'](strip_tags(parse_bbc($body, false), '<img>')) === '')
+	// Pictures and videos count as content, the same as in SMF's own posts.
+	$allowed_tags = implode('', $context['allowed_html_tags']) . '<iframe><video><audio><object><embed>';
+	if ($smcFunc['htmltrim'](strip_tags(parse_bbc($body, false), $allowed_tags)) === '')
 		fatal_lang_error('pw_err_empty', false);
 
 	if (!empty($modSettings['pw_max_length']) && $smcFunc['strlen']($body) > $modSettings['pw_max_length'])
@@ -257,6 +296,36 @@ function pw_notify($to, $action, $id_comment, $memID, $actor = null)
 	$actor_name = (string) ($actor['name'] ?? '');
 	$to = (int) $to;
 	if ($to <= 0 || $to === $actor_id)
+		return;
+
+	// Nobody hears from people they are ignoring.
+	if ($actor_id > 0 && in_array($actor_id, pw_wall_settings($to)['ignored'], true))
+		return;
+
+	// The same alert is only sent once, or liking and unliking would flood someone.
+	// A comment can need approving again after an edit, so there only unread ones count.
+	$request = $smcFunc['db_query']('', '
+		SELECT id_alert
+		FROM {db_prefix}user_alerts
+		WHERE id_member = {int:to}
+			AND id_member_started = {int:actor}
+			AND content_type = {string:type}
+			AND content_id = {int:id}
+			AND content_action = {string:action}' . ($action === 'pending' ? '
+			AND is_read = {int:unread}' : '') . '
+		LIMIT 1',
+		array(
+			'to' => $to,
+			'actor' => $actor_id,
+			'type' => 'pwall',
+			'id' => (int) $id_comment,
+			'action' => $action,
+			'unread' => 0,
+		)
+	);
+	$already_sent = $smcFunc['db_num_rows']($request) > 0;
+	$smcFunc['db_free_result']($request);
+	if ($already_sent)
 		return;
 
 	// "pending" alerts always go out; the owner asked to approve comments.
@@ -296,7 +365,7 @@ function pw_notify($to, $action, $id_comment, $memID, $actor = null)
 		sendpm(
 			array('to' => array($to), 'bcc' => array()),
 			$txt['pw_pm_subject'],
-			sprintf($txt['pw_pm_body'], $actor_name, $scripturl . '?action=profile;u=' . (int) $memID . ';area=wall#pw' . (int) $id_comment),
+			sprintf($txt['pw_pm_body'], $actor_name, $scripturl . '?action=profile;u=' . (int) $memID . ';area=wall;comment=' . (int) $id_comment . '#pw' . (int) $id_comment),
 			false,
 			array('id' => $user_info['id'], 'name' => $user_info['name'], 'username' => $user_info['username'])
 		);
@@ -325,12 +394,82 @@ function pw_delete_comments(array $ids)
 	$smcFunc['db_free_result']($request);
 	$ids = array_values(array_unique($ids));
 
+	pw_delete_alerts($ids);
+
 	foreach (array('pw_likes', 'pw_reports', 'pw_comments') as $table)
 		$smcFunc['db_query']('', '
 			DELETE FROM {db_prefix}' . $table . '
 			WHERE id_comment IN ({array_int:ids})',
 			array('ids' => $ids)
 		);
+}
+
+/**
+ * Remove the alerts about these comments. Call this before deleting them.
+ */
+function pw_delete_alerts(array $ids)
+{
+	global $smcFunc;
+
+	// Alerts are indexed by member, so work out who could have been sent one.
+	$members = array();
+	$request = $smcFunc['db_query']('', '
+		SELECT c.id_profile, c.id_poster, p.id_poster AS id_parent_poster
+		FROM {db_prefix}pw_comments AS c
+			LEFT JOIN {db_prefix}pw_comments AS p ON (p.id_comment = c.id_parent)
+		WHERE c.id_comment IN ({array_int:ids})',
+		array('ids' => $ids)
+	);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+		foreach ($row as $id_member)
+			if (!empty($id_member))
+				$members[(int) $id_member] = (int) $id_member;
+	$smcFunc['db_free_result']($request);
+	if (empty($members))
+		return;
+
+	$alerts = array();
+	$unread = array();
+	$request = $smcFunc['db_query']('', '
+		SELECT id_alert, id_member, is_read
+		FROM {db_prefix}user_alerts
+		WHERE id_member IN ({array_int:members})
+			AND content_type = {string:type}
+			AND content_id IN ({array_int:ids})',
+		array('members' => $members, 'type' => 'pwall', 'ids' => $ids)
+	);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+	{
+		$alerts[] = (int) $row['id_alert'];
+		if (empty($row['is_read']))
+			$unread[(int) $row['id_member']] = 0;
+	}
+	$smcFunc['db_free_result']($request);
+	if (empty($alerts))
+		return;
+
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}user_alerts
+		WHERE id_alert IN ({array_int:alerts})',
+		array('alerts' => $alerts)
+	);
+	if (empty($unread))
+		return;
+
+	// Put the number on each member's alerts button right.
+	$request = $smcFunc['db_query']('', '
+		SELECT id_member, COUNT(*) AS num
+		FROM {db_prefix}user_alerts
+		WHERE id_member IN ({array_int:members})
+			AND is_read = {int:unread}
+		GROUP BY id_member',
+		array('members' => array_keys($unread), 'unread' => 0)
+	);
+	while ($row = $smcFunc['db_fetch_assoc']($request))
+		$unread[(int) $row['id_member']] = (int) $row['num'];
+	$smcFunc['db_free_result']($request);
+	foreach ($unread as $id_member => $num)
+		updateMemberData($id_member, array('alerts' => $num));
 }
 
 function pw_recount_likes(array $ids)
@@ -374,7 +513,7 @@ function ProfileWallMain($memID)
 		'settings' => 'pw_action_settings',
 	);
 
-	$sa = isset($_REQUEST['sa'], $actions[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'view';
+	$sa = isset($_REQUEST['sa']) && is_string($_REQUEST['sa']) && isset($actions[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'view';
 	$context['page_title'] = sprintf($txt['pw_title'], pw_wall_name($memID));
 
 	call_user_func($actions[$sa], (int) $memID);
@@ -428,7 +567,8 @@ function pw_view($memID)
 			SELECT COUNT(*)
 			FROM {db_prefix}pw_comments
 			WHERE id_profile = {int:member}
-				AND approved = {int:no}',
+				AND approved = {int:no}' . (pw_can_moderate() ? '' : '
+				AND needs_mod = {int:no}'),
 			array('member' => $memID, 'no' => 0)
 		);
 		list ($context['pw']['pending_count']) = $smcFunc['db_fetch_row']($request);
@@ -471,7 +611,7 @@ function pw_view($memID)
 
 	// Top-level comments for this page; pinned first. The inner query finds the page using the index
 	// alone, so only the comments being shown are ever read, however far back the page is.
-	$columns = 'c.id_comment, c.id_poster, c.poster_name, c.id_parent, c.body, c.created, c.modified, c.modified_name, c.approved, c.pinned, c.likes';
+	$columns = 'c.id_comment, c.id_poster, c.poster_name, c.id_parent, c.body, c.created, c.modified, c.modified_name, c.approved, c.pinned, c.likes, c.needs_mod';
 	$rows = array();
 	$request = $smcFunc['db_query']('', '
 		SELECT ' . $columns . '
@@ -669,14 +809,15 @@ function pw_format_comment($row, $memID, $my_likes, $memberContext)
 		'timestamp' => (int) $row['created'],
 		'modified' => !empty($row['modified']) ? array('time' => timeformat($row['modified']), 'name' => pw_name($row['modified_name'])) : false,
 		'is_pending' => $is_pending,
+		'needs_mod' => $is_pending && !empty($row['needs_mod']),
 		'is_pinned' => !empty($row['pinned']),
 		'likes' => (int) $row['likes'],
 		'liked' => isset($my_likes[$id]),
-		'can_like' => !empty($modSettings['pw_likes']) && !$user_info['is_guest'] && !$own && !$is_pending,
+		'can_like' => !empty($modSettings['pw_likes']) && !$user_info['is_guest'] && empty($user_info['pw_muted']) && !$own && !$is_pending,
 		'can_edit' => pw_can_edit($row, $memID),
 		'can_delete' => pw_can_delete($row, $memID),
 		'can_pin' => $is_top && !$is_pending && $can_act,
-		'can_approve' => $is_pending && $can_act,
+		'can_approve' => $is_pending && pw_can_approve($row, $memID),
 		'can_report' => !empty($modSettings['pw_reports']) && !$user_info['is_guest'] && !$own && !$is_pending,
 		'urls' => array(
 			'like' => $base . ';sa=like;cid=' . $id . ';' . $session,
@@ -764,29 +905,18 @@ function pw_action_post($memID)
 	$body = pw_get_body($parent > 0 ? 'pw_reply_body' : 'pw_body');
 
 	// Moderation: global permission first, then the owner's own choice.
-	$is_owner = pw_is_owner($memID);
-	$approved = 1;
-	$owner_must_approve = false;
-	if (!pw_can_moderate() && !$is_owner)
-	{
-		if (!allowedTo('profile_wall_autoapprove'))
-			$approved = 0;
-		if (!empty($modSettings['pw_owner_privacy']) && !empty($wall['owner_approval']))
-		{
-			$approved = 0;
-			$owner_must_approve = true;
-		}
-	}
+	$needed = pw_approval_needed($memID, $wall);
+	$approved = $needed['moderator'] || $needed['owner'] ? 0 : 1;
 
 	$smcFunc['db_insert']('',
 		'{db_prefix}pw_comments',
 		array(
 			'id_profile' => 'int', 'id_poster' => 'int', 'poster_name' => 'string-80', 'id_parent' => 'int',
-			'body' => 'string', 'created' => 'int', 'approved' => 'int', 'poster_ip' => 'inet',
+			'body' => 'string', 'created' => 'int', 'approved' => 'int', 'needs_mod' => 'int',
 		),
 		array(
 			$memID, (int) $user_info['id'], $user_info['name'], $parent,
-			$body, time(), $approved, $user_info['ip'],
+			$body, time(), $approved, $needed['moderator'] ? 1 : 0,
 		),
 		array('id_comment')
 	);
@@ -798,7 +928,8 @@ function pw_action_post($memID)
 		if ($parent_row && (int) $parent_row['id_poster'] !== $memID)
 			pw_notify($parent_row['id_poster'], 'reply', $id, $memID);
 	}
-	elseif ($owner_must_approve)
+	// While it is held for the moderators there is nothing the owner can do yet.
+	elseif (!$needed['moderator'])
 		pw_notify($memID, 'pending', $id, $memID);
 
 	redirectexit('action=profile;u=' . $memID . ';area=wall' . ($parent > 0 ? ';comment=' . $id : '') . ($approved ? '' : ';pending') . '#pw' . $id);
@@ -824,14 +955,41 @@ function pw_action_edit($memID)
 		checkSession();
 		$body = pw_get_body($field);
 
+		// Whatever has to be approved when it is posted has to be approved again
+		// when it changes. People trusted to edit any comment are trusted here too.
+		$approved = (int) $comment['approved'];
+		$needs_mod = (int) $comment['needs_mod'];
+		$requeued = false;
+		if ($body !== $comment['body'] && !allowedTo('profile_wall_edit_any'))
+		{
+			$needed = pw_approval_needed($memID, pw_wall_settings($memID));
+			if ($needed['moderator'] || $needed['owner'])
+			{
+				$requeued = $approved === 1;
+				$approved = 0;
+				if ($needed['moderator'])
+					$needs_mod = 1;
+			}
+		}
+
 		$smcFunc['db_query']('', '
 			UPDATE {db_prefix}pw_comments
-			SET body = {string:body}, modified = {int:now}, modified_name = {string:name}
+			SET body = {string:body}, modified = {int:now}, modified_name = {string:name},
+				approved = {int:approved}, needs_mod = {int:needs_mod}
 			WHERE id_comment = {int:id}',
-			array('body' => $body, 'now' => time(), 'name' => $user_info['name'], 'id' => $cid)
+			array(
+				'body' => $body,
+				'now' => time(),
+				'name' => $smcFunc['substr']($user_info['name'], 0, 80),
+				'approved' => $approved,
+				'needs_mod' => $needs_mod,
+				'id' => $cid,
+			)
 		);
+		if ($requeued && !$needs_mod)
+			pw_notify($memID, 'pending', $cid, $memID);
 
-		redirectexit('action=profile;u=' . $memID . ';area=wall;comment=' . $cid . '#pw' . $cid);
+		redirectexit('action=profile;u=' . $memID . ';area=wall;comment=' . $cid . ($requeued ? ';pending' : '') . '#pw' . $cid);
 	}
 
 	require_once($sourcedir . '/Subs-Post.php');
@@ -875,7 +1033,7 @@ function pw_action_like($memID)
 	checkSession('get');
 	is_not_guest();
 
-	if (empty($modSettings['pw_likes']))
+	if (empty($modSettings['pw_likes']) || !empty($user_info['pw_muted']))
 		fatal_lang_error('pw_err_no_permission', false);
 
 	$cid = isset($_REQUEST['cid']) ? (int) $_REQUEST['cid'] : 0;
@@ -969,6 +1127,11 @@ function pw_action_approve($memID)
 		fatal_lang_error('pw_err_no_permission', false);
 
 	$cid = isset($_REQUEST['cid']) ? (int) $_REQUEST['cid'] : 0;
+	$comment = pw_load_comment($cid, $memID);
+	if (!$comment)
+		fatal_lang_error('pw_err_not_found', false);
+	if (!pw_can_approve($comment, $memID))
+		fatal_lang_error('pw_err_needs_mod', false);
 	pw_approve_comments(array($cid), $memID);
 
 	redirectexit('action=profile;u=' . $memID . ';area=wall;comment=' . $cid . '#pw' . $cid);
@@ -988,9 +1151,8 @@ function pw_approve_comments(array $ids, $memID = null)
 	$smcFunc['db_transaction']('begin');
 	$rows = array();
 	$request = $smcFunc['db_query']('', '
-		SELECT c.id_comment, c.id_profile, c.id_poster, c.poster_name, c.id_parent, p.member_name AS poster_username
+		SELECT c.id_comment, c.id_profile, c.id_poster, c.poster_name, c.id_parent
 		FROM {db_prefix}pw_comments AS c
-			LEFT JOIN {db_prefix}members AS p ON (p.id_member = c.id_poster)
 		WHERE c.id_comment IN ({array_int:ids})
 				AND c.approved = {int:no}' . ($memID !== null ? '
 				AND c.id_profile = {int:member}' : '') . '
@@ -1009,7 +1171,7 @@ function pw_approve_comments(array $ids, $memID = null)
 
 	$smcFunc['db_query']('', '
 		UPDATE {db_prefix}pw_comments
-		SET approved = {int:yes}
+		SET approved = {int:yes}, needs_mod = {int:no}
 		WHERE id_comment IN ({array_int:ids})
 			AND approved = {int:no}',
 		array('yes' => 1, 'no' => 0, 'ids' => array_map(function ($r) { return (int) $r['id_comment']; }, $rows))
@@ -1041,7 +1203,6 @@ function pw_approve_comments(array $ids, $memID = null)
 		$actor = array(
 			'id' => (int) $row['id_poster'],
 			'name' => $row['poster_name'],
-			'username' => $row['poster_username'] ?? '',
 		);
 		if ($profile_id !== (int) $user_info['id'])
 			pw_notify($profile_id, 'new', $row['id_comment'], $profile_id, $actor);
@@ -1070,7 +1231,7 @@ function pw_action_report($memID)
 	{
 		checkSession();
 
-		$reason = isset($_POST['reason']) ? $smcFunc['htmlspecialchars'](trim((string) $_POST['reason']), ENT_QUOTES) : '';
+		$reason = isset($_POST['reason']) && is_string($_POST['reason']) ? $smcFunc['htmlspecialchars'](trim($_POST['reason']), ENT_QUOTES) : '';
 		if ($reason === '')
 			fatal_lang_error('pw_err_report_reason', false);
 		$reason = $smcFunc['substr']($reason, 0, 250);
@@ -1216,7 +1377,7 @@ function ProfileWallAdmin()
 	);
 
 	$default = allowedTo('admin_forum') ? 'settings' : 'queue';
-	$sa = isset($_GET['sa'], $subActions[$_GET['sa']]) ? $_GET['sa'] : $default;
+	$sa = isset($_GET['sa']) && is_string($_GET['sa']) && isset($subActions[$_GET['sa']]) ? $_GET['sa'] : $default;
 	$context['sub_action'] = $sa;
 	// The settings page is drawn by SMF's own template.
 	if ($sa !== 'settings')
@@ -1234,6 +1395,31 @@ function ProfileWallAdmin()
 	);
 
 	call_user_func($subActions[$sa]);
+}
+
+/**
+ * The same approval queue and reports, in the Moderation Center.
+ */
+function ProfileWallModerate()
+{
+	global $context, $txt;
+
+	$context['pw_in_modcenter'] = true;
+	$sa = isset($_GET['sa']) && $_GET['sa'] === 'reports' ? 'reports' : 'queue';
+	$context['sub_action'] = $sa;
+	$context['page_title'] = $txt['pw_admin_title'];
+	pw_load_assets();
+
+	$context[$context['moderation_menu_name']]['tab_data'] = array(
+		'title' => $txt['pw_admin_title'],
+		'description' => $txt['pw_mod_desc'],
+		'tabs' => array(
+			'queue' => array(),
+			'reports' => array(),
+		),
+	);
+
+	call_user_func($sa === 'reports' ? 'pw_admin_reports' : 'pw_admin_queue');
 }
 
 function pw_admin_settings($return_config = false)
@@ -1326,7 +1512,7 @@ function pw_admin_queue()
 			pw_approve_comments($ids);
 		elseif (!empty($ids) && isset($_POST['do_delete']))
 			pw_delete_comments($ids);
-		redirectexit('action=admin;area=profilewall;sa=queue');
+		redirectexit(pw_admin_url('queue'));
 	}
 
 	$request = $smcFunc['db_query']('', '
@@ -1340,7 +1526,7 @@ function pw_admin_queue()
 
 	$start = isset($_REQUEST['start']) ? max(0, (int) $_REQUEST['start']) : 0;
 	$context['pw_admin'] = array(
-		'page_index' => constructPageIndex($scripturl . '?action=admin;area=profilewall;sa=queue', $start, (int) $total, 30),
+		'page_index' => constructPageIndex(pw_admin_url('queue'), $start, (int) $total, 30),
 		'items' => array(),
 	);
 
@@ -1363,7 +1549,7 @@ function pw_admin_queue()
 
 function pw_admin_reports()
 {
-	global $context, $smcFunc, $scripturl;
+	global $context, $smcFunc, $scripturl, $txt;
 
 	pw_admin_check_mod();
 
@@ -1393,7 +1579,7 @@ function pw_admin_reports()
 				array('yes' => 1, 'id' => $rid)
 			);
 
-		redirectexit('action=admin;area=profilewall;sa=reports');
+		redirectexit(pw_admin_url('reports'));
 	}
 
 	$context['pw_admin'] = array('items' => array());
@@ -1417,7 +1603,10 @@ function pw_admin_reports()
 		$item['report_id'] = (int) $row['id_report'];
 		$item['reason'] = $row['reason'];
 		$item['reported'] = timeformat($row['time_reported']);
-		$item['reporter'] = '<a href="' . $scripturl . '?action=profile;u=' . (int) $row['id_reporter'] . '">' . pw_name($row['reporter_name']) . '</a>';
+		// The reporter's account may have been deleted since.
+		$item['reporter'] = isset($row['reporter_name'])
+			? '<a href="' . $scripturl . '?action=profile;u=' . (int) $row['id_reporter'] . '">' . pw_name($row['reporter_name']) . '</a>'
+			: $txt['guest_title'];
 		$context['pw_admin']['items'][] = $item;
 	}
 	$smcFunc['db_free_result']($request);
@@ -1440,6 +1629,6 @@ function pw_admin_row($row)
 		'poster' => !empty($row['id_poster'])
 			? '<a href="' . $scripturl . '?action=profile;u=' . (int) $row['id_poster'] . '">' . pw_name($row['poster_name']) . '</a>'
 			: pw_name($row['poster_name']),
-		'wall' => '<a href="' . pw_wall_url($row['id_profile']) . '#pw' . (int) $row['id_comment'] . '">' . pw_name($row['owner_name']) . '</a>',
+		'wall' => '<a href="' . pw_wall_url($row['id_profile']) . ';comment=' . (int) $row['id_comment'] . '#pw' . (int) $row['id_comment'] . '">' . pw_name($row['owner_name']) . '</a>',
 	);
 }

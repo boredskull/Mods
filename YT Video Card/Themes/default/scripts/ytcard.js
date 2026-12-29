@@ -146,7 +146,8 @@
 			return;
 
 		var id = card.getAttribute('data-ytcard');
-		var watch = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+		// The original link, which includes the start time if there is one.
+		var watch = card.getAttribute('data-ytcard-watch') || 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
 		var v = d && d.video;
 
 		body.textContent = '';
@@ -375,6 +376,10 @@
 			card.setAttribute('data-ytcard-ready', '1');
 			if (!body)
 				return;
+
+			var original = body.querySelector('a.ytcard_fallback');
+			if (original)
+				card.setAttribute('data-ytcard-watch', original.href);
 
 			if (videos[card.getAttribute('data-ytcard')])
 			{

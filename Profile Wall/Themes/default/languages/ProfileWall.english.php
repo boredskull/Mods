@@ -26,6 +26,7 @@ $txt['pw_edit_comment'] = 'Edit comment';
 $txt['pw_badge_owner'] = 'Wall owner';
 $txt['pw_badge_pinned'] = 'Featured';
 $txt['pw_badge_pending'] = 'Awaiting approval';
+$txt['pw_badge_needs_mod'] = 'Awaiting a moderator';
 $txt['pw_badge_reply'] = 'Reply';
 $txt['pw_pending_count'] = 'There are %1$d comment(s) on this wall awaiting approval.';
 $txt['pw_notice_pending'] = 'Thanks! Your comment will appear once it has been approved.';
@@ -48,6 +49,7 @@ $txt['pw_status_buddies'] = 'Only this member\'s buddies can comment on their wa
 $txt['pw_status_no_permission'] = 'You are not allowed to post wall comments.';
 $txt['pw_err_no_permission'] = 'You are not allowed to do that.';
 $txt['pw_err_not_found'] = 'That comment could not be found.';
+$txt['pw_err_needs_mod'] = 'This comment is waiting for a moderator to approve it.';
 $txt['pw_err_empty'] = 'Your comment was empty.';
 $txt['pw_err_too_long'] = 'Your comment is too long. The maximum is %1$d characters.';
 $txt['pw_err_flood'] = 'You are commenting too quickly. Please wait %1$d more second(s).';
@@ -102,6 +104,7 @@ $txt['permissionhelp_profile_wall_moderate'] = 'Approve, feature, edit and delet
 
 // Admin
 $txt['pw_admin_title'] = 'Profile Wall';
+$txt['pw_mod_desc'] = 'Approve wall comments and deal with the ones members have reported.';
 $txt['pw_admin_desc'] = 'Settings, approval queue and reports for profile wall comments.';
 $txt['pw_admin_settings'] = 'Settings';
 $txt['pw_admin_queue'] = 'Approval queue';

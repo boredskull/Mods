@@ -20,7 +20,7 @@
 if (!defined('SMF'))
 	exit;
 
-define('YTCARD_VERSION', '1.2.0');
+define('YTCARD_VERSION', '1.2.1');
 
 /**
  * integrate_pre_parsebbc: notice the videos in a post.
@@ -141,6 +141,21 @@ function ytcard_cached_videos($ids, $prefs)
 }
 
 /**
+ * What a video (or "c:" and a video, for its comments) is saved under.
+ *
+ * Capitals matter in video IDs, but MySQL and MariaDB treat "abc" and "ABC" as
+ * the same key. Three hex digits on the end say which letters are capitals.
+ */
+function ytcard_cache_key($key)
+{
+	$capitals = 0;
+	foreach (str_split(substr((string) $key, -11)) as $character)
+		$capitals = $capitals * 2 + ($character >= 'A' && $character <= 'Z' ? 1 : 0);
+
+	return $key . sprintf('%03x', $capitals);
+}
+
+/**
  * Read rows from the cache table, each marked as fresh or not.
  */
 function ytcard_cache_read($keys)
@@ -152,19 +167,22 @@ function ytcard_cache_read($keys)
 		return $rows;
 
 	$ttl = max(1, min(720, (int) ytcard_setting('ytcard_cache_hours', 24))) * 3600;
+	$saved_as = array();
+	foreach ($keys as $key)
+		$saved_as[ytcard_cache_key($key)] = (string) $key;
 
 	$request = $smcFunc['db_query']('', '
 		SELECT id_video, fetched, is_error, data
 		FROM {db_prefix}ytcard_cache
 		WHERE id_video IN ({array_string:keys})',
 		array(
-			'keys' => array_map('strval', $keys),
+			'keys' => array_keys($saved_as),
 		)
 	);
 	while ($row = $smcFunc['db_fetch_assoc']($request))
 	{
 		$data = json_decode($row['data'], true);
-		if (!is_array($data))
+		if (!is_array($data) || !isset($saved_as[$row['id_video']]))
 			continue;
 
 		// Failed lookups are retried after ten minutes. Without an API key there is only
@@ -176,9 +194,10 @@ function ytcard_cache_read($keys)
 		else
 			$max_age = $ttl;
 
-		$rows[$row['id_video']] = array(
+		$rows[$saved_as[$row['id_video']]] = array(
 			'fetched' => (int) $row['fetched'],
 			'is_error' => !empty($row['is_error']),
+			'max_age' => $max_age,
 			'data' => $data,
 			'fresh' => time() - (int) $row['fetched'] < $max_age,
 		);
@@ -273,7 +292,14 @@ function ytcard_bbc_validate(&$tag, &$data, $disabled, $params = null)
 	if ($video === false)
 		return;
 
-	$data = ytcard_render_card($video['id'], $video['start']);
+	// With the tag switched off, SMF puts the ID into a plain link of its own.
+	if (!empty($disabled['youtube']))
+		$data = $video['id'];
+	// A picture and a player are no use on paper, but the address is.
+	elseif (isset($_REQUEST['action']) && $_REQUEST['action'] === 'printpage')
+		$data = 'https://www.youtube.com/watch?v=' . $video['id'] . ($video['start'] > 0 ? '&amp;t=' . $video['start'] . 's' : '');
+	else
+		$data = ytcard_render_card($video['id'], $video['start']);
 }
 
 /**
@@ -286,6 +312,24 @@ function ytcard_read_tag($raw)
 		$raw = $m[1];
 
 	return ytcard_parse_video(html_entity_decode(strip_tags(str_replace(array('<br>', '<br />', '<br/>'), ' ', $raw)), ENT_QUOTES, 'UTF-8'));
+}
+
+/**
+ * integrate_delete_members: remove the preferences of deleted members.
+ */
+function ytcard_delete_members($users)
+{
+	global $smcFunc;
+
+	$users = array_filter(array_map('intval', (array) $users));
+	if (!empty($users))
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}ytcard_memberprefs
+			WHERE id_member IN ({array_int:users})',
+			array(
+				'users' => $users,
+			)
+		);
 }
 
 /**
@@ -420,7 +464,7 @@ function ytcard_parse_video($raw)
 	if ($raw === '')
 		return false;
 
-	if (preg_match('~^[A-Za-z0-9_-]{11}$~', $raw))
+	if (preg_match('~^[A-Za-z0-9_-]{11}$~D', $raw))
 		return array('id' => $raw, 'start' => 0);
 
 	if (!preg_match('~^(?:https?:)?//~i', $raw))
@@ -450,7 +494,7 @@ function ytcard_parse_video($raw)
 			$id = $segments[1];
 	}
 
-	if (!preg_match('~^[A-Za-z0-9_-]{11}$~', $id))
+	if (!preg_match('~^[A-Za-z0-9_-]{11}$~D', $id))
 		return false;
 
 	$start = 0;

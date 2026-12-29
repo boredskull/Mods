@@ -41,7 +41,7 @@ $smcFunc['db_create_table']('{db_prefix}pw_comments',
 		array('name' => 'approved', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 1),
 		array('name' => 'pinned', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
 		array('name' => 'likes', 'type' => 'int', 'size' => 10, 'unsigned' => true, 'default' => 0),
-		array('name' => 'poster_ip', 'type' => 'inet', 'size' => 16, 'null' => true),
+		array('name' => 'needs_mod', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
 	),
 	array_merge(array(array('type' => 'primary', 'columns' => array('id_comment'))), $pw_indexes),
 	array(),
@@ -56,6 +56,58 @@ foreach ($pw_indexes as $pw_index)
 foreach (array('idx_wall', 'idx_poster') as $pw_old)
 	if (in_array($pw_old, $pw_current))
 		$smcFunc['db_remove_index']('{db_prefix}pw_comments', $pw_old);
+
+// Per-member wall settings.
+$smcFunc['db_create_table']('{db_prefix}pw_walls',
+	array(
+		array('name' => 'id_member', 'type' => 'mediumint', 'size' => 8, 'unsigned' => true, 'default' => 0),
+		array('name' => 'privacy', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
+		array('name' => 'owner_approval', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
+	),
+	array(
+		array('type' => 'primary', 'columns' => array('id_member')),
+	),
+	array(),
+	'ignore'
+);
+
+// Before 1.2.1 there was no telling who a comment was waiting for.
+$pw_columns = $smcFunc['db_list_columns']('{db_prefix}pw_comments');
+if (!in_array('needs_mod', $pw_columns))
+{
+	$smcFunc['db_add_column']('{db_prefix}pw_comments', array(
+		'name' => 'needs_mod',
+		'type' => 'tinyint',
+		'size' => 3,
+		'unsigned' => true,
+		'default' => 0,
+	));
+
+	// PostgreSQL leaves the new column empty on comments that already exist.
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}pw_comments
+		SET needs_mod = {int:no}
+		WHERE needs_mod IS NULL',
+		array('no' => 0)
+	);
+
+	// If the wall's owner didn't ask to approve comments, it's the moderators.
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}pw_comments
+		SET needs_mod = {int:yes}
+		WHERE approved = {int:no}
+			AND id_profile NOT IN (
+				SELECT id_member
+				FROM {db_prefix}pw_walls
+				WHERE owner_approval = {int:yes}
+			)',
+		array('yes' => 1, 'no' => 0)
+	);
+}
+
+// IP addresses used to be saved with comments, but nothing ever used them.
+if (in_array('poster_ip', $pw_columns))
+	$smcFunc['db_remove_column']('{db_prefix}pw_comments', 'poster_ip');
 
 // Likes on comments.
 $smcFunc['db_create_table']('{db_prefix}pw_likes',
@@ -86,20 +138,6 @@ $smcFunc['db_create_table']('{db_prefix}pw_reports',
 		array('type' => 'primary', 'columns' => array('id_report')),
 		array('name' => 'idx_comment', 'type' => 'index', 'columns' => array('id_comment')),
 		array('name' => 'idx_closed', 'type' => 'index', 'columns' => array('closed')),
-	),
-	array(),
-	'ignore'
-);
-
-// Per-member wall settings.
-$smcFunc['db_create_table']('{db_prefix}pw_walls',
-	array(
-		array('name' => 'id_member', 'type' => 'mediumint', 'size' => 8, 'unsigned' => true, 'default' => 0),
-		array('name' => 'privacy', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
-		array('name' => 'owner_approval', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 0),
-	),
-	array(
-		array('type' => 'primary', 'columns' => array('id_member')),
 	),
 	array(),
 	'ignore'
@@ -145,8 +183,6 @@ $smcFunc['db_free_result']($request);
 if (empty($existing))
 {
 	$rows = array(
-		// Guests can read.
-		array(-1, 'profile_wall_view', 1),
 		// Regular members.
 		array(0, 'profile_wall_view', 1),
 		array(0, 'profile_wall_post', 1),
@@ -169,6 +205,19 @@ if (empty($existing))
 		array('id_group', 'permission')
 	);
 }
+
+// Alerts are on unless a member turns them off. SMF's notifications page needs
+// to know that, or it shows them as off and saves them that way.
+$smcFunc['db_insert']('ignore',
+	'{db_prefix}user_alerts_prefs',
+	array('id_member' => 'int', 'alert_pref' => 'string', 'alert_value' => 'int'),
+	array(
+		array(0, 'pw_new', 1),
+		array(0, 'pw_reply', 1),
+		array(0, 'pw_like', 1),
+	),
+	array('id_member', 'alert_pref')
+);
 
 if (SMF == 'SSI')
 	echo 'Profile Wall database changes complete.';

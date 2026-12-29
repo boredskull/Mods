@@ -1,107 +1,104 @@
-YouTube Video Card 1.2.0 for SMF 2.1.x
-======================================
+[center][img]https://boredskull.net/template/header.png[/img]
 
-License: ISC License (see license.txt).
-Copyright 2026 Bryan "BoredSkull" Deakin.
-Requirements: SMF 2.1.x; PHP 7.0 or newer. Tested on PHP 8.3 with MariaDB and
-PostgreSQL.
-For metadata requests, PHP needs cURL or HTTPS streams (allow_url_fopen).
+[size=6][b]YouTube Video Card 1.2.1[/b][/size]
+[i]Give every YouTube video in your topics the full story.[/i][/center]
 
-What it does
-------------
-Upgrades the existing YouTube BBCode tag without changing the editor button.
-Posts can display the video player, title, channel, date, views, likes,
-collapsed description, and optional top-level YouTube comments.
-Existing YouTube tags also use the new display. If old posts look unchanged,
-empty the forum cache under Admin > Configuration > Server Settings > Cache.
+YouTube Video Card shows the title, channel, date, views, likes and description under each YouTube video, with YouTube comments if you want them. Members use the same YouTube button as before, and videos in older posts become cards too.
 
-Install
--------
-Admin > Packages > Download Packages > Upload Package, then Install Now.
-Direct upgrades from 1.0.1, 1.1.0 and 1.1.1 are included. Existing settings and
-member preferences are preserved.
+Version 1.2.1 stops a member being able to use up your YouTube API quota, and fixes several display bugs. Upgrading is recommended for everyone.
 
-Set up the API key
-------------------
-1. Go to https://console.cloud.google.com/ and create or select a project.
-2. Enable YouTube Data API v3.
-3. Create an API key (APIs & Services > Credentials).
-4. Restrict the key to YouTube Data API v3 and, preferably, the server's
-   outbound IP address. The mod also sends the forum Referer for web-address
-   restrictions, where supported by Google.
-5. Paste the key into Admin > Configuration > Modification Settings >
-   YouTube Video Card.
+[size=4][b]✨ What It Does[/b][/size]
+[hr]
+[list]
+[li][b]Video details[/b]: title, channel, date, views, likes and a description that folds away[/li]
+[li][b]Press to play[/b]: shows a picture first, so YouTube's player only loads when someone presses play[/li]
+[li][b]YouTube comments[/b]: fetched when someone presses Show comments. Off by default on new installs[/li]
+[li][b]Member choices[/b]: if you allow it, members choose what they see on their own cards[/li]
+[li][b]Light on your quota[/b]: videos on a page are looked up together, and the results are saved[/li]
+[li][b]Light on your pages[/b]: pages without a video or an editor load nothing from the mod[/li]
+[li][b]Languages[/b]: English and Finnish[/li]
+[/list]
 
-Without a key the player remains available and the mod attempts to obtain
-its title through YouTube oEmbed. With a key, one API unit covers all the
-videos on a page. Comments cost one unit per video, and by default are only
-fetched when somebody asks to see them. Results are saved for 24 hours on new
-installations; upgrades keep their existing setting. Google's usual daily quota
-is 10,000 units.
+[size=4][b]🆕 New Since 1.2.0[/b][/size]
+[hr]
+[list]
+[li]Printed topics show the video's address instead of a picture[/li]
+[li]Deleting an account also deletes that member's video card preferences[/li]
+[/list]
 
-Efficiency
-----------
-- Pages without a video load no script, stylesheet or data from this mod. Pages
-  with an editor carry a small amount of text so that previews work.
-- Video details are sent with the page, using one database query.
-- Only load the YouTube player when someone presses play (on by default).
-- Only fetch comments when someone asks to see them (on by default).
-Both options are in the mod settings if you prefer the previous behaviour.
+[size=4][b]🐛 Fixed Since 1.2.0[/b][/size]
+[hr]
+[list]
+[li]On MySQL and MariaDB, posting the same video ID twice with different capitals made every view of the topic use API quota[/li]
+[li]Emoji in titles, descriptions and comments turned into number codes on many MySQL and MariaDB forums[/li]
+[li]Switching off the YouTube tag in the BBCode settings showed broken code in posts[/li]
+[li]Links under a video lost their start time[/li]
+[li]Without an API key, a title that couldn't be refreshed wasn't tried again for days[/li]
+[li]Show more and Show comments had stray shadows around them[/li]
+[li]Members who chose the most comments allowed didn't get more when you raised the maximum[/li]
+[/list]
 
-Privacy and moderation
-----------------------
-- Metadata and comments are fetched by the forum server from YouTube.
-  The API key stays on the server and is not sent to visitors' browsers.
-- The video picture loads directly from i.ytimg.com, and the player from
-  youtube-nocookie.com. By default the player only loads after a visitor
-  presses play. Optional
-  commenter profile images load directly from Google's image servers.
-  These third-party services may receive visitors' IP addresses, browser
-  details and, for the player, the referring origin. Playback may involve
-  further requests to Google/YouTube. Privacy-enhanced embedding does not
-  eliminate third-party data collection. Administrators should disclose
-  these external services in their forum privacy information and assess
-  their consent requirements before enabling the mod.
-- YouTube comments are external content, not SMF posts. Forum moderators
-  cannot edit, approve or remove individual imported YouTube comments.
-  Comments are disabled by default on new installations. Existing admin
-  settings are retained on upgrade; admins can disable comments globally
-  in the mod settings at any time.
-- Comments are rendered as plain text; links in descriptions have nofollow
-  and ugc attributes. Commenter images can be disabled in the mod settings.
-- YouTube embeds need a Referer. A no-referrer policy can prevent playback.
-- The uninstall data-removal script removes cache, preferences and settings.
+[size=4][b]📥 Installation[/b][/size]
+[hr]
+Install through the SMF Package Manager, then go to [b]Admin > Configuration > Modification Settings > YouTube Video Card[/b].
 
-Member preferences (introduced in 1.1.0)
-----------------------------------------
-Admins can enable Allow members to customise their video cards in
-Modification Settings. Members can then visit Profile > Modify Profile >
-YouTube Video Card to choose descriptions, comments, commenter images,
-video statistics and a personal comment limit. Administrator restrictions
-always take priority. Guests and members without saved preferences use
-forum defaults. Preferences are stored separately from cached video data.
+[b]Compatibility:[/b] SMF 2.1.x, with MySQL, MariaDB or PostgreSQL
+[b]File modifications:[/b] None. YouTube Video Card only uses hooks
+[b]Requirements:[/b] PHP 7.0 or newer, with cURL or allow_url_fopen. A free YouTube Data API key for everything except the video and its title
 
-Changes in 1.2.0 (efficiency release)
--------------------------------------
-- Videos show a picture until someone presses play, so YouTube's player no
-  longer loads for everyone reading the topic. Can be turned off.
-- Video details arrive with the page instead of one forum request per video.
-- Videos on a page are looked up together, using one API unit instead of one
-  each, and expired details are refreshed by one visitor rather than several.
-- Comments are fetched when someone presses Show comments. Can be turned off.
-- Nothing is loaded on pages that don't need it, and the files stay out of SMF's
-  combined files so the forum's main stylesheet isn't downloaded again.
-- Saving the settings no longer empties the cache unless it has to.
-- The requests that remain no longer count as page views or change what Who's
-  Online shows.
-- Fixed: guests whose first page was a topic, for example from a search engine,
-  didn't get any video details.
+[b]Upgrading:[/b] Install it over 1.0.1 or any later version. Settings and members' preferences are kept. Saved video details are cleared, and fetched again as topics are viewed.
 
-Changes in 1.1.1
-----------------
-- Added package readme/license references and ISC headers to all PHP files.
-- Removed hardcoded interface fallbacks and error-suppression operators.
-- Updated PHP HTTP response handling and coding style.
-- Documented external requests and moderation limitations.
-- Disabled comments by default for new installs; existing settings retained.
-- Included CSS in both upgrade paths and completed Finnish language strings.
+[b]Uninstalling:[/b] Settings and preferences are kept unless you tick the option to remove all data.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
+[list]
+[li]Create a project in the [url="https://console.cloud.google.com/"]Google Cloud Console[/url] and turn on YouTube Data API v3[/li]
+[li]Create a key under [b]APIs & Services > Credentials[/b], and restrict it to YouTube Data API v3[/li]
+[li]Paste the key into the mod's settings[/li]
+[li]Choose what to show, and whether members can choose for themselves[/li]
+[/list]
+
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
+[list]
+[li][b]Rich Link Previews[/b]: leaves YouTube links alone, so the two mods work side by side[/li]
+[/list]
+
+[size=4][b]💡 Good to Know[/b][/size]
+[hr]
+[list]
+[li]If older videos still look the same, empty the cache under [b]Admin > Configuration > Server Settings > Cache[/b][/li]
+[li]Your staff can't moderate comments made on YouTube[/li]
+[li]Your API key stays on your server. Video details and comments are fetched by your forum, not by visitors[/li]
+[li]Video pictures come from YouTube, the player from youtube-nocookie.com and commenters' pictures from Google. Those services can see visitors' IP addresses, so mention them in your privacy policy. You can turn commenters' pictures off[/li]
+[li]If a video won't play, check that your site doesn't send a "no-referrer" policy[/li]
+[/list]
+
+[size=4][b]🧩 For Developers[/b][/size]
+[hr]
+YouTube Video Card doesn't add hooks of its own. These are the main ones it uses:
+[list]
+[li][font=monospace]integrate_bbc_codes[/font] and [font=monospace]integrate_pre_parsebbc[/font]: turn the YouTube tag into a card and notice the videos on a page[/li]
+[li][font=monospace]integrate_sceditor_options[/font]: makes cards work in previews[/li]
+[li][font=monospace]integrate_XMLhttpMain_subActions[/font]: sends details and comments to the page[/li]
+[li][font=monospace]integrate_profile_areas[/font] and [font=monospace]integrate_delete_members[/font]: add members' preferences and tidy up after deleted accounts[/li]
+[/list]
+
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
+[list]
+[li][url="https://github.com/boredskull/mods/tree/main/YT%20Video%20Card"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/YT%20Video%20Card"]Codeberg[/url][/li]
+[/list]
+
+[hr]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
+
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]

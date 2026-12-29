@@ -109,6 +109,7 @@
 }
 
 .ytcard_toggle {
+	box-shadow: none;
 	margin-top: .3em;
 	padding: 0;
 	border: 0;

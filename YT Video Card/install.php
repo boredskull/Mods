@@ -37,6 +37,12 @@ $smcFunc['db_create_table']('{db_prefix}ytcard_memberprefs', array(
 	array('name' => 'preferences', 'type' => 'text', 'null' => false),
 ), array(array('type' => 'primary', 'columns' => array('id_member'))), array(), 'ignore');
 
+// Version 1.2.1 saves videos under a different key, so older rows are no use to it.
+$smcFunc['db_query']('', '
+	DELETE FROM {db_prefix}ytcard_cache',
+	array()
+);
+
 // Default settings, only where nothing is set yet.
 $defaults = array(
 	'ytcard_enabled' => 1,

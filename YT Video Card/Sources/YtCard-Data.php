@@ -70,7 +70,7 @@ function ytcard_signed_ids($list, $max)
 {
 	$ids = array();
 	foreach (is_string($list) ? array_slice(explode(',', $list), 0, $max) : array() as $item)
-		if (preg_match('~^([A-Za-z0-9_-]{11})\.([a-f0-9]{20})$~', $item, $m) && hash_equals(ytcard_sign($m[1]), $m[2]))
+		if (preg_match('~^([A-Za-z0-9_-]{11})\.([a-f0-9]{20})$~D', $item, $m) && hash_equals(ytcard_sign($m[1]), $m[2]))
 			$ids[$m[1]] = $m[1];
 
 	return array_values($ids);
@@ -159,7 +159,7 @@ function ytcard_get_videos($ids)
 		// YouTube didn't answer, but there is a good older copy: use that and look again in ten minutes.
 		elseif ($key !== '' && isset($rows[$id]) && !$rows[$id]['is_error'])
 		{
-			ytcard_postpone($id);
+			ytcard_postpone($id, 600, $rows[$id]['max_age']);
 			continue;
 		}
 		// Title only. These are one request each, so don't keep the visitor waiting on a long list.
@@ -170,7 +170,7 @@ function ytcard_get_videos($ids)
 
 			if ($is_error && empty($data['video']) && isset($rows[$id]) && !$rows[$id]['is_error'])
 			{
-				ytcard_postpone($id);
+				ytcard_postpone($id, 600, $rows[$id]['max_age']);
 				continue;
 			}
 		}
@@ -228,7 +228,7 @@ function ytcard_get_comments($id)
 	$data = ytcard_fetch_comments($id, $key);
 	if ($data['status'] === 'error' && $old['status'] !== 'error')
 	{
-		ytcard_postpone($cache_key);
+		ytcard_postpone($cache_key, 600, $rows[$cache_key]['max_age']);
 		return $old;
 	}
 
@@ -262,33 +262,31 @@ function ytcard_claim($keys, $rows)
 	list ($recent) = $smcFunc['db_fetch_row']($request);
 	$smcFunc['db_free_result']($request);
 
-	// Out of date rows are claimed in one go: whoever gets there first takes them all. Failed
-	// lookups are grouped separately, as they expire sooner.
+	// Out of date rows are claimed in one go: whoever gets there first takes them all. Rows
+	// that are kept for different lengths of time are grouped separately.
 	$claimed = array();
-	$groups = array(array(), array());
+	$groups = array();
 	foreach (array_slice($keys, 0, max(0, 40 - $recent)) as $key)
 	{
 		if (isset($rows[$key]))
-			$groups[$rows[$key]['is_error'] ? 1 : 0][$key] = $rows[$key]['fetched'];
+			$groups[$rows[$key]['max_age']][$key] = $rows[$key]['fetched'];
 		else
 			$claimed[] = $key;
 	}
-	foreach ($groups as $is_error => $group)
-		if (!empty($group) && ytcard_postpone(array_keys($group), 60, max($group), $is_error ? 600 : null) === count($group))
+	foreach ($groups as $max_age => $group)
+		if (ytcard_postpone(array_keys($group), 60, $max_age, max($group)) === count($group))
 			$claimed = array_merge($claimed, array_map('strval', array_keys($group)));
 
 	return $claimed;
 }
 
 /**
- * Treat saved rows as fresh for a little longer, optionally only those still
- * this old. Returns how many were changed.
+ * Treat saved rows, which are kept for $max_age, as fresh for a little longer.
+ * Optionally only those still this old. Returns how many were changed.
  */
-function ytcard_postpone($keys, $seconds = 600, $fetched = null, $max_age = null)
+function ytcard_postpone($keys, $seconds, $max_age, $fetched = null)
 {
 	global $smcFunc;
-
-	$max_age = $max_age === null ? max(1, min(720, (int) ytcard_setting('ytcard_cache_hours', 24))) * 3600 : $max_age;
 
 	$smcFunc['db_query']('', '
 		UPDATE {db_prefix}ytcard_cache
@@ -296,7 +294,7 @@ function ytcard_postpone($keys, $seconds = 600, $fetched = null, $max_age = null
 		WHERE id_video IN ({array_string:keys})' . ($fetched === null ? '' : '
 			AND fetched <= {int:old}'),
 		array(
-			'keys' => array_map('strval', (array) $keys),
+			'keys' => array_map('ytcard_cache_key', (array) $keys),
 			'new' => time() - $max_age + $seconds,
 			'old' => (int) $fetched,
 		)
@@ -313,9 +311,10 @@ function ytcard_cache_write($save)
 	global $smcFunc;
 
 	$rows = array();
+	// Saved as plain ASCII, as many forums' databases can't hold emoji.
 	foreach ($save as $key => $item)
-		if (($json = json_encode($item[0], ytcard_json_flags())) !== false)
-			$rows[] = array((string) $key, time(), $item[1] ? 1 : 0, $json);
+		if (($json = json_encode($item[0], ytcard_json_flags() & ~JSON_UNESCAPED_UNICODE)) !== false)
+			$rows[] = array(ytcard_cache_key($key), time(), $item[1] ? 1 : 0, $json);
 
 	if (empty($rows))
 		return;
@@ -620,7 +619,9 @@ function ytcard_profile($memID)
 		validateToken('ytcard_preferences');
 		foreach (array('description', 'comments', 'avatars', 'stats') as $key)
 			$prefs[$key] = !empty($_POST['ytcard_' . $key]) ? 1 : 0;
-		$prefs['limit'] = max(1, min($maximum, isset($_POST['ytcard_limit']) ? (int) $_POST['ytcard_limit'] : $maximum));
+		$limit = isset($_POST['ytcard_limit']) ? (int) $_POST['ytcard_limit'] : $maximum;
+		// Someone who wants as many as they can have should also get more if the maximum goes up.
+		$prefs['limit'] = $limit >= $maximum ? 100 : max(1, $limit);
 		$smcFunc['db_insert']('replace', '{db_prefix}ytcard_memberprefs',
 			array('id_member' => 'int', 'preferences' => 'string'),
 			array((int) $memID, json_encode($prefs)),

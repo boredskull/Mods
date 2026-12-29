@@ -18,7 +18,7 @@ function pw_credits()
 	global $context, $txt;
 
 	loadLanguage('ProfileWall');
-	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.2.0');
+	$context['copyrights']['mods'][] = sprintf($txt['pw_credits'], '1.2.1');
 }
 
 /**
@@ -82,11 +82,43 @@ function pw_admin_areas(&$admin_areas)
 		'file' => 'ProfileWall.php',
 		'function' => 'ProfileWallAdmin',
 		'icon' => 'members',
-		'permission' => array('admin_forum', 'moderate_forum'),
+		'permission' => array('admin_forum'),
 		'subsections' => array(
 			'settings' => array($txt['pw_admin_settings'], 'admin_forum'),
 			'queue' => array($txt['pw_admin_queue']),
 			'reports' => array($txt['pw_admin_reports']),
+		),
+	);
+}
+
+/**
+ * integrate_moderate_areas - the queue and reports in the Moderation Center,
+ * as SMF keeps the Configuration part of the admin panel for administrators.
+ */
+function pw_moderate_areas(&$moderation_areas)
+{
+	global $txt, $modSettings;
+
+	if (empty($modSettings['pw_enabled']))
+		return;
+
+	loadLanguage('ProfileWall');
+
+	$moderation_areas['profilewall'] = array(
+		'title' => $txt['pw_admin_title'],
+		'permission' => array('profile_wall_moderate', 'moderate_forum'),
+		'areas' => array(
+			'profilewall' => array(
+				'label' => $txt['pw_admin_title'],
+				'file' => 'ProfileWall.php',
+				'function' => 'ProfileWallModerate',
+				'icon' => 'members',
+				'permission' => array('profile_wall_moderate', 'moderate_forum'),
+				'subsections' => array(
+					'queue' => array($txt['pw_admin_queue']),
+					'reports' => array($txt['pw_admin_reports']),
+				),
+			),
 		),
 	);
 }
@@ -129,9 +161,24 @@ function pw_illegal_guest_permissions()
  */
 function pw_ban_permissions(&$denied_permissions)
 {
+	global $user_info;
+
 	$denied_permissions = array_merge($denied_permissions, array(
 		'profile_wall_post', 'profile_wall_edit_own', 'profile_wall_edit_any',
+		'profile_wall_delete_any', 'profile_wall_moderate',
 	));
+
+	// Liking has no permission of its own to take away.
+	$user_info['pw_muted'] = true;
+}
+
+/**
+ * integrate_warn_permissions - members whose posts are moderated because of
+ * their warnings have their wall comments moderated too.
+ */
+function pw_warn_permissions(&$permission_change)
+{
+	$permission_change['profile_wall_autoapprove'] = 'profile_wall_post_unapproved';
 }
 
 /**
@@ -216,6 +263,14 @@ function pw_delete_members($users)
 		UPDATE {db_prefix}pw_comments
 		SET id_poster = {int:guest}
 		WHERE id_poster IN ({array_int:users})',
+		array('users' => $users, 'guest' => 0)
+	);
+
+	// Reports they made still need looking at.
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}pw_reports
+		SET id_member = {int:guest}
+		WHERE id_member IN ({array_int:users})',
 		array('users' => $users, 'guest' => 0)
 	);
 

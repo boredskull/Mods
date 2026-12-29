@@ -203,7 +203,7 @@ function template_pw_comment($c, $is_reply)
 						<span class="pw_badge pw_badge_pinned">', $txt['pw_badge_pinned'], '</span>';
 	if ($c['is_pending'])
 		echo '
-						<span class="pw_badge pw_badge_pending">', $txt['pw_badge_pending'], '</span>';
+						<span class="pw_badge pw_badge_pending">', $txt[$c['needs_mod'] ? 'pw_badge_needs_mod' : 'pw_badge_pending'], '</span>';
 
 	echo '
 						<a href="', $c['href'], '" class="pw_time smalltext" title="', $txt['pw_permalink'], '">', $c['time'], '</a>';
@@ -393,12 +393,12 @@ function template_pw_summary_below()
  */
 function template_pw_admin_queue()
 {
-	global $context, $txt, $scripturl;
+	global $context, $txt;
 
 	$a = $context['pw_admin'];
 
 	echo '
-	<form action="', $scripturl, '?action=admin;area=profilewall;sa=queue" method="post" accept-charset="', $context['character_set'], '">
+	<form action="', pw_admin_url('queue'), '" method="post" accept-charset="', $context['character_set'], '">
 		<div class="cat_bar">
 			<h3 class="catbg">', $txt['pw_admin_queue'], '</h3>
 		</div>';
@@ -454,7 +454,7 @@ function template_pw_admin_queue()
  */
 function template_pw_admin_reports()
 {
-	global $context, $txt, $scripturl;
+	global $context, $txt;
 
 	$a = $context['pw_admin'];
 	$session = $context['session_var'] . '=' . $context['session_id'];
@@ -481,8 +481,8 @@ function template_pw_admin_reports()
 		<blockquote class="pw_reason"><strong>', $txt['pw_reason'], ':</strong> ', $item['reason'], '</blockquote>
 		<div class="pw_body">', $item['body'], '</div>
 		<ul class="quickbuttons">
-			<li><a href="', $scripturl, '?action=admin;area=profilewall;sa=reports;close=', $item['report_id'], ';', $session, '"><span class="main_icons approve"></span> ', $txt['pw_dismiss'], '</a></li>
-			<li><a href="', $scripturl, '?action=admin;area=profilewall;sa=reports;remove=', $item['report_id'], ';', $session, '" class="you_sure" data-confirm="', $txt['pw_delete_confirm'], '"><span class="main_icons remove_button"></span> ', $txt['pw_delete_comment'], '</a></li>
+			<li><a href="', pw_admin_url('reports'), ';close=', $item['report_id'], ';', $session, '"><span class="main_icons approve"></span> ', $txt['pw_dismiss'], '</a></li>
+			<li><a href="', pw_admin_url('reports'), ';remove=', $item['report_id'], ';', $session, '" class="you_sure" data-confirm="', $txt['pw_delete_confirm'], '"><span class="main_icons remove_button"></span> ', $txt['pw_delete_comment'], '</a></li>
 		</ul>
 	</div>';
 }
