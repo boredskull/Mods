@@ -7,7 +7,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 if (!defined('SMF'))
@@ -23,7 +23,7 @@ class RichLinks_Fetch_Background extends SMF_BackgroundTask
 			return true;
 
 		if (!class_exists('RichLinks'))
-			require_once($sourcedir . '/RichLinks.php');
+			require_once($sourcedir . '/Class-RichLinks.php');
 
 		$id_msg = isset($this->_details['id_msg']) ? (int) $this->_details['id_msg'] : 0;
 		if ($id_msg > 0)

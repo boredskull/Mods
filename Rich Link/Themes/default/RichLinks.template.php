@@ -9,7 +9,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 function template_richlinks_block(array $cards)
@@ -33,7 +33,7 @@ function template_richlinks_card(array $card)
 
 	if (!empty($card['image']))
 		$out .= '
-				<span class="richlink_thumb"><img src="' . $card['image'] . '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="var c=this.closest(\'.richlink\');if(c)c.classList.add(\'richlink_noimage\');this.parentNode.remove();"></span>';
+				<span class="richlink_thumb"><img src="' . $card['image'] . '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>';
 
 	$out .= '
 				<span class="richlink_body">

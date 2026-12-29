@@ -29,6 +29,7 @@ $txt['richlinks_cache_days'] = 'Refresh stored metadata after';
 $txt['richlinks_cache_days_desc'] = 'Existing posts keep their preview. This only decides when a new post with the same link fetches fresh metadata.';
 $txt['richlinks_seconds'] = 'seconds';
 $txt['richlinks_days'] = 'days';
+$txt['richlinks_kb'] = 'KB';
 
 $txt['richlinks_no_curl'] = 'The PHP cURL extension is not available on this server, so previews for external links cannot be fetched. Previews for links to this forum will still work.';
 

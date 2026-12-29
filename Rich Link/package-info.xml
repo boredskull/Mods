@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>BoredSkull:RichLinkPreviews</id>
 	<name>Rich Link Previews</name>
-	<version>1.1.0</version>
+	<version>1.1.1</version>
 	<type>modification</type>
 
 	<install for="2.1.*">
@@ -12,35 +12,38 @@
 
 		<database>install.php</database>
 
-		<require-file name="Sources/RichLinks.php" destination="$sourcedir" />
-		<require-file name="Sources/RichLinks-Display.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RichLinks.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RichLinksDisplay.php" destination="$sourcedir" />
 		<require-file name="Sources/tasks/RichLinks-Fetch.php" destination="$sourcedir/tasks" />
 		<require-file name="Themes/default/RichLinks.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/richlinks.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/richlinks.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/RichLinks.english.php" destination="$languagedir" />
 
-		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_display_message_list" function="RichLinks_Display::displayMessageList" file="$sourcedir/RichLinks-Display.php" />
-		<hook hook="integrate_prepare_display_context" function="RichLinks_Display::prepareDisplayContext" file="$sourcedir/RichLinks-Display.php" />
-		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/RichLinks.php" />
+		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_display_message_list" function="RichLinks_Display::displayMessageList" file="$sourcedir/Class-RichLinksDisplay.php" />
+		<hook hook="integrate_prepare_display_context" function="RichLinks_Display::prepareDisplayContext" file="$sourcedir/Class-RichLinksDisplay.php" />
+		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/Class-RichLinks.php" />
 
 		<redirect url="?action=admin;area=modsettings;sa=richlinks" timeout="3000" />
 	</install>
 
-	<upgrade from="1.0.*" for="2.1.*">
+	<upgrade from="1.0.*, 1.1.0" for="2.1.*">
 		<readme type="file" parsebbc="true">readme.txt</readme>
-		<require-file name="Sources/RichLinks.php" destination="$sourcedir" />
-		<require-file name="Sources/RichLinks-Display.php" destination="$sourcedir" />
+		<license type="file" parsebbc="false">license.txt</license>
+		<require-file name="Sources/Class-RichLinks.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-RichLinksDisplay.php" destination="$sourcedir" />
 		<require-file name="Sources/tasks/RichLinks-Fetch.php" destination="$sourcedir/tasks" />
 		<require-file name="Themes/default/RichLinks.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/richlinks.css" destination="$themedir/css" />
+		<require-file name="Themes/default/scripts/richlinks.js" destination="$themedir/scripts" />
 		<require-file name="Themes/default/languages/RichLinks.english.php" destination="$languagedir" />
 
-		<!-- Hooks now load the file they need, instead of the mod being loaded on every page. -->
+		<!-- Hooks from 1.0.x, which loaded the mod on every page. -->
 		<hook hook="integrate_pre_include" function="$sourcedir/RichLinks.php" reverse="true" />
 		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" reverse="true" />
 		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" reverse="true" />
@@ -50,17 +53,8 @@
 		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" reverse="true" />
 		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" reverse="true" />
 		<hook hook="integrate_credits" function="RichLinks::credits" reverse="true" />
-		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_display_message_list" function="RichLinks_Display::displayMessageList" file="$sourcedir/RichLinks-Display.php" />
-		<hook hook="integrate_prepare_display_context" function="RichLinks_Display::prepareDisplayContext" file="$sourcedir/RichLinks-Display.php" />
-		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/RichLinks.php" />
-		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/RichLinks.php" />
-	</upgrade>
 
-	<uninstall for="2.1.*">
+		<!-- Hooks from 1.1.0, which used the old file names. -->
 		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/RichLinks.php" reverse="true" />
 		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/RichLinks.php" reverse="true" />
 		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/RichLinks.php" reverse="true" />
@@ -70,17 +64,42 @@
 		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/RichLinks.php" reverse="true" />
 		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/RichLinks.php" reverse="true" />
 
-		<!-- Remove queued tasks even when the administrator preserves cached data. -->
-		<code>uninstall-tasks.php</code>
+		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_display_message_list" function="RichLinks_Display::displayMessageList" file="$sourcedir/Class-RichLinksDisplay.php" />
+		<hook hook="integrate_prepare_display_context" function="RichLinks_Display::prepareDisplayContext" file="$sourcedir/Class-RichLinksDisplay.php" />
+		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/Class-RichLinks.php" />
+		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/Class-RichLinks.php" />
 
-		<!-- Runs only when "Remove all data associated with this modification" is ticked -->
-		<database>uninstall.php</database>
-
+		<!-- The classes are now in Class-*.php files. -->
 		<remove-file name="$sourcedir/RichLinks.php" />
 		<remove-file name="$sourcedir/RichLinks-Display.php" />
+	</upgrade>
+
+	<uninstall for="2.1.*">
+		<hook hook="integrate_after_create_post" function="RichLinks::afterCreatePost" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+		<hook hook="integrate_modify_post" function="RichLinks::modifyPost" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+		<hook hook="integrate_remove_message" function="RichLinks::removeMessage" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+		<hook hook="integrate_display_message_list" function="RichLinks_Display::displayMessageList" file="$sourcedir/Class-RichLinksDisplay.php" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="RichLinks_Display::prepareDisplayContext" file="$sourcedir/Class-RichLinksDisplay.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="RichLinks::adminAreas" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+		<hook hook="integrate_modify_modifications" function="RichLinks::modifyModifications" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+		<hook hook="integrate_credits" function="RichLinks::credits" file="$sourcedir/Class-RichLinks.php" reverse="true" />
+
+		<!-- Remove queued tasks even when the cached data is kept. -->
+		<code>uninstall-tasks.php</code>
+
+		<!-- Runs only when "Remove all data" is ticked. -->
+		<database>uninstall.php</database>
+
+		<remove-file name="$sourcedir/Class-RichLinks.php" />
+		<remove-file name="$sourcedir/Class-RichLinksDisplay.php" />
 		<remove-file name="$sourcedir/tasks/RichLinks-Fetch.php" />
 		<remove-file name="$themedir/RichLinks.template.php" />
 		<remove-file name="$themedir/css/richlinks.css" />
+		<remove-file name="$themedir/scripts/richlinks.js" />
 		<remove-file name="$languagedir/RichLinks.english.php" />
 	</uninstall>
 </package-info>

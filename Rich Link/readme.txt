@@ -1,45 +1,92 @@
-[size=4][b]Rich Link Previews[/b][/size] 1.1.0
-by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
+[center][img]https://boredskull.net/template/header.png[/img]
 
-Paste a link and get a preview card. Members don't need any BBCode: when a post is saved, plain URLs and [nobbc][url][/nobbc] links are found automatically, and each website's title, description and thumbnail are shown under the post.
+[size=6][b]Rich Link Previews 1.1.1[/b][/size]
+[i]Show people where a link goes before they click it.[/i][/center]
 
-[b]Features[/b]
+A bare link doesn't tell you much. It could be a news story, a recipe or something you'd rather not open, and most people simply scroll past.
+
+Rich Link Previews adds a card under the post with the page's title, description and picture. Members don't have to learn anything. They paste a link, and the card appears.
+
+[size=4][b]✨ What It Does[/b][/size]
+[hr]
 [list]
-[li][b]Automatic previews[/b]: plain URLs and BBCode [nobbc][url][/nobbc]/[nobbc][iurl][/nobbc] links are found when a post is submitted or edited.[/li]
-[li][b]Website metadata[/b]: Open Graph, Twitter Card and standard HTML title, description and image.[/li]
-[li][b]Fallback cards[/b]: if a website blocks metadata requests, a basic card still displays the domain and link.[/li]
-[li][b]Existing posts[/b]: use the admin maintenance button to queue previews for older posts, in batches of 100.[/li]
-[li][b]Stored, not refetched[/b]: metadata is saved with the post, so viewing a topic never contacts other sites.[/li]
-[li][b]Background fetching[/b]: posts save instantly and previews are fetched by SMF's background task runner (this can be switched off).[/li]
-[li][b]Smart exclusions[/b]: links inside [nobbc][quote][/nobbc], [nobbc][code][/nobbc], [nobbc][img][/nobbc], [nobbc][spoiler][/nobbc] and similar tags are ignored. Links to images and files are skipped.[/li]
-[li][b]YouTube is always excluded[/b]: SMF embeds it already, and the YouTube Video Card mod handles the rest.[/li]
-[li][b]Domain exclusion list[/b]: block previews for any domain and its subdomains.[/li]
-[li][b]Internal links[/b]: topic and board links to your own forum are built from the database, and members only see them for boards they can access.[/li]
-[li][b]Admin settings[/b]: on/off switch, internal links, 1 to 20 previews per post, thumbnails, timeout, download size, refresh interval, plus maintenance tools.[/li]
-[li][b]Responsive[/b]: the image moves above the text on mobile. The cards use translucent colours, so they suit light and dark themes.[/li]
-[li][b]Security[/b]: only http/https on standard ports; every redirect is checked; private, loopback, link-local, CGNAT and reserved addresses (IPv4 and IPv6) are blocked; connections are pinned to the checked IP to stop DNS rebinding; only HTML is accepted; downloads stop at the end of the page head or at the size limit. All text is stored as plain text and escaped when shown.[/li]
+[li][b]Just paste a link[/b]: works with plain links and ones made with the link button[/li]
+[li][b]Always a card[/b]: if a website won't share its details, a simple card shows its name instead[/li]
+[li][b]Your own forum too[/b]: links to your topics and boards get cards, which only show to members who can open that board[/li]
+[li][b]Older posts[/b]: one button in the admin panel adds cards to posts you already have, 100 at a time[/li]
+[li][b]Knows when to stay quiet[/b]: links inside quotes, code and spoilers are left alone[/li]
+[li][b]Fits your theme[/b]: cards suit light and dark themes, and rearrange themselves on phones[/li]
+[li][b]Built to be safe[/b]: your server only contacts public websites, with limits on size and time, and everything they send is shown as plain text[/li]
+[li][b]Light on your server[/b]: cards are fetched in the background and stored, so websites aren't contacted again each time someone reads the topic[/li]
 [/list]
 
-[b]Settings[/b]
-Admin > Configuration > Modifications > Rich Link Previews
-
-[b]Requirements[/b]
-SMF 2.1.x, PHP 7.0+, and the PHP cURL extension for external links (DOM and intl are optional but recommended).
-
-[b]v1.0.2 maintenance update[/b]: improves PHP compatibility without mbstring, escapes internal card fields safely, avoids stale cards after concurrent edits, and removes pending fetch jobs on uninstall without deleting stored metadata. Existing settings and previews are preserved during the upgrade.
-
-[b]v1.0.3 fixes[/b]
+[size=4][b]🆕 New Since 1.1.0[/b][/size]
+[hr]
 [list]
-[li]Links that weren't looked up because a post's time limit ran out are no longer saved as failed. Before, they were blocked for every post for 24 hours, and the post kept a basic card permanently. They are now looked up again in the background.[/li]
-[li]The weekly clean-up of old data now also runs when "Fetch previews in the background" is off.[/li]
+[li]The last fixed piece of text on the settings page can now be translated[/li]
+[li]The licence shows in the Package Manager when you upgrade, as well as when you install[/li]
 [/list]
 
-[b]v1.1.0 (efficiency release)[/b]
+[size=4][b]🐛 Fixed Since 1.1.0[/b][/size]
+[hr]
 [list]
-[li]The mod is no longer loaded on every page. Topics load a small part of it, and posting loads the rest.[/li]
-[li]The stylesheet has its own file, so visitors no longer download the whole forum stylesheet a second time for topics with cards.[/li]
-[li]Posts whose only links never get a card, such as YouTube videos, pictures and excluded domains, no longer start a background job.[/li]
-[li]New posts without links no longer use the database at all.[/li]
-[li]What's already known about a post's links is read together, and each website's address is only looked up once per job.[/li]
-[li]Existing settings and previews are kept.[/li]
+[li][b]Emoji[/b]: emoji in a website's title, description or name showed as a code on most forums. Cards you already have are fixed too[/li]
+[li][b]Error log[/b]: when a website's address couldn't be looked up in the background, the mod could add an entry to your error log each time[/li]
+[li]Tidied the code to follow SMF's coding guidelines[/li]
 [/list]
+
+[size=4][b]📥 Installation[/b][/size]
+[hr]
+Install through the SMF Package Manager, then go to [b]Admin > Configuration > Modification Settings > Rich Link Previews[/b].
+
+[b]Compatibility:[/b] SMF 2.1.x
+[b]File modifications:[/b] None. Rich Link Previews only uses hooks
+[b]Requirements:[/b] PHP 7.1 or newer, the same as SMF 2.1. Cards for other websites also need PHP's cURL extension
+
+[b]Upgrading:[/b] Install it over any earlier version. Your settings and existing cards are kept.
+
+[b]Uninstalling:[/b] Settings and cards are kept unless you tick the option to remove all data. Your posts are never changed.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
+[list]
+[li]Choose how many cards a post can have, from 1 to 20[/li]
+[li]Show or hide pictures[/li]
+[li]List any websites that should never get a card[/li]
+[li]Turn cards for your own topics and boards on or off[/li]
+[li]Choose how often a website's details are looked up again[/li]
+[li]Set the time and size limits for looking up a page[/li]
+[/list]
+
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
+[list]
+[li][b]YouTube Video Card[/b]: YouTube links are left for SMF's own player and this mod, so you never get two cards for one video[/li]
+[/list]
+
+[size=4][b]💡 Good to Know[/b][/size]
+[hr]
+[list]
+[li]A new card can take a few seconds to appear, so refresh the topic if you don't see it[/li]
+[li]Pictures load from the website they belong to, which means that site can see your visitors' IP addresses. Turn pictures off if you'd rather it didn't[/li]
+[li]A card keeps the details it had when it was made, until a new post with the same link refreshes them[/li]
+[li]Most hosts have cURL, and the settings page tells you if yours doesn't. Cards for your own topics and boards work without it[/li]
+[/list]
+
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
+[list]
+[li][url="https://github.com/boredskull/mods/tree/main/Rich%20Link"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/Rich%20Link"]Codeberg[/url][/li]
+[/list]
+
+[hr]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
+
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]
