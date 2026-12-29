@@ -10,7 +10,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -18,7 +18,7 @@ if (!defined('SMF'))
 
 class BBM_Tags
 {
-	const VERSION = '1.2.0';
+	const VERSION = '1.2.1';
 	const MAX_PARAMS = 6;
 
 	public static $modes = array('parsed', 'unparsed', 'closed');

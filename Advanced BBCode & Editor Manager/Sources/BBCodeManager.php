@@ -11,7 +11,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.2.0
+ * @version 1.2.1
  */
 
 if (!defined('SMF'))
@@ -284,7 +284,7 @@ class BBM extends BBM_Tags
 		$tag_map = (is_array($editor_tag_map) ? $editor_tag_map : array()) + self::coreTagMap();
 
 		$custom = array();
-		$assets = array('formats' => array(), 'shortcuts' => array(), 'icons' => array());
+		$assets = array('formats' => array(), 'shortcuts' => array(), 'icons' => array(), 'commands' => array());
 		foreach ($config['tags'] as $t)
 		{
 			if (!$t['enabled'])
@@ -297,11 +297,20 @@ class BBM extends BBM_Tags
 				'label' => $t['title'],
 			);
 
+			// Skull Composer's / menu lists every custom BBCode, with or without a button.
+			list ($open, $close) = self::insertion($t);
+			$assets['commands'][] = array(
+				'tag' => $t['tag'],
+				'label' => $t['title'],
+				'open' => $open,
+				'close' => $close,
+				'block' => $t['block_level'],
+			);
+
 			if (!$t['button'])
 				continue;
 
 			$code = 'bbm_' . $t['tag'];
-			list ($open, $close) = self::insertion($t);
 			$custom[$code] = array(
 				'code' => $code,
 				'description' => $t['tooltip'] !== '' ? $t['tooltip'] : $t['title'],
@@ -433,16 +442,19 @@ class BBM extends BBM_Tags
 			addInlineCss($css);
 
 		if ($allowed !== null)
-			$assets['formats'] = array_values(array_filter($assets['formats'], function ($f) use ($allowed)
-			{
-				return in_array($f['tag'], $allowed, true);
-			}));
+			foreach (array('formats', 'commands') as $list)
+				$assets[$list] = array_values(array_filter($assets[$list], function ($f) use ($allowed)
+				{
+					return in_array($f['tag'], $allowed, true);
+				}));
 
 		addInlineJavaScript('
 	var bbmConfig = ' . json_encode(array(
 			'formats' => !empty($modSettings['bbm_wysiwyg']) ? $assets['formats'] : array(),
 			'shortcuts' => $assets['shortcuts'],
 			'icons' => $assets['icons'],
+			'iconUrl' => $settings['default_theme_url'] . '/images/bbm/',
+			'commands' => $assets['commands'],
 			'palette' => !empty($modSettings['bbm_palette']),
 			'mobile' => !empty($modSettings['bbm_mobile_toolbar']),
 			'txt' => array(

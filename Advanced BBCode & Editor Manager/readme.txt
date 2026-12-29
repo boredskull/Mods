@@ -1,77 +1,100 @@
-[size=4][b]Advanced BBCode & Editor Manager[/b][/size] 1.2.0
-by [url=https://boredskull.net]BoredSkull[/url] for SMF 2.1.x · ISC licence
+[center][img]https://boredskull.net/template/header.png[/img]
 
-One place to manage your forum's posting experience: custom BBCodes, toolbar layouts, and which formatting each membergroup can use in each board. Hooks only, with no core or theme edits.
+[size=6][b]Advanced BBCode & Editor Manager 1.2.1[/b][/size]
+[i]Your own BBCodes, and the right editor for everyone.[/i][/center]
 
-[b]Custom BBCodes[/b]
+SMF gives everybody the same editor. New members face rows of buttons they'll never use, and adding a BBCode of your own usually means editing code or finding another mod.
+
+Advanced BBCode & Editor Manager puts it all on a few admin pages. Make your own BBCodes, arrange the toolbar by dragging buttons around, and choose which formatting each group can use in each board.
+
+[size=4][b]✨ What It Does[/b][/size]
+[hr]
 [list]
-[li]Visual builder: choose the content type, add typed options (text, number, colour, web address, choice list) with defaults, min/max and required flags, then write the HTML or start from a ready-made design.[/li]
-[li]Live preview, rendered by the server exactly as it will appear in posts.[/li]
-[li]Checks before saving: name clashes with SMF and other mods, unknown placeholders, unsafe markup, and placeholders in unsafe places (a text option inside a style or href attribute is refused).[/li]
-[li]Toolbar buttons with uploaded icons (re-drawn as PNG for safety), tooltips and keyboard shortcuts.[/li]
-[li]Library of 15 ready-made elements: alert box, info/warning/success, moderator note, announcement banner, expandable panel, spoiler, progress bar, styled box, media card, highlight, keyboard key, badge and columns.[/li]
+[li][b]15 ready-made BBCodes[/b]: alert, info, warning and success boxes, moderator notes, banners, spoilers, panels, progress bars, badges, columns, media cards and more[/li]
+[li][b]Make your own[/b]: start from a design or write your own HTML, add options, and see a live preview[/li]
+[li][b]Toolbar buttons[/b]: give each BBCode its own icon, tooltip and keyboard shortcut[/li]
+[li][b]Drag-and-drop toolbars[/b]: build as many as you like, and try one yourself before anyone else sees it[/li]
+[li][b]The right editor for everyone[/b]: choose who gets each toolbar by group, by board, and for posts, personal messages or signatures[/li]
+[li][b]Enforced by your forum[/b]: typing a BBCode by hand won't get round a toolbar that doesn't allow it[/li]
+[li][b]Command search[/b]: press Alt and / to find any button[/li]
+[li][b]Colours[/b]: change text, background, border and title colours, for every theme or just one[/li]
+[li][b]History[/b]: every change is saved, and you can go back with one click[/li]
+[li][b]Import and export[/b]: copy your whole setup to another forum, icons included[/li]
 [/list]
 
-[b]Editor profiles[/b]
+[size=4][b]🆕 New Since 1.2.0[/b][/size]
+[hr]
 [list]
-[li]Drag-and-drop toolbar builder with any number of profiles (presets).[/li]
-[li]Each profile has its own list of allowed tags. The list is [b]enforced on the server[/b] for posts, quick edits, previews, PMs and signatures. Hidden buttons are not the only protection.[/li]
-[li]Assignments by membergroup, board and context (posts, PMs or signatures), with priorities. Board moderators match the Moderator group in their boards.[/li]
-[li]"Try it": use a profile in your own editor before anyone else sees it.[/li]
-[li]Custom tooltips for every button, including SMF's and other mods'.[/li]
+[li]All 15 ready-made BBCodes have their own icon in Skull Composer[/li]
+[li]In Skull Composer, type / to add any BBCode you can use, such as /badge[/li]
 [/list]
 
-[b]Editor[/b]
+[size=4][b]🐛 Fixed Since 1.2.0[/b][/size]
+[hr]
 [list]
-[li]Custom tags work in WYSIWYG mode (as labelled blocks) and in source mode.[/li]
-[li]Searchable command palette (Alt+/), keyboard shortcuts, and a touch-friendly scrolling toolbar on mobile.[/li]
+[li]In Skull Composer, every custom BBCode button showed "bbm_" instead of an icon[/li]
+[li]Icons you'd uploaded didn't show in Skull Composer[/li]
+[li]Keyboard shortcuts and the command search didn't work in Skull Composer[/li]
 [/list]
 
-[b]Administration[/b]
+[size=4][b]📥 Installation[/b][/size]
+[hr]
+Install through the SMF Package Manager. It takes you to the library, where you can add your first BBCodes.
+
+[b]Compatibility:[/b] SMF 2.1.x
+[b]File modifications:[/b] None. It only uses hooks
+[b]Requirements:[/b] PHP 7.0 or newer. For icons that aren't PNG, you'll also need PHP's GD extension
+
+[b]Upgrading:[/b] Install it over any earlier version. Your BBCodes, toolbars, assignments and history are kept.
+
+[b]Uninstalling:[/b] Your setup is kept unless you tick the option to remove all data. Posts that use your BBCodes will show the codes as plain text.
+
+[size=4][b]⚙️ Configuration[/b][/size]
+[hr]
+Go to [b]Admin > Configuration > BBCode & Editor Manager[/b].
 [list]
-[li]Revision history with one-click rollback (every change is recorded, including rollbacks).[/li]
-[li]Import and export of the whole configuration between forums, with icons included and full re-validation on import.[/li]
-[li]Diagnostics: tag name conflicts, tags disabled in core settings, template problems, shortcut clashes, unused profiles, and other mods hooked into the editor.[/li]
+[li]Add BBCodes from the library, or make your own[/li]
+[li]To change the toolbar, create an editor profile[/li]
+[li]Add an assignment to choose who gets it. Until you do, everyone keeps SMF's normal editor plus your new buttons[/li]
 [/list]
 
-[b]Getting started[/b]
-Admin > Configuration > BBCode & Editor Manager. Add a few elements from the [b]Library[/b], create a profile, then add an [b]Assignment[/b].
-
-[b]Requirements[/b]
-SMF 2.1.x and PHP 7.0+. GD is recommended for icon uploads.
-
-[b]Changes in v1.0.2[/b]
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
 [list]
-[li]Shows readable labels on custom editor buttons that have no uploaded icon, instead of an empty grey strip.[/li]
-[li]Makes the editor find its SCEditor container reliably and retries configuration until available.[/li]
-[li]Prevents custom WYSIWYG formats from being marked registered before their configuration loads.[/li]
+[li][b]Skull Composer[/b]: your BBCodes, icons, shortcuts, toolbars and command search all work in the composer[/li]
 [/list]
 
-[b]Earlier fixes in v1.0.1[/b]
+[size=4][b]💡 Good to Know[/b][/size]
+[hr]
 [list]
-[li]Fixes editor configuration loading by deferring the editor JavaScript and reading the configuration at start-up.[/li]
-[li]Replaces pattern-only template filtering with an allowlisted HTML/attribute/URL validator.[/li]
-[li]Validates complete imports before database changes; database replacements use transactions and reject invalid profiles, rules and tags.[/li]
-[li]Works without the optional PHP mbstring extension, with Unicode-aware fallbacks.[/li]
-[li]Cleans up unused generated icons while protecting icons referenced by retained revisions.[/li]
-[li]Hides optional media-card images when no image URL was provided.[/li]
-[li]Supports upgrading from v1.0.0 without intentionally resetting configuration.[/li]
+[li]If a member uses a BBCode they aren't allowed, the code is removed when they save and their words are kept[/li]
+[li]Deleting a BBCode doesn't change old posts, but they'll show it as plain text. You can bring it back from the history[/li]
+[li]In Skull Composer, a BBCode of your own without an icon shows its first two letters[/li]
 [/list]
 
-[b]Version 1.1.0: Appearance controls[/b]
+[size=4][b]🧩 For Developers[/b][/size]
+[hr]
+Advanced BBCode & Editor Manager doesn't add hooks of its own. These are the main ones it uses:
 [list]
-[li]Appearance admin tab for custom BBCode text, background, border, and title colours.[/li]
-[li]Per-theme overrides or global fallback. Disabled overrides preserve existing theme styles.[/li]
-[li]Strict hex validation and CSRF-protected saves.[/li]
+[li][font=monospace]integrate_bbc_codes[/font]: adds your BBCodes[/li]
+[li][font=monospace]integrate_bbc_buttons[/font]: builds the toolbar[/li]
+[li][font=monospace]integrate_preparsecode[/font]: removes BBCodes a member isn't allowed to use[/li]
 [/list]
 
-[b]Version 1.2.0 (efficiency release)[/b]
+[size=4][b]💻 Source Code[/b][/size]
+[hr]
+The source code is freely available. Contributions, suggestions and improvements are always welcome.
+
 [list]
-[li]Pages no longer use the database to look up custom BBCodes. With caching off, this used to take three queries on nearly every page.[/li]
-[li]Pages without an editor only load the part of the mod that shows BBCodes.[/li]
-[li]Styles for the admin panel and the editor are only loaded there. If none of your BBCodes use the mod's own designs, its styles aren't loaded at all.[/li]
-[li]The editor script stops looking for editors once it has found them, instead of checking four times a second for 15 seconds.[/li]
-[li]Button names for the toolbar builder are only saved when an admin opens an editor. On forums with more than one language, they used to be saved again each time somebody with another language opened one.[/li]
-[li]Saving a change only reads through the saved revisions if there are uploaded icons to tidy up.[/li]
-[li]Upgrades directly from 1.0.0, 1.0.1, 1.0.2 and 1.1.0. Your BBCodes, profiles, assignments and history are kept.[/li]
+[li][url="https://github.com/boredskull/mods/tree/main/Advanced%20BBCode%20%26%20Editor%20Manager"]GitHub[/url][/li]
+[li][url="https://codeberg.org/BoredSkullOnline/Mods/src/branch/main/Advanced%20BBCode%20%26%20Editor%20Manager"]Codeberg[/url][/li]
 [/list]
+
+[hr]
+[center][size=4][b]Free and open source. No premium edition.[/b][/size]
+
+Released under the [url="https://opensource.org/license/isc-license-txt"]ISC Licence[/url].
+
+[size=4][b][url="https://boredskull.net/"]BoredSkull.net[/url][/b][/size]
+
+[b]Bugs and Support Requests should not be posted in this topic 💀[/b][/center]
