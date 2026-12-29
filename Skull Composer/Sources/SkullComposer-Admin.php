@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.7
+ * @version 1.1.9
  */
 
 if (!defined('SMF'))

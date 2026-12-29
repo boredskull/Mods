@@ -1,5 +1,5 @@
 /*!
- * Skull Composer 1.1.7 for SMF 2.1
+ * Skull Composer 1.1.9 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net
  * ISC License
  *
@@ -875,11 +875,12 @@
 				return;
 			var icon = el('span', { class: 'skc-more-icon' });
 			icon.innerHTML = b.innerHTML;
+			var name = b.getAttribute('aria-label') || def.code;
 			grid.appendChild(el('button', {
-				type: 'button', class: 'skc-more-item', role: 'menuitem',
+				type: 'button', class: 'skc-more-item', role: 'menuitem', title: name,
 				onmousedown: function (e) { e.preventDefault(); },
 				onclick: function () { self.closePop(); self.runButton(def, self.moreBtn); }
-			}, [icon, el('span', { text: b.getAttribute('aria-label') || def.code })]));
+			}, [icon, el('span', { class: 'skc-more-label', text: name })]));
 		});
 		this.openPop(grid, this.moreBtn);
 	};
@@ -1159,6 +1160,41 @@
 		return m ? m[1].toLowerCase() : '';
 	}
 
+	// Alt+S (post), Alt+P (preview) and Alt+D (save draft) are SMF access keys.
+	// Browsers match those against the letter typed, so they never fire on a
+	// Bulgarian, Russian or Greek keyboard. Step in only when a key isn't giving
+	// a plain letter; cancelling it here stops the browser matching it as well.
+	// Firefox already allows for other layouts, so it's left alone.
+	var isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform || '');
+	var nativeAccessKeys = /Gecko\/\d/.test(navigator.userAgent || '');
+	function onAccessKey(e) {
+		if (nativeAccessKeys || e.defaultPrevented || !e.altKey || e.metaKey || e.ctrlKey !== isMac)
+			return;
+		if (!isMac && e.getModifierState && e.getModifierState('AltGraph'))
+			return;
+		if (/^[a-z]$/i.test(e.key || ''))
+			return;
+		noteScript(e.key || '');
+		var k = shortcutKey(e);
+		if (!/^[a-z]$/.test(k))
+			return;
+		var found = Array.prototype.filter.call(document.querySelectorAll('[accesskey]'), function (n) {
+			return !n.disabled && n.getAttribute('accesskey').toLowerCase() === k;
+		});
+		if (!found.length)
+			return;
+		e.preventDefault();
+		if (e.repeat)
+			return;
+		// With several on the page, prefer the form being typed in.
+		var form = document.activeElement && document.activeElement.form;
+		var target = found.filter(function (n) { return form && n.form === form; })[0] || found[0];
+		if (/^(TEXTAREA|SELECT)$/.test(target.tagName) || (target.tagName === 'INPUT' && !/^(submit|button|reset|image|checkbox|radio|file)$/.test(target.type)))
+			target.focus();
+		else
+			target.click();
+	}
+
 	Composer.prototype.onKeyDown = function (e) {
 		noteScript(e.key || '');
 		if (this.menu) {
@@ -1273,6 +1309,7 @@
 		this.popAnchor = anchor;
 		p.textContent = '';
 		p.appendChild(content);
+		p.classList.toggle('skc-pop--more', content.classList.contains('skc-more-grid'));
 		p.hidden = false;
 		this.applyTheme(p);
 
@@ -2614,6 +2651,12 @@
 
 	/** Classic editor in use: offer the way back and carry text over. */
 	function afterClassicCreate(ta, options) {
+		// The classic editor's visual mode is an iframe, so its keys don't reach
+		// this page's own listener.
+		try {
+			window.sceditor.instance(ta).getBody().ownerDocument.addEventListener('keydown', onAccessKey);
+		} catch (e) { /* no visual mode here */ }
+
 		if (!options || !options.skComposer || !CFG.allowClassic)
 			return;
 		if (!(CFG.classicPref || guestClassic()))
@@ -2713,6 +2756,8 @@
 	}
 
 	function install() {
+		document.addEventListener('keydown', onAccessKey);
+
 		if (window.sceditor)
 			wrapSce(window.sceditor);
 		else
@@ -2737,7 +2782,7 @@
 	 * ------------------------------------------------------------------ */
 
 	window.SkullComposer = {
-		version: CFG.v || '1.1.7',
+		version: CFG.v || '1.1.9',
 		/** All mounted composers. */
 		instances: function () { return instances.slice(); },
 		/** The composer attached to a textarea (or its id). */

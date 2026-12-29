@@ -1,5 +1,5 @@
 /*!
- * Skull Composer 1.1.7 for SMF 2.1
+ * Skull Composer 1.1.9 for SMF 2.1
  * (c) 2026 BoredSkull - https://boredskull.net - ISC License
  *
  * Colours are derived from the theme: borders and fills use translucent grey so
@@ -167,12 +167,20 @@
 }
 .skc .skc-chip:hover { background: color-mix(in srgb, var(--skc-accent, currentColor) 12%, transparent); }
 .skc-chip[hidden] { display: none !important; }
-.skc-more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px; min-width: 300px; }
+.skc-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.skc-pop--more { width: 460px; box-sizing: border-box; }
+.skc .skc-pop--more { max-width: 100%; }
 .skc .skc-more-item, .skc-pop .skc-more-item {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 7px 10px;
+	gap: 8px;
+	/* Themes give buttons a fixed height, which a longer name spills out of. */
+	height: auto;
+	min-height: 32px;
+	min-width: 0;
+	line-height: 1.3;
+	white-space: normal;
+	padding: 6px 8px;
 	border: 0;
 	border-radius: 6px;
 	background: transparent;
@@ -183,7 +191,17 @@
 }
 .skc-more-item:hover { background: rgba(127, 127, 127, 0.12); color: var(--skc-accent, inherit); }
 .skc-more-item svg, .skc-more-item img { width: 18px; height: 18px; flex: 0 0 18px; }
-.skc-more-icon { display: inline-flex; width: 18px; justify-content: center; }
+.skc-more-icon { display: inline-flex; flex: 0 0 30px; justify-content: center; }
+/* Two lines at most; the full name is in the tooltip. */
+.skc-more-label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
 
 /* Write / Preview tabs */
 .skc-tabs { display: none; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--skc-line); }

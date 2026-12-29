@@ -1,12 +1,12 @@
 <?php
 /**
- * Skull Composer - upgrade from 1.0.x or 1.1.x to 1.1.7.
+ * Skull Composer - upgrade from 1.0.x or 1.1.x to 1.1.9.
  *
  * @package SkullComposer
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 1.1.7
+ * @version 1.1.9
  */
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && !defined('SMF'))
@@ -41,4 +41,4 @@ if (!empty($changes))
 	updateSettings($changes);
 
 if (SMF == 'SSI')
-	echo 'Skull Composer upgraded to 1.1.7.';
+	echo 'Skull Composer upgraded to 1.1.9.';
