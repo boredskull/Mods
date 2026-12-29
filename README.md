@@ -60,7 +60,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [New Member Onboarding](New%20Member%20Onboarding/) | 1.1.0 | [README](New%20Member%20Onboarding/README.md) |
 | [Newsletter Studio](Newsletter%20Studio/) | 1.1.0 | [README](Newsletter%20Studio/readme.txt) |
 | [Package Manager Enhancements](Package%20Manager/) | 1.1.0 | [README](Package%20Manager/README.md) |
-| [Profile Wall](Profile%20Wall/) | 1.2.0 | [README](Profile%20Wall/readme.txt) |
+| [Profile Wall](Profile%20Wall/) | 1.2.1 | [README](Profile%20Wall/readme.txt) |
 | [Questions & Answers](Question%20Answer/) | 1.3.1 | [README](Question%20Answer/readme.txt) |
 | [Ranked Polls](Ranked%20Polls/) | 1.2.0 | [README](Ranked%20Polls/readme.txt) |
 | [Related Topics](Related%20Topics/) | 1.1.1 | [README](Related%20Topics/readme.txt) |
@@ -71,7 +71,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Sign-in & Passkeys](SignIn%20%26%20Passkey/) | 1.1.0 | [README](SignIn%20%26%20Passkey/README.md) |
 | [Skull Avatars](Skull%20Avatars/) | 1.0.0 | [README](Skull%20Avatars/readme.txt) |
 | [Skull Classifieds](Skull%20Classifieds/) | 1.2.1 | [README](Skull%20Classifieds/README.md) |
-| [Skull Composer](Skull%20Composer/) | 1.1.7 | [README](Skull%20Composer/readme.txt) |
+| [Skull Composer](Skull%20Composer/) | 1.1.9 | [README](Skull%20Composer/readme.txt) |
 | [Skull Gallery](Skull%20Gallery/) | 1.2.1 | [README](Skull%20Gallery/readme.txt) |
 | [Skull Portal](Skull%20Portal/) | 1.2.1 | [README](Skull%20Portal/README.md) |
 | [Skull SEO](Skull%20SEO/) | 1.2.0 | [README](Skull%20SEO/readme.txt) |
@@ -90,7 +90,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Trust Levels](Trust%20Levels/) | 1.2.0 | [README](Trust%20Levels/readme.txt) |
 | [Who's Replying](Whos%20Replying/) | 2.1.0 | [README](Whos%20Replying/README.md) |
 | [Wiki Posts](Wiki%20Posts/) | 1.2.0 | [README](Wiki%20Posts/README.md) |
-| [YouTube Video Card](YT%20Video%20Card/) | 1.2.0 | [README](YT%20Video%20Card/readme.txt) |
+| [YouTube Video Card](YT%20Video%20Card/) | 1.2.1 | [README](YT%20Video%20Card/readme.txt) |
 | [Yuletide](Yuletide/) | 1.0.3 | [README](Yuletide/readme.txt) |
 
 ## Licences and contributing
