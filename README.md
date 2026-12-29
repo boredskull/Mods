@@ -1,6 +1,6 @@
 # BoredSkull Mods
 
-Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **72 mods**, each in its own folder with an SMF package manifest and documentation.
+Free modifications by BoredSkull for Simple Machines Forum (SMF) 2.1.x. This repository contains **73 mods**, each in its own folder with an SMF package manifest and documentation.
 
 Visit [BoredSkull.net](https://boredskull.net/) for downloads, support and discussion, or explore our [free SMF themes](https://github.com/boredskull/Themes).
 
@@ -65,6 +65,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Ranked Polls](Ranked%20Polls/) | 1.2.0 | [README](Ranked%20Polls/readme.txt) |
 | [Related Topics](Related%20Topics/) | 1.1.1 | [README](Related%20Topics/readme.txt) |
 | [Reply by Email](Reply%20By%20Email/) | 1.2.0 | [README](Reply%20By%20Email/README.md) |
+| [Repository Manager Pro](Repository%20Manager%20Pro/) | 1.1.1 | [README](Repository%20Manager%20Pro/readme.txt) |
 | [Rich Link Previews](Rich%20Link/) | 1.1.1 | [README](Rich%20Link/readme.txt) |
 | [Scheduled Topics](Scheduled%20Topics/) | 1.1.0 | [README](Scheduled%20Topics/README.md) |
 | [Shared Drafts](Shared%20Drafts/) | 1.2.1 | [README](Shared%20Drafts/README.md) |
@@ -74,7 +75,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Skull Composer](Skull%20Composer/) | 1.1.9 | [README](Skull%20Composer/readme.txt) |
 | [Skull Gallery](Skull%20Gallery/) | 1.2.1 | [README](Skull%20Gallery/readme.txt) |
 | [Skull Portal](Skull%20Portal/) | 1.2.1 | [README](Skull%20Portal/README.md) |
-| [Skull SEO](Skull%20SEO/) | 1.2.0 | [README](Skull%20SEO/readme.txt) |
+| [Skull SEO](Skull%20SEO/) | 1.2.1 | [README](Skull%20SEO/readme.txt) |
 | [Skull Store](Skull%20Store/) | 1.2.0 | [README](Skull%20Store/README.md) |
 | [Slow Mode](Slow%20Mode/) | 1.1.0 | [README](Slow%20Mode/README.md) |
 | [Social Media Links](Social%20Media%20Links/) | 1.3.0 | [README](Social%20Media%20Links/readme.txt) |
