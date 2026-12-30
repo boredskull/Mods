@@ -6,13 +6,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 
 $txt['bssf_menu'] = 'Salesforce';
 $txt['bssf_title'] = 'Salesforce Integration';
 $txt['bssf_overview'] = 'Overview';
 $txt['bssf_connection'] = 'Connection';
+$txt['bssf_members'] = 'Members';
 $txt['bssf_log'] = 'Log';
 $txt['bssf_credits'] = 'Salesforce Integration %s by <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
 

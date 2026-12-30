@@ -6,12 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
 $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
 $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
+$txt['bssf_members_desc'] = 'Send your members to Salesforce, and see how it went.';
 $txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
 // Status
@@ -23,7 +24,7 @@ $txt['bssf_status_off_help'] = 'Your server is ready. You can switch the integra
 $txt['bssf_status_waiting'] = 'On, but not connected';
 $txt['bssf_status_waiting_help'] = 'It needs a full admin to connect it to Salesforce.';
 $txt['bssf_status_ready'] = 'Connected';
-$txt['bssf_status_ready_help'] = 'The connection works. This version doesn\'t send anything yet.';
+$txt['bssf_status_ready_help'] = 'The connection works.';
 $txt['bssf_status_paused'] = 'Paused';
 $txt['bssf_status_paused_help'] = 'A limit on Salesforce calls was reached. It starts again by itself, and the log says why it stopped.';
 
@@ -101,3 +102,39 @@ $txt['bssf_event_signin'] = 'Forum sign-in';
 $txt['bssf_event_call'] = 'Call';
 $txt['bssf_event_error'] = 'Error';
 $txt['bssf_event_pause'] = 'Paused';
+$txt['bssf_event_created'] = 'Member created';
+$txt['bssf_event_linked'] = 'Member linked';
+
+// Members
+$txt['bssf_member_object'] = 'Send members as';
+$txt['bssf_object_none'] = 'Don\'t send them';
+$txt['bssf_object_contact'] = 'Contacts';
+$txt['bssf_object_lead'] = 'Leads';
+$txt['bssf_member_groups'] = 'Only these membergroups';
+$txt['bssf_member_groups_help'] = 'Pick none to send everyone.';
+$txt['bssf_overwrite'] = 'Change records that were already there';
+$txt['bssf_overwrite_help'] = 'Off means people who were in Salesforce already are only linked. Records the forum made are always kept up to date.';
+$txt['bssf_company'] = 'Company name for leads';
+$txt['bssf_company_help'] = 'Every lead needs one. Empty uses the forum\'s name.';
+$txt['bssf_choose_object'] = 'Choose whether members are sent as contacts or leads in the <a href="%s">settings</a> first.';
+$txt['bssf_not_ready'] = 'This needs the integration to be switched on and connected.';
+$txt['bssf_member_counts'] = '%1$s of %2$s members are linked';
+$txt['bssf_send_one'] = 'Send one member:';
+$txt['bssf_send'] = 'Send';
+$txt['bssf_send_more'] = 'Send the next 100';
+$txt['bssf_send_more_help'] = 'Members who are in Salesforce already are matched by email address.';
+$txt['bssf_no_member'] = 'No member has that name.';
+$txt['bssf_not_eligible'] = 'That member can\'t be sent. They may not be activated, may be banned, or may not be in a chosen group.';
+$txt['bssf_send_failed'] = 'Salesforce refused: %s';
+$txt['bssf_did_send_one'] = 'Sent.';
+$txt['bssf_did_send_more'] = 'Sent. Anyone Salesforce refused is listed first.';
+$txt['bssf_none_members'] = 'Nobody has been sent yet.';
+$txt['bssf_col_member'] = 'Member';
+$txt['bssf_col_record'] = 'Salesforce record';
+$txt['bssf_col_how'] = 'How';
+$txt['bssf_col_state'] = 'State';
+$txt['bssf_how_made'] = 'Made by the forum';
+$txt['bssf_how_found'] = 'Was there already';
+$txt['bssf_state_0'] = 'Linked';
+$txt['bssf_state_1'] = 'Refused';
+$txt['bssf_state_2'] = 'Deleted in Salesforce';

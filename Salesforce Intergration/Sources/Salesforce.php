@@ -6,12 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.3.0');
+define('BSSF_VERSION', '0.4.0');
 
 // The Salesforce API version. Each one is supported for at least three years.
 define('BSSF_API', 'v67.0');
@@ -114,5 +114,83 @@ function bssf_log($event, $detail, $error = false, $code = 0)
 		array('logged' => 'int', 'event' => 'string-20', 'error' => 'int', 'code' => 'int', 'detail' => 'string-255'),
 		array(time(), $event, (int) $error, (int) $code, bssf_cut($detail, 255)),
 		array('id_log')
+	);
+}
+
+/**
+ * Turns text stored by SMF back into plain text.
+ *
+ * @param string $text Text with HTML entities
+ * @return string
+ */
+function bssf_plain($text)
+{
+	return html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
+/**
+ * Reads what a forum item is linked to in Salesforce.
+ *
+ * @param string $kind 'member' and so on
+ * @param array $ids The forum's ids
+ * @return array The links, by forum id
+ */
+function bssf_links($kind, $ids)
+{
+	$links = array();
+	if ($ids)
+		foreach (bssf_rows('
+			SELECT *
+			FROM {db_prefix}bssf_links
+			WHERE kind = {string:kind}
+				AND local_id IN ({array_int:ids})',
+			array(
+				'kind' => $kind,
+				'ids' => array_map('intval', $ids),
+			)
+		) as $row)
+			$links[(int) $row['local_id']] = $row;
+
+	return $links;
+}
+
+/**
+ * Remembers what a forum item is linked to, or why it couldn't be.
+ *
+ * @param string $kind 'member' and so on
+ * @param int $id The forum's id
+ * @param array $set What to change
+ * @param bool $exists Whether there's a link already
+ */
+function bssf_save_link($kind, $id, $set, $exists)
+{
+	global $smcFunc;
+
+	$types = array('object' => 'string-80', 'sf_id' => 'string-18', 'made' => 'int', 'synced' => 'int', 'state' => 'int', 'error' => 'string-255', 'hash' => 'string-40'
+	);
+	$set = array_intersect_key($set, $types);
+
+	if (!$exists)
+	{
+		$columns = array('kind' => 'string-10', 'local_id' => 'int') + array_intersect_key($types, $set);
+		$smcFunc['db_insert']('replace', '{db_prefix}bssf_links', $columns,
+			array_merge(array($kind, (int) $id), array_values(array_replace(array_intersect_key($types, $set), $set))),
+			array('kind', 'local_id')
+		);
+		return;
+	}
+
+	$changes = array();
+	foreach ($set as $name => $value)
+		$changes[] = $name . ' = {' . ($types[$name] === 'int' ? 'int' : 'string') . ':' . $name . '}';
+	$smcFunc['db_query']('', '
+		UPDATE {db_prefix}bssf_links
+		SET ' . implode(', ', $changes) . '
+		WHERE kind = {string:link_kind}
+			AND local_id = {int:link_id}',
+		$set + array(
+			'link_kind' => $kind,
+			'link_id' => (int) $id,
+		)
 	);
 }

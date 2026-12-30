@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -126,6 +126,54 @@ function template_bssf_connection()
 			</ol>
 		</div>
 	</form>';
+}
+
+/**
+ * Members, and what became of them.
+ */
+function template_bssf_members()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<div class="cat_bar">
+		<h3 class="catbg">', $txt['bssf_members'], '</h3>
+	</div>
+	<div class="windowbg">';
+
+	if ($context['bssf_object'] === '')
+		echo '
+		<p>', sprintf($txt['bssf_choose_object'], $context['bssf_url'] . 'settings'), '</p>';
+	else
+	{
+		echo '
+		<p class="bssf_state">', sprintf($txt['bssf_member_counts'], comma_format($context['bssf_counts']['linked']), comma_format($context['bssf_counts']['total'])), '</p>', $context['bssf_ready'] ? '' : '
+		<p>' . $txt['bssf_not_ready'] . '</p>';
+
+		if ($context['bssf_ready'])
+		{
+			echo '
+		<form action="', $context['bssf_url'], 'members" method="post" class="bssf_form">
+			<p>
+				<label for="bssf_member">', $txt['bssf_send_one'], '</label>
+				<input type="text" id="bssf_member" name="member" size="25">
+				<input type="submit" name="send_one" value="', $txt['bssf_send'], '" class="button floatnone">
+			</p>
+			<p>
+				<input type="submit" name="send_more" value="', $txt['bssf_send_more'], '" class="button floatnone">
+				<span class="smalltext">', $txt['bssf_send_more_help'], '</span>
+			</p>';
+			template_bssf_hidden();
+			echo '
+		</form>';
+		}
+	}
+
+	echo '
+	</div>';
+	template_show_list('bssf_list');
 }
 
 /**

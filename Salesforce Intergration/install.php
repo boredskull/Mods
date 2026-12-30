@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('Install this through the Package Manager.');
@@ -35,6 +35,26 @@ $smcFunc['db_create_table']('{db_prefix}bssf_log',
 	array(
 		array('type' => 'primary', 'columns' => array('id_log')),
 		array('type' => 'index', 'name' => 'bssf_logged', 'columns' => array('logged')),
+	),
+	array(),
+	'ignore'
+);
+
+$smcFunc['db_create_table']('{db_prefix}bssf_links',
+	array(
+		$bssf_text('kind', 10),
+		$bssf_int('local_id'),
+		$bssf_text('object', 80),
+		$bssf_text('sf_id', 18),
+		$bssf_int('made', 'tinyint'),
+		$bssf_int('synced'),
+		$bssf_int('state', 'tinyint'),
+		$bssf_text('error', 255),
+		$bssf_text('hash', 40),
+	),
+	array(
+		array('type' => 'primary', 'columns' => array('kind', 'local_id')),
+		array('type' => 'index', 'name' => 'bssf_sf_id', 'columns' => array('sf_id')),
 	),
 	array(),
 	'ignore'

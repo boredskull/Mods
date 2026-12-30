@@ -1,7 +1,7 @@
 [center][img]https://boredskull.net/template/header.png[/img]
 
-[size=6][b]Salesforce Integration 0.3.0[/b][/size]
-[i]A connection that looks after itself[/i][/center]
+[size=6][b]Salesforce Integration 0.4.0[/b][/size]
+[i]Your members, in Salesforce[/i][/center]
 
 Salesforce Integration links your forum to a Salesforce org. This is a development version, so try it on a test forum.
 
@@ -9,16 +9,19 @@ Salesforce Integration links your forum to a Salesforce org. This is a developme
 [hr]
 [list]
 [li][b]Secure connection[/b]: uses a Salesforce external client app, with the secret stored encrypted.[/li]
+[li][b]Members[/b]: sends them as contacts or leads, and links people who are in Salesforce already.[/li]
 [li][b]Log and limits[/b]: records what was sent and what went wrong, and stops before using up your allowance.[/li]
 [li][b]Its own permission[/b]: let a trusted group manage it without making them full admins.[/li]
 [/list]
 
-[size=4][b]🆕 New Since 0.2.0[/b][/size]
+[size=4][b]🆕 New Since 0.3.0[/b][/size]
 [hr]
 [list]
-[li]Added the API client. It signs in again by itself when a token runs out.[/li]
-[li]Added limits on daily calls, and on how much of the org's allowance can be used.[/li]
-[li]Added a log of connections, errors and pauses, kept for 30 days.[/li]
+[li]Added sending members to Salesforce as contacts or leads, 100 at a time or one by one.[/li]
+[li]Members who are in Salesforce already are matched by email address and linked, not duplicated.[/li]
+[li]Records that were already there aren't changed unless you ask for it.[/li]
+[li]Added a Members page that shows who is linked and why anyone was refused.[/li]
+[li]Moving to a different org forgets the old links.[/li]
 [/list]
 
 [size=4][b]📥 Installation[/b][/size]
@@ -39,12 +42,15 @@ Install through the SMF Package Manager, then go to [b]Admin > Salesforce > Sale
 [li]Go to Admin > Salesforce > Connection and follow the steps there to make the app in Salesforce.[/li]
 [li]Try it with a sandbox or a Developer Edition org first.[/li]
 [li]Switch it on in the settings.[/li]
+[li]Choose whether members are sent as contacts or leads.[/li]
 [/list]
 
 [size=4][b]💡 Good to Know[/b][/size]
 [hr]
 [list]
-[li]Nothing is sent to Salesforce in this version apart from the connection test.[/li]
+[li]Members are matched by email address. If several records share one, the oldest is used.[/li]
+[li]Someone deleted in Salesforce stays deleted. The forum won't make them again.[/li]
+[li]Changing the My Domain address to another org forgets what was linked in the old one.[/li]
 [li]Your Salesforce edition has to include API access.[/li]
 [li]This is an independent mod. It isn't made or endorsed by Salesforce.[/li]
 [/list]

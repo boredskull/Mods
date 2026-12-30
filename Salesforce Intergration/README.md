@@ -2,11 +2,12 @@
 
 Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licence.
 
-**In development.** This is version 0.3.0.
+**In development.** This is version 0.4.0.
 
 ## What it does
 
 - **Secure connection**: uses a Salesforce external client app, with the secret stored encrypted.
+- **Members**: sends them as contacts or leads, and links people who are in Salesforce already.
 - **Log and limits**: records what was sent and what went wrong, and stops before using up your allowance.
 - **Its own permission**: let a trusted group manage it without making them full admins.
 
@@ -15,7 +16,7 @@ Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licenc
 - [x] **0.1.0** Package, admin pages, permission and server check
 - [x] **0.2.0** Secure connection to Salesforce
 - [x] **0.3.0** API client with token renewal, limits and a log
-- [ ] **0.4.0** Members to contacts or leads
+- [x] **0.4.0** Members to contacts or leads
 - [ ] **0.5.0** Field mapping
 - [ ] **0.6.0** Background queue and bulk sync
 - [ ] **0.7.0** Topics to cases, chosen replies, and leads from forms

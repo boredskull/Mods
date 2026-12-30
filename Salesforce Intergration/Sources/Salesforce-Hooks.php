@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -38,6 +38,7 @@ function bssf_admin_areas(&$areas)
 					'overview' => array($txt['bssf_overview']),
 					'settings' => array($txt['settings']),
 					'connection' => array($txt['bssf_connection'], 'admin_forum'),
+					'members' => array($txt['bssf_members']),
 					'log' => array($txt['bssf_log']),
 				),
 			),
@@ -121,6 +122,26 @@ function bssf_daily()
 		WHERE logged < {int:month}',
 		array(
 			'month' => time() - 2592000,
+		)
+	);
+}
+
+/**
+ * Forgets members whose accounts are deleted.
+ *
+ * @param array $users Their ids
+ */
+function bssf_delete_members($users)
+{
+	global $smcFunc;
+
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}bssf_links
+		WHERE kind = {string:kind}
+			AND local_id IN ({array_int:members})',
+		array(
+			'kind' => 'member',
+			'members' => $users,
 		)
 	);
 }

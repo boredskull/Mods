@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -178,4 +178,54 @@ function bssf_query($soql)
 function bssf_quote($text)
 {
 	return '\'' . strtr((string) $text, array('\\' => '\\\\', '\'' => '\\\'', "\n" => '\\n', "\r" => '\\r', '"' => '\\"')) . '\'';
+}
+
+/**
+ * Makes or changes up to 200 records with one call. Each stands alone, so one
+ * that's refused doesn't stop the others.
+ *
+ * @param string $method POST to make them, PATCH to change them
+ * @param array $records The records, each with its object as 'type'
+ * @return array Each record's id, or error, message and retry
+ */
+function bssf_save_records($method, $records)
+{
+	$sent = array();
+	foreach ($records as $record)
+	{
+		$type = $record['type'];
+		unset($record['type']);
+		$sent[] = array('attributes' => array('type' => $type)) + $record;
+	}
+
+	$answer = bssf_call($method, 'composite/sobjects', array('allOrNone' => false, 'records' => $sent));
+	$results = array();
+	foreach (array_keys($records) as $position => $key)
+	{
+		$one = $answer['data'][$position] ?? array();
+		if (!empty($one['success']))
+			$results[$key] = array('id' => (string) $one['id']);
+		else
+		{
+			$error = $one['errors'][0]['statusCode'] ?? ($answer['ok'] ? 'no_answer' : $answer['error']);
+			$results[$key] = array(
+				'error' => $error,
+				'message' => trim($error . ' ' . ($one['errors'][0]['message'] ?? $answer['message'])),
+				'retry' => $answer['ok'] ? bssf_worth_retrying($error) : $answer['retry'],
+			);
+		}
+	}
+
+	return $results;
+}
+
+/**
+ * Whether an error means the record has gone from Salesforce.
+ *
+ * @param string $error Salesforce's error code
+ * @return bool
+ */
+function bssf_is_gone($error)
+{
+	return in_array($error, array('ENTITY_IS_DELETED', 'INVALID_CROSS_REFERENCE_KEY', 'NOT_FOUND'), true);
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Added sending members to Salesforce as contacts or leads, 100 at a time or one by one.
+- Members who are in Salesforce already are matched by email address and linked, not duplicated.
+- Records that were already there aren't changed unless you ask for it.
+- Added a Members page that shows who is linked and why anyone was refused.
+- Moving to a different org forgets the old links.
+
 ## 0.3.0
 
 - Added the API client. It signs in again by itself when a token runs out.

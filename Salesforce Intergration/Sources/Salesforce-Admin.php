@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.3.0
+ * @version 0.4.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -26,6 +26,7 @@ function bssf_admin()
 		'overview' => 'bssf_admin_overview',
 		'settings' => 'bssf_admin_settings',
 		'connection' => 'bssf_admin_connection',
+		'members' => 'bssf_admin_members',
 		'log' => 'bssf_admin_log',
 	);
 	$page = isset($_REQUEST['sa'], $pages[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
@@ -117,8 +118,24 @@ function bssf_admin_settings()
 
 	// Without what it needs, it can be switched off but not on.
 	$supported = bssf_supported();
+	$groups = array();
+	foreach (bssf_rows('
+		SELECT id_group, group_name
+		FROM {db_prefix}membergroups
+		WHERE id_group != {int:moderator}
+		ORDER BY min_posts, group_name',
+		array(
+			'moderator' => 3,
+		)
+	) as $row)
+		$groups[(int) $row['id_group']] = $row['group_name'];
 	$config_vars = array(
 		array('check', 'bssf_enabled', 'disabled' => !$supported),
+		array('title', 'bssf_members'),
+		array('select', 'bssf_member_object', array('none' => $txt['bssf_object_none'], 'Contact' => $txt['bssf_object_contact'], 'Lead' => $txt['bssf_object_lead'])),
+		array('select', 'bssf_member_groups', $groups, 'multiple' => true, 'size' => min(8, count($groups)), 'subtext' => $txt['bssf_member_groups_help']),
+		array('check', 'bssf_overwrite', 'subtext' => $txt['bssf_overwrite_help']),
+		array('text', 'bssf_company', 40, 'subtext' => $txt['bssf_company_help']),
 		array('title', 'bssf_limits'),
 		array('int', 'bssf_max_calls', 'min' => 0, 'subtext' => $txt['bssf_max_calls_help']),
 		array('int', 'bssf_max_usage', 'min' => 1, 'max' => 100, 'subtext' => $txt['bssf_max_usage_help'], 'postinput' => '%'),
@@ -130,6 +147,13 @@ function bssf_admin_settings()
 		checkSession();
 		if (!$supported)
 			unset($_POST['bssf_enabled']);
+
+		// SMF skips a list with nothing picked, so it could never be cleared.
+		if (empty($_POST['bssf_member_groups']))
+		{
+			unset($_POST['bssf_member_groups']);
+			updateSettings(array('bssf_member_groups' => ''));
+		}
 
 		saveDBSettings($config_vars);
 		$_SESSION['adm-save'] = true;
@@ -175,6 +199,10 @@ function bssf_admin_connection()
 			$context['bssf_error'] = $txt['bssf_bad_secret'];
 		else
 		{
+			// Another org has other records, so the links mean nothing there.
+			if (!empty($modSettings['bssf_domain']) && $domain !== $modSettings['bssf_domain'])
+				bssf_forget_links();
+
 			// SMF only forgets a null on the next page, and this one goes on to
 			// use them.
 			$set = array('bssf_domain' => $domain, 'bssf_client' => $client, 'bssf_token' => '', 'bssf_connected' => '0', 'bssf_org' => '', 'bssf_pause' => '0');
@@ -203,6 +231,117 @@ function bssf_admin_connection()
 	$context['bssf_org'] = htmlspecialchars($modSettings['bssf_org'] ?? '', ENT_QUOTES, 'UTF-8');
 	$context['bssf_kind'] = bssf_domain_kind($modSettings['bssf_domain'] ?? '');
 	bssf_page('connection');
+}
+
+/**
+ * Forgets everything that's linked, for when the forum moves to another org.
+ */
+function bssf_forget_links()
+{
+	global $smcFunc;
+
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}bssf_links',
+		array()
+	);
+}
+
+/**
+ * Shows which members are linked, and sends them.
+ */
+function bssf_admin_members()
+{
+	global $context, $smcFunc, $sourcedir, $txt;
+
+	require_once($sourcedir . '/Salesforce-Members.php');
+	$context['bssf_object'] = bssf_member_object();
+	$context['bssf_error'] = '';
+	$ready = bssf_status() === 'ready' && $context['bssf_object'] !== '';
+
+	if ($ready && bssf_pressed('send_one'))
+	{
+		$name = $smcFunc['htmlspecialchars'](trim((string) ($_POST['member'] ?? '')), ENT_QUOTES);
+		$found = bssf_rows('
+			SELECT id_member
+			FROM {db_prefix}members
+			WHERE member_name = {string:name}
+				OR real_name = {string:name}
+			LIMIT 1',
+			array(
+				'name' => $name,
+			)
+		);
+		if (!$found)
+			$context['bssf_error'] = $txt['bssf_no_member'];
+		else
+		{
+			$id = (int) $found[0]['id_member'];
+			$result = bssf_send_members(array($id))[$id];
+			if (!empty($result['ok']) && empty(bssf_links('member', array($id))[$id]['sf_id']))
+				$context['bssf_error'] = $txt['bssf_not_eligible'];
+			elseif (!empty($result['ok']))
+				bssf_done('members', 'send_one');
+			else
+				$context['bssf_error'] = sprintf($txt['bssf_send_failed'], htmlspecialchars($result['message'], ENT_QUOTES, 'UTF-8'));
+		}
+	}
+	if ($ready && bssf_pressed('send_more'))
+	{
+		bssf_send_members(bssf_next_members(100));
+		bssf_done('members', 'send_more');
+	}
+
+	$context['bssf_ready'] = $ready;
+	$context['bssf_counts'] = $context['bssf_object'] === '' ? array('total' => 0, 'linked' => 0, 'refused' => 0) : bssf_member_counts();
+	bssf_list('members', $txt['bssf_none_members'], '
+		FROM {db_prefix}bssf_links AS l
+			INNER JOIN {db_prefix}members AS mem ON (mem.id_member = l.local_id)
+		WHERE l.kind = {string:kind}',
+		'l.local_id, l.object, l.sf_id, l.made, l.synced, l.state, l.error, mem.real_name',
+		'l.state DESC, l.synced DESC, l.local_id DESC',
+		array(
+			'kind' => 'member',
+		),
+		array(
+			'bssf_col_member' => function ($row)
+			{
+				global $scripturl;
+
+				return '<a href="' . $scripturl . '?action=profile;u=' . $row['local_id'] . '">' . $row['real_name'] . '</a>';
+			},
+			'bssf_col_record' => 'bssf_record_link',
+			'bssf_col_how' => function ($row)
+			{
+				global $txt;
+
+				return $row['sf_id'] === '' ? '' : $txt[$row['made'] ? 'bssf_how_made' : 'bssf_how_found'];
+			},
+			'bssf_col_when' => function ($row)
+			{
+				return $row['synced'] ? timeformat($row['synced']) : '';
+			},
+			'bssf_col_state' => function ($row)
+			{
+				global $txt;
+
+				return $txt['bssf_state_' . (int) $row['state']] . ($row['error'] === '' ? '' : '<br><span class="smalltext">' . htmlspecialchars($row['error'], ENT_QUOTES, 'UTF-8') . '</span>');
+			},
+		)
+	);
+	bssf_page('members');
+}
+
+/**
+ * A link to a record in Salesforce.
+ *
+ * @param array $row A row from the links table
+ * @return string
+ */
+function bssf_record_link($row)
+{
+	global $modSettings;
+
+	return $row['sf_id'] === '' ? '' : '<a href="https://' . $modSettings['bssf_domain'] . '/' . $row['sf_id'] . '" target="_blank" rel="noopener">' . $row['object'] . ' ' . $row['sf_id'] . '</a>';
 }
 
 /**
