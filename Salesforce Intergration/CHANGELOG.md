@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Added a Connection page, using a Salesforce external client app and the client credentials flow.
+- Added a connection test that shows the org's name and whether it's live, a sandbox or a Developer Edition org.
+- The consumer secret and access token are stored encrypted.
+- Only addresses on my.salesforce.com are accepted, so the details can't be sent anywhere else.
+
 ## 0.1.0
 
 - Added the package, with a clean install and uninstall.

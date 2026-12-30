@@ -6,19 +6,32 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 if (!defined('SMF'))
 	die('Uninstall this through the Package Manager.');
 
 global $smcFunc;
 
-updateSettings(array('bssf_enabled' => null));
+// Every setting and permission of this mod's starts the same way.
+$request = $smcFunc['db_query']('', '
+	SELECT variable
+	FROM {db_prefix}settings
+	WHERE variable LIKE {string:ours}',
+	array(
+		'ours' => 'bssf\_%',
+	)
+);
+$bssf_settings = array();
+while ($row = $smcFunc['db_fetch_assoc']($request))
+	$bssf_settings[$row['variable']] = null;
+$smcFunc['db_free_result']($request);
+updateSettings($bssf_settings);
 
 $smcFunc['db_query']('', '
 	DELETE FROM {db_prefix}permissions
-	WHERE permission = {string:manage}',
+	WHERE permission LIKE {string:ours}',
 	array(
-		'manage' => 'bssf_manage',
+		'ours' => 'bssf\_%',
 	)
 );

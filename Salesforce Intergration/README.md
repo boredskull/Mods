@@ -2,29 +2,35 @@
 
 Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licence.
 
-**In development.** Version 0.1.0 is the groundwork and doesn't connect to Salesforce yet.
+**In development.** This is version 0.2.0.
+
+## What it does
+
+- **Secure connection**: uses a Salesforce external client app, with the secret stored encrypted.
+- **Its own permission**: let a trusted group manage it without making them full admins.
 
 ## Roadmap
 
 - [x] **0.1.0** Package, admin pages, permission and server check
-- [ ] **0.2.0** Secure connection to Salesforce, sandbox or live
-- [ ] **0.3.0** API client with token renewal, usage limits and a log
-- [ ] **0.4.0** Members to Contacts or Leads
+- [x] **0.2.0** Secure connection to Salesforce
+- [ ] **0.3.0** API client with token renewal, limits and a log
+- [ ] **0.4.0** Members to contacts or leads
 - [ ] **0.5.0** Field mapping
 - [ ] **0.6.0** Background queue and bulk sync
-- [ ] **0.7.0** Topics to Cases
-- [ ] **0.8.0** Updates from Salesforce to the forum
-- [ ] **0.9.0** Links with other BoredSkull mods, member consent and data deletion
+- [ ] **0.7.0** Topics to cases, chosen replies, and leads from forms
+- [ ] **0.8.0** Case updates back to the forum, profile details and membergroups
+- [ ] **0.9.0** Sign in with Salesforce, member choice, and links with other BoredSkull mods
 - [ ] **1.0.0** Dashboard and first full release
 
 ## Requirements
 
 - SMF 2.1
-- PHP 7.0 or later with cURL and OpenSSL
+- PHP 7.2 or later with cURL and OpenSSL
 - An `https://` forum address
+- A Salesforce edition with API access
 
 ## Installing
 
-Zip the contents of this folder with `package-info.xml` at the top level, upload it in SMF's Package Manager and install. The pages are under **Admin > Salesforce > Salesforce Integration**.
+Zip the contents of this folder with `package-info.xml` at the top level, upload it in SMF's Package Manager and install. The pages are under **Admin > Salesforce > Salesforce Integration**, and the Connection page has the steps for Salesforce.
 
 This is an independent mod. It isn't made or endorsed by Salesforce.

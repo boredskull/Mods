@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -37,6 +37,7 @@ function bssf_admin_areas(&$areas)
 				'subsections' => array(
 					'overview' => array($txt['bssf_overview']),
 					'settings' => array($txt['settings']),
+					'connection' => array($txt['bssf_connection'], 'admin_forum'),
 				),
 			),
 		),

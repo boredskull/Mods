@@ -6,11 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
 $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
+$txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
 
 // Status
 $txt['bssf_status'] = 'Status';
@@ -19,7 +20,9 @@ $txt['bssf_status_unsupported_help'] = 'Something the integration needs is missi
 $txt['bssf_status_off'] = 'Switched off';
 $txt['bssf_status_off_help'] = 'Your server is ready. You can switch the integration on in the settings.';
 $txt['bssf_status_waiting'] = 'On, but not connected';
-$txt['bssf_status_waiting_help'] = 'This version can\'t connect to Salesforce yet, so nothing is sent or received.';
+$txt['bssf_status_waiting_help'] = 'It needs a full admin to connect it to Salesforce.';
+$txt['bssf_status_ready'] = 'Connected';
+$txt['bssf_status_ready_help'] = 'The connection works. This version doesn\'t send anything yet.';
 
 // What the server needs
 $txt['bssf_server'] = 'Server check';
@@ -35,4 +38,39 @@ $txt['bssf_version'] = 'Version %s';
 
 // Settings
 $txt['bssf_enabled'] = 'Switch on Salesforce Integration';
-$txt['bssf_enabled_help'] = 'This version can\'t connect yet, so switching it on sends nothing.';
+
+// Connection
+$txt['bssf_domain'] = 'My Domain address';
+$txt['bssf_domain_help'] = 'It ends in .my.salesforce.com. You can paste a link from Salesforce.';
+$txt['bssf_client'] = 'Consumer key';
+$txt['bssf_secret'] = 'Consumer secret';
+$txt['bssf_secret_help'] = 'Stored encrypted.';
+$txt['bssf_secret_kept'] = 'One is saved. Leave this empty to keep it.';
+$txt['bssf_connect'] = 'Save and test';
+$txt['bssf_disconnect'] = 'Disconnect';
+$txt['bssf_disconnect_sure'] = 'Remove the consumer key and secret from the forum?';
+$txt['bssf_connected_to'] = 'Connected to %s';
+$txt['bssf_kind_of_live'] = 'This is a live org.';
+$txt['bssf_kind_of_sandbox'] = 'This is a sandbox, so nothing here touches live records.';
+$txt['bssf_kind_of_develop'] = 'This is a Developer Edition org.';
+$txt['bssf_did_connect'] = 'Connected. Salesforce answered.';
+$txt['bssf_did_disconnect'] = 'Disconnected.';
+$txt['bssf_bad_domain'] = 'That isn\'t a My Domain address. It should end in .my.salesforce.com.';
+$txt['bssf_bad_client'] = 'That doesn\'t look like a consumer key.';
+$txt['bssf_bad_secret'] = 'Enter the consumer secret. A different address needs it again.';
+$txt['bssf_test_failed'] = 'Saved, but the test failed: %s';
+$txt['bssf_why_invalid_client_id'] = 'The consumer key is wrong, or it\'s for another org. A new app can take 10 minutes to start working.';
+$txt['bssf_why_invalid_client'] = 'The consumer secret is wrong.';
+$txt['bssf_why_invalid_grant'] = 'Check that the app has client credentials switched on, with a user to run as.';
+$txt['bssf_why_network'] = 'The forum couldn\'t reach Salesforce. Check the address, and that your server allows outgoing connections.';
+$txt['bssf_why_API_DISABLED_FOR_ORG'] = 'This Salesforce edition doesn\'t include API access, or the user the app runs as doesn\'t have it.';
+$txt['bssf_why_no_details'] = 'The saved secret could not be read. Enter it again.';
+$txt['bssf_steps'] = 'Setting up Salesforce';
+$txt['bssf_steps_list'] = array(
+	'In Salesforce, open Setup, then <strong>External Client App Manager</strong>, and make a new external client app.',
+	'Switch on OAuth. Salesforce wants a callback URL: your forum\'s address will do.',
+	'Add the scope <strong>Manage user data via APIs (api)</strong>.',
+	'Switch on the <strong>client credentials flow</strong> and save.',
+	'In the app\'s policies, switch on the client credentials flow there too, and choose the user it runs as. That user\'s permissions decide what the forum can see and change, so give it only what it needs.',
+	'Copy the consumer key and secret here, with your My Domain address from Setup > My Domain.',
+);

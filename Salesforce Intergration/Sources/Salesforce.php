@@ -6,12 +6,15 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.1.0');
+define('BSSF_VERSION', '0.2.0');
+
+// The Salesforce API version. Each one is supported for at least three years.
+define('BSSF_API', 'v67.0');
 
 /**
  * What the server needs before the forum can talk to Salesforce.
@@ -42,7 +45,7 @@ function bssf_supported()
 /**
  * Where the integration stands.
  *
- * @return string 'unsupported', 'off' or 'waiting' (on, with no connection)
+ * @return string 'unsupported', 'off', 'waiting' (not connected) or 'ready'
  */
 function bssf_status()
 {
@@ -50,6 +53,10 @@ function bssf_status()
 
 	if (!bssf_supported())
 		return 'unsupported';
+	if (empty($modSettings['bssf_enabled']))
+		return 'off';
+	if (empty($modSettings['bssf_connected']))
+		return 'waiting';
 
-	return empty($modSettings['bssf_enabled']) ? 'off' : 'waiting';
+	return 'ready';
 }

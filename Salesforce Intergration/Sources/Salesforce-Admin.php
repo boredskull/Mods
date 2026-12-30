@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -25,6 +25,7 @@ function bssf_admin()
 	$pages = array(
 		'overview' => 'bssf_admin_overview',
 		'settings' => 'bssf_admin_settings',
+		'connection' => 'bssf_admin_connection',
 	);
 	$page = isset($_REQUEST['sa'], $pages[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
 
@@ -35,7 +36,60 @@ function bssf_admin()
 		'description' => $txt['bssf_' . $page . '_desc'],
 	);
 
+	loadTemplate('SalesforceAdmin');
+	loadCSSFile('salesforce.css', array('default_theme' => true, 'minimize' => false, 'seed' => BSSF_VERSION), 'bssf');
 	$pages[$page]();
+}
+
+/**
+ * Whether one of a page's buttons was pressed. It checks the session too.
+ *
+ * @param string $button The button's name
+ * @return bool
+ */
+function bssf_pressed($button)
+{
+	static $checked = false;
+
+	if (!isset($_POST[$button]))
+		return false;
+
+	if (!$checked)
+	{
+		checkSession();
+		validateToken('bssf-admin');
+		$checked = true;
+	}
+
+	return true;
+}
+
+/**
+ * Goes back to a page after a button has done its work.
+ *
+ * @param string $page The page
+ * @param string $message Which of the bssf_did_ messages to show
+ */
+function bssf_done($page, $message)
+{
+	$_SESSION['bssf_did'] = $message;
+	redirectexit('action=admin;area=salesforce;sa=' . $page);
+}
+
+/**
+ * Gets a page with buttons ready.
+ *
+ * @param string $page The page
+ */
+function bssf_page($page)
+{
+	global $context, $scripturl, $txt;
+
+	$context['sub_template'] = 'bssf_' . $page;
+	$context['bssf_url'] = $scripturl . '?action=admin;area=salesforce;sa=';
+	$context['bssf_did'] = isset($_SESSION['bssf_did']) ? ($txt['bssf_did_' . $_SESSION['bssf_did']] ?? '') : '';
+	unset($_SESSION['bssf_did']);
+	createToken('bssf-admin');
 }
 
 /**
@@ -48,9 +102,7 @@ function bssf_admin_overview()
 	$context['bssf_status'] = bssf_status();
 	$context['bssf_requirements'] = bssf_requirements();
 
-	loadTemplate('SalesforceAdmin');
-	loadCSSFile('salesforce.css', array('default_theme' => true, 'minimize' => false, 'seed' => BSSF_VERSION), 'bssf');
-	$context['sub_template'] = 'bssf_overview';
+	bssf_page('overview');
 }
 
 /**
@@ -65,7 +117,7 @@ function bssf_admin_settings()
 	// Without what it needs, it can be switched off but not on.
 	$supported = bssf_supported();
 	$config_vars = array(
-		array('check', 'bssf_enabled', 'subtext' => $txt['bssf_enabled_help'], 'disabled' => !$supported),
+		array('check', 'bssf_enabled', 'disabled' => !$supported),
 	);
 
 	if (isset($_GET['save']))
@@ -85,4 +137,62 @@ function bssf_admin_settings()
 		$context['settings_message'] = array('label' => $txt['bssf_status_unsupported_help'], 'tag' => 'div', 'class' => 'errorbox');
 	$context['sub_template'] = 'show_settings';
 	prepareDBSettingContext($config_vars);
+}
+
+/**
+ * Connects the forum to a Salesforce org.
+ */
+function bssf_admin_connection()
+{
+	global $context, $modSettings, $sourcedir, $txt;
+
+	isAllowedTo('admin_forum');
+	require_once($sourcedir . '/Salesforce-Connection.php');
+
+	$context['bssf_error'] = '';
+	if (bssf_pressed('disconnect'))
+	{
+		updateSettings(array_fill_keys(array('bssf_client', 'bssf_secret', 'bssf_token', 'bssf_connected', 'bssf_org'), null));
+		bssf_done('connection', 'disconnect');
+	}
+
+	if (bssf_pressed('connect') && bssf_supported())
+	{
+		$domain = bssf_clean_domain((string) ($_POST['bssf_domain'] ?? ''));
+		$client = trim((string) ($_POST['bssf_client'] ?? ''));
+		$secret = trim((string) ($_POST['bssf_secret'] ?? ''));
+		if ($domain === '')
+			$context['bssf_error'] = $txt['bssf_bad_domain'];
+		elseif (!preg_match('~^[A-Za-z0-9._]{20,300}$~', $client))
+			$context['bssf_error'] = $txt['bssf_bad_client'];
+		elseif ($secret === '' && (empty($modSettings['bssf_secret']) || $domain !== ($modSettings['bssf_domain'] ?? '')))
+			$context['bssf_error'] = $txt['bssf_bad_secret'];
+		else
+		{
+			// SMF only forgets a null on the next page, and this one goes on to
+			// use them.
+			$set = array('bssf_domain' => $domain, 'bssf_client' => $client, 'bssf_token' => '', 'bssf_connected' => '0', 'bssf_org' => '');
+			if ($secret !== '')
+				$set['bssf_secret'] = bssf_encrypt($secret);
+			updateSettings($set);
+
+			$result = bssf_test();
+			if (isset($result['name']))
+			{
+				updateSettings(array('bssf_connected' => '1', 'bssf_org' => $result['name']));
+				bssf_done('connection', 'connect');
+			}
+			$context['bssf_error'] = sprintf($txt['bssf_test_failed'], htmlspecialchars(trim($result['error'] . ': ' . $result['message'], ': '), ENT_QUOTES, 'UTF-8'))
+				. (isset($txt['bssf_why_' . $result['error']]) ? '<br>' . $txt['bssf_why_' . $result['error']] : '');
+		}
+	}
+
+	$typed = $context['bssf_error'] !== '' && isset($_POST['connect']);
+	$context['bssf_domain'] = htmlspecialchars((string) ($typed ? $_POST['bssf_domain'] : $modSettings['bssf_domain'] ?? ''), ENT_QUOTES, 'UTF-8');
+	$context['bssf_client'] = htmlspecialchars((string) ($typed ? $_POST['bssf_client'] : $modSettings['bssf_client'] ?? ''), ENT_QUOTES, 'UTF-8');
+	$context['bssf_has_secret'] = !empty($modSettings['bssf_secret']);
+	$context['bssf_connected'] = !empty($modSettings['bssf_connected']);
+	$context['bssf_org'] = htmlspecialchars($modSettings['bssf_org'] ?? '', ENT_QUOTES, 'UTF-8');
+	$context['bssf_kind'] = bssf_domain_kind($modSettings['bssf_domain'] ?? '');
+	bssf_page('connection');
 }

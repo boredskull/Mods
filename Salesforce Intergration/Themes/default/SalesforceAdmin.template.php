@@ -6,10 +6,37 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.1.0
+ * @version 0.2.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
+
+/**
+ * The top of a page: what just happened, or what went wrong.
+ */
+function template_bssf_notice()
+{
+	global $context;
+
+	if (!empty($context['bssf_error']))
+		echo '
+	<div class="errorbox" role="alert">', $context['bssf_error'], '</div>';
+	elseif (!empty($context['bssf_did']))
+		echo '
+	<div class="infobox" role="status">', $context['bssf_did'], '</div>';
+}
+
+/**
+ * What every form needs to be accepted.
+ */
+function template_bssf_hidden()
+{
+	global $context;
+
+	echo '
+			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
+			<input type="hidden" name="', $context['bssf-admin_token_var'], '" value="', $context['bssf-admin_token'], '">';
+}
 
 /**
  * Where the integration stands and what the server is missing.
@@ -27,7 +54,8 @@ function template_bssf_overview()
 	<div class="windowbg" id="bssf_status">
 		<p class="bssf_state">', $txt['bssf_status_' . $status], '</p>
 		<p>', $txt['bssf_status_' . $status . '_help'], '</p>', $status === 'off' ? '
-		<a class="button floatnone" href="' . $scripturl . '?action=admin;area=salesforce;sa=settings">' . $txt['settings'] . '</a>' : '', '
+		<a class="button floatnone" href="' . $scripturl . '?action=admin;area=salesforce;sa=settings">' . $txt['settings'] . '</a>' : '', $status === 'waiting' && allowedTo('admin_forum') ? '
+		<a class="button floatnone" href="' . $scripturl . '?action=admin;area=salesforce;sa=connection">' . $txt['bssf_connection'] . '</a>' : '', '
 	</div>
 	<div class="cat_bar">
 		<h3 class="catbg">', $txt['bssf_server'], '</h3>
@@ -47,4 +75,55 @@ function template_bssf_overview()
 		</dl>
 		<p class="smalltext">', sprintf($txt['bssf_version'], BSSF_VERSION), '</p>
 	</div>';
+}
+
+/**
+ * Connecting to an org.
+ */
+function template_bssf_connection()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'connection" method="post" class="bssf_form" autocomplete="off">
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_connection'], '</h3>
+		</div>
+		<div class="windowbg">', $context['bssf_connected'] ? '
+			<p class="bssf_state">' . sprintf($txt['bssf_connected_to'], $context['bssf_org']) . '</p>
+			<p>' . $txt['bssf_kind_of_' . $context['bssf_kind']] . '</p>
+			<hr>' : '', '
+			<dl class="settings">
+				<dt>
+					<label for="bssf_domain">', $txt['bssf_domain'], '</label>
+					<br><span class="smalltext">', $txt['bssf_domain_help'], '</span>
+				</dt>
+				<dd><input type="text" id="bssf_domain" name="bssf_domain" size="45" value="', $context['bssf_domain'], '" placeholder="mycompany.my.salesforce.com"></dd>
+				<dt><label for="bssf_client">', $txt['bssf_client'], '</label></dt>
+				<dd><input type="text" id="bssf_client" name="bssf_client" size="45" value="', $context['bssf_client'], '"></dd>
+				<dt>
+					<label for="bssf_secret">', $txt['bssf_secret'], '</label>
+					<br><span class="smalltext">', $txt[$context['bssf_has_secret'] ? 'bssf_secret_kept' : 'bssf_secret_help'], '</span>
+				</dt>
+				<dd><input type="password" id="bssf_secret" name="bssf_secret" size="45" autocomplete="new-password"></dd>
+			</dl>', $context['bssf_has_secret'] ? '
+			<input type="submit" name="disconnect" value="' . $txt['bssf_disconnect'] . '" class="button you_sure" data-confirm="' . $txt['bssf_disconnect_sure'] . '" formnovalidate>' : '', '
+			<input type="submit" name="connect" value="', $txt['bssf_connect'], '" class="button">';
+
+	template_bssf_hidden();
+
+	echo '
+		</div>
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_steps'], '</h3>
+		</div>
+		<div class="windowbg">
+			<ol class="bssf_steps">
+				<li>', implode('</li>
+				<li>', $txt['bssf_steps_list']), '</li>
+			</ol>
+		</div>
+	</form>';
 }
