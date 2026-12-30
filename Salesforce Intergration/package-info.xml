@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:salesforce-integration</id>
+	<name>Salesforce Integration</name>
+	<version>0.1.0</version>
+	<type>modification</type>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Salesforce.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SalesforceAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/salesforce.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/Salesforce.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SalesforceMenu.english.php" destination="$languagedir" />
+		<hook hook="integrate_admin_areas" function="bssf_admin_areas" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bssf_menu_buttons" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bssf_load_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_permissions" function="bssf_illegal_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bssf_illegal_guest_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_helpadmin" function="bssf_helpadmin" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_credits" function="bssf_credits" file="$sourcedir/Salesforce-Hooks.php" />
+		<redirect url="?action=admin;area=salesforce" timeout="2000" />
+	</install>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_admin_areas" function="bssf_admin_areas" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="bssf_menu_buttons" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="bssf_load_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_permissions" function="bssf_illegal_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bssf_illegal_guest_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_helpadmin" function="bssf_helpadmin" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_credits" function="bssf_credits" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/Salesforce.php" />
+		<remove-file name="$sourcedir/Salesforce-Hooks.php" />
+		<remove-file name="$sourcedir/Salesforce-Admin.php" />
+		<remove-file name="$themedir/SalesforceAdmin.template.php" />
+		<remove-file name="$themedir/css/salesforce.css" />
+		<remove-file name="$languagedir/Salesforce.english.php" />
+		<remove-file name="$languagedir/SalesforceMenu.english.php" />
+	</uninstall>
+</package-info>

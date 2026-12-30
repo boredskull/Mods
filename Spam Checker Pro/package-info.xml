@@ -1,0 +1,167 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>BoredSkull:SpamCheckerPro</id>
+	<name>Spam Checker Pro</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+	<author>BoredSkull</author>
+
+	<install for="2.1.0 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Class-SpamCheckerPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Integrations.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Services.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Staff.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SpamCheckerPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/spamcheckerpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SpamCheckerPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SpamCheckerProAdmin.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_register_check" function="SpamCheckerPro::registerCheck" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_register_after" function="SpamCheckerPro::registerAfter" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_activate" function="SpamCheckerPro::activate" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_create_post" function="SpamCheckerPro::createPost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_after_create_post" function="SpamCheckerPro::afterCreatePost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_create_topic" function="SpamCheckerPro::createTopic" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_post2_end" function="SpamCheckerPro::post2End" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_modify_post" function="SpamCheckerPro::modifyPost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_personal_message" function="SpamCheckerPro::personalMessage" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_profile_save" function="SpamCheckerPro::profileSave" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_theme_context" function="SpamCheckerPro::themeContext" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_after_approve_posts" function="SpamCheckerPro::approvePosts" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_delete_members" function="SpamCheckerPro::deleteMembers" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_daily_maintenance" function="SpamCheckerPro::daily" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_moderate_areas" function="SpamCheckerPro::moderateAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_profile_areas" function="SpamCheckerPro::profileAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_admin_areas" function="SpamCheckerPro::adminAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_load_permissions" function="SpamCheckerPro::loadPermissions" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SpamCheckerPro::illegalGuestPermissions" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_credits" function="SpamCheckerPro::credits" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsar_triggers" function="SpamCheckerPro::automationTriggers" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsapi_modules" function="SpamCheckerPro::apiModules" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_ci_providers" function="SpamCheckerPro::insights" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_skullportal_blocks" function="SpamCheckerPro::portalBlocks" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsblogs_comment_saved" function="SpamCheckerPro::blogComment" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_skull_classifieds_saved" function="SpamCheckerPro::classified" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<redirect url="?action=admin;area=spamchecker" timeout="3000" />
+	</install>
+
+	<upgrade from="1.0.0 - 1.1.0" for="2.1.0 - 2.1.99">
+		<readme parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Class-SpamCheckerPro-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Core.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Integrations.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Services.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro-Staff.php" destination="$sourcedir" />
+		<require-file name="Sources/Class-SpamCheckerPro.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SpamCheckerPro.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/spamcheckerpro.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SpamCheckerPro.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SpamCheckerProAdmin.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_register_check" function="SpamCheckerPro::registerCheck" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_register_after" function="SpamCheckerPro::registerAfter" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_activate" function="SpamCheckerPro::activate" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_create_post" function="SpamCheckerPro::createPost" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="SpamCheckerPro::afterCreatePost" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="SpamCheckerPro::createTopic" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_post2_end" function="SpamCheckerPro::post2End" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_modify_post" function="SpamCheckerPro::modifyPost" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_personal_message" function="SpamCheckerPro::personalMessage" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_profile_save" function="SpamCheckerPro::profileSave" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_theme_context" function="SpamCheckerPro::themeContext" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="SpamCheckerPro::approvePosts" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="SpamCheckerPro::deleteMembers" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="SpamCheckerPro::daily" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_moderate_areas" function="SpamCheckerPro::moderateAreas" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="SpamCheckerPro::profileAreas" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="SpamCheckerPro::adminAreas" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="SpamCheckerPro::loadPermissions" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SpamCheckerPro::illegalGuestPermissions" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="SpamCheckerPro::credits" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="SpamCheckerPro::automationTriggers" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsapi_modules" function="SpamCheckerPro::apiModules" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_ci_providers" function="SpamCheckerPro::insights" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_skullportal_blocks" function="SpamCheckerPro::portalBlocks" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsblogs_comment_saved" function="SpamCheckerPro::blogComment" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_skull_classifieds_saved" function="SpamCheckerPro::classified" file="$sourcedir/SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_register_check" function="SpamCheckerPro::registerCheck" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_register_after" function="SpamCheckerPro::registerAfter" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_activate" function="SpamCheckerPro::activate" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_create_post" function="SpamCheckerPro::createPost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_after_create_post" function="SpamCheckerPro::afterCreatePost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_create_topic" function="SpamCheckerPro::createTopic" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_post2_end" function="SpamCheckerPro::post2End" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_modify_post" function="SpamCheckerPro::modifyPost" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_personal_message" function="SpamCheckerPro::personalMessage" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_profile_save" function="SpamCheckerPro::profileSave" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_theme_context" function="SpamCheckerPro::themeContext" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_after_approve_posts" function="SpamCheckerPro::approvePosts" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_delete_members" function="SpamCheckerPro::deleteMembers" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_daily_maintenance" function="SpamCheckerPro::daily" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_moderate_areas" function="SpamCheckerPro::moderateAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_profile_areas" function="SpamCheckerPro::profileAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_admin_areas" function="SpamCheckerPro::adminAreas" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_load_permissions" function="SpamCheckerPro::loadPermissions" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SpamCheckerPro::illegalGuestPermissions" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_credits" function="SpamCheckerPro::credits" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsar_triggers" function="SpamCheckerPro::automationTriggers" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsapi_modules" function="SpamCheckerPro::apiModules" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_ci_providers" function="SpamCheckerPro::insights" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_skullportal_blocks" function="SpamCheckerPro::portalBlocks" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_bsblogs_comment_saved" function="SpamCheckerPro::blogComment" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<hook hook="integrate_skull_classifieds_saved" function="SpamCheckerPro::classified" file="$sourcedir/Class-SpamCheckerPro.php" />
+		<remove-file name="$sourcedir/SpamCheckerPro.php" error="skip" />
+		<remove-file name="$sourcedir/SpamCheckerPro-Admin.php" error="skip" />
+		<remove-file name="$sourcedir/SpamCheckerPro-Core.php" error="skip" />
+		<remove-file name="$sourcedir/SpamCheckerPro-Integrations.php" error="skip" />
+		<remove-file name="$sourcedir/SpamCheckerPro-Services.php" error="skip" />
+		<remove-file name="$sourcedir/SpamCheckerPro-Staff.php" error="skip" />
+		<redirect url="?action=admin;area=spamchecker" timeout="3000" />
+	</upgrade>
+
+	<uninstall for="2.1.0 - 2.1.99">
+		<hook hook="integrate_register_check" function="SpamCheckerPro::registerCheck" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_register_after" function="SpamCheckerPro::registerAfter" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_activate" function="SpamCheckerPro::activate" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_create_post" function="SpamCheckerPro::createPost" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="SpamCheckerPro::afterCreatePost" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="SpamCheckerPro::createTopic" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_post2_end" function="SpamCheckerPro::post2End" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_modify_post" function="SpamCheckerPro::modifyPost" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_personal_message" function="SpamCheckerPro::personalMessage" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_profile_save" function="SpamCheckerPro::profileSave" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_theme_context" function="SpamCheckerPro::themeContext" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="SpamCheckerPro::approvePosts" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="SpamCheckerPro::deleteMembers" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="SpamCheckerPro::daily" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_moderate_areas" function="SpamCheckerPro::moderateAreas" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="SpamCheckerPro::profileAreas" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="SpamCheckerPro::adminAreas" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="SpamCheckerPro::loadPermissions" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="SpamCheckerPro::illegalGuestPermissions" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_credits" function="SpamCheckerPro::credits" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="SpamCheckerPro::automationTriggers" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsapi_modules" function="SpamCheckerPro::apiModules" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_ci_providers" function="SpamCheckerPro::insights" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_skullportal_blocks" function="SpamCheckerPro::portalBlocks" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_bsblogs_comment_saved" function="SpamCheckerPro::blogComment" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<hook hook="integrate_skull_classifieds_saved" function="SpamCheckerPro::classified" file="$sourcedir/Class-SpamCheckerPro.php" reverse="true" />
+		<database>uninstall.php</database>
+		<remove-file name="$sourcedir/Class-SpamCheckerPro-Admin.php" />
+		<remove-file name="$sourcedir/Class-SpamCheckerPro-Core.php" />
+		<remove-file name="$sourcedir/Class-SpamCheckerPro-Integrations.php" />
+		<remove-file name="$sourcedir/Class-SpamCheckerPro-Services.php" />
+		<remove-file name="$sourcedir/Class-SpamCheckerPro-Staff.php" />
+		<remove-file name="$sourcedir/Class-SpamCheckerPro.php" />
+		<remove-file name="$themedir/SpamCheckerPro.template.php" />
+		<remove-file name="$themedir/css/spamcheckerpro.css" />
+		<remove-file name="$languagedir/SpamCheckerPro.english.php" />
+		<remove-file name="$languagedir/SpamCheckerProAdmin.english.php" />
+	</uninstall>
+</package-info>

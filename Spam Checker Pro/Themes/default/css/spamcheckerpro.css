@@ -1,0 +1,20 @@
+/* Spam Checker Pro 1.1.1 | BoredSkull | ISC */
+.scp_score { display: inline-block; min-width: 3em; padding: 0 .5em; border: 2px solid; border-radius: 1em; font-weight: bold; text-align: center; }
+.scp_low { border-color: #2e8b57; }
+.scp_mid { border-color: #d9822b; }
+.scp_high { border-color: #c0392b; }
+.scp_item { margin: 0 0 .7em; }
+.scp_item p, .scp_service p { margin: .4em 0; }
+.scp_item summary { cursor: pointer; overflow-wrap: anywhere; }
+.scp_text { margin: .5em 0; padding: .5em .8em; border-inline-start: 3px solid currentColor; overflow-wrap: anywhere; opacity: .9; }
+.scp_found { margin: .5em 0; padding-inline-start: 1.3em; list-style: disc; }
+.scp_found li { margin: .2em 0; overflow-wrap: anywhere; }
+.scp_wrap { overflow-wrap: anywhere; }
+.scp_buttons, .scp_filter, .scp_fields { display: flex; flex-wrap: wrap; gap: .5em 1em; align-items: center; }
+.scp_buttons .button, .scp_filter .button, .scp_fields .button { float: none; margin: 0; }
+.scp_filter { margin: 0 0 .7em; }
+.scp_service { margin: 0 0 .9em; border: 1px solid; border-color: rgba(128, 128, 128, .4); }
+.scp_service legend { padding: 0 .4em; font-size: 1.1em; }
+.scp_warn { padding: .3em .6em; border-inline-start: 3px solid #d9822b; }
+.scp_fields input[type="number"] { width: 5em; }
+#scp_text, .scp_progress { width: 100%; }

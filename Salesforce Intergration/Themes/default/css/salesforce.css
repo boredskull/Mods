@@ -1,0 +1,5 @@
+#bssf_status .bssf_state { font-size: 1.3em; font-weight: bold; margin: 0 0 .3em; }
+#bssf_status .button { display: inline-block; margin: .8em 0 0; }
+#bssf_server dd { font-weight: bold; }
+#bssf_server .bssf_yes::before { content: "\2714\00a0"; color: #2e7d32; }
+#bssf_server .bssf_no::before { content: "\2716\00a0"; color: #c62828; }

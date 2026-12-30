@@ -1,0 +1,18 @@
+<?php
+/**
+ * Salesforce Integration: the words used outside its own pages.
+ *
+ * @package SalesforceIntegration
+ * @author BoredSkull https://boredskull.net
+ * @copyright 2026 BoredSkull
+ * @license ISC
+ * @version 0.1.0
+ */
+
+$txt['bssf_menu'] = 'Salesforce';
+$txt['bssf_title'] = 'Salesforce Integration';
+$txt['bssf_overview'] = 'Overview';
+$txt['bssf_credits'] = 'Salesforce Integration %s by <a href="https://boredskull.net">BoredSkull</a> &copy; 2026';
+
+$txt['permissionname_bssf_manage'] = 'Manage Salesforce Integration';
+$txt['permissionhelp_bssf_manage'] = 'Lets this group open the Salesforce section of the admin area and change its settings. Only a full admin can give this permission.';
