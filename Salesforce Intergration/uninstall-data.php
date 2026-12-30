@@ -6,12 +6,16 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 if (!defined('SMF'))
 	die('Uninstall this through the Package Manager.');
 
 global $smcFunc;
+
+db_extend('packages');
+foreach (array('bssf_log') as $bssf_table)
+	$smcFunc['db_drop_table']('{db_prefix}' . $bssf_table);
 
 // Every setting and permission of this mod's starts the same way.
 $request = $smcFunc['db_query']('', '

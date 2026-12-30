@@ -6,12 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
 $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
 $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
+$txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
 // Status
 $txt['bssf_status'] = 'Status';
@@ -23,6 +24,8 @@ $txt['bssf_status_waiting'] = 'On, but not connected';
 $txt['bssf_status_waiting_help'] = 'It needs a full admin to connect it to Salesforce.';
 $txt['bssf_status_ready'] = 'Connected';
 $txt['bssf_status_ready_help'] = 'The connection works. This version doesn\'t send anything yet.';
+$txt['bssf_status_paused'] = 'Paused';
+$txt['bssf_status_paused_help'] = 'A limit on Salesforce calls was reached. It starts again by itself, and the log says why it stopped.';
 
 // What the server needs
 $txt['bssf_server'] = 'Server check';
@@ -74,3 +77,27 @@ $txt['bssf_steps_list'] = array(
 	'In the app\'s policies, switch on the client credentials flow there too, and choose the user it runs as. That user\'s permissions decide what the forum can see and change, so give it only what it needs.',
 	'Copy the consumer key and secret here, with your My Domain address from Setup > My Domain.',
 );
+
+// Limits and log
+$txt['bssf_limits'] = 'Limits';
+$txt['bssf_max_calls'] = 'Most calls a day';
+$txt['bssf_max_calls_help'] = 'Every org has a daily allowance that everything shares. Use 0 for no limit.';
+$txt['bssf_max_usage'] = 'Stop when the org has used';
+$txt['bssf_max_usage_help'] = 'Leaves some of the allowance for everything else.';
+$txt['bssf_log_calls'] = 'Log every call';
+$txt['bssf_log_calls_help'] = 'For finding problems. Errors are always logged.';
+$txt['bssf_calls_today'] = 'The forum has made %s calls today.';
+$txt['bssf_calls_org'] = 'The whole org has used %1$s of its %2$s.';
+$txt['bssf_log_errors'] = 'Show errors only';
+$txt['bssf_log_all'] = 'Show everything';
+$txt['bssf_log_clear'] = 'Empty the log';
+$txt['bssf_did_clear'] = 'Cleared.';
+$txt['bssf_none_log'] = 'Nothing has happened yet.';
+$txt['bssf_col_when'] = 'When';
+$txt['bssf_col_event'] = 'Event';
+$txt['bssf_col_detail'] = 'Details';
+$txt['bssf_event_connect'] = 'Connection';
+$txt['bssf_event_signin'] = 'Forum sign-in';
+$txt['bssf_event_call'] = 'Call';
+$txt['bssf_event_error'] = 'Error';
+$txt['bssf_event_pause'] = 'Paused';

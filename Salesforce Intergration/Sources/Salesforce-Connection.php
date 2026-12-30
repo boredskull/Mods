@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -187,15 +187,9 @@ function bssf_test()
 	if (isset($token['error']))
 		return $token;
 
-	$answer = bssf_request('GET', 'https://' . $token['url'] . '/services/data/' . BSSF_API . '/query?q=' . rawurlencode('SELECT Name FROM Organization LIMIT 1'),
-		array('Authorization: Bearer ' . $token['token'], 'Accept: application/json')
-	);
-	$data = json_decode($answer['body'], true);
-	if ($answer['code'] !== 200)
-		return array(
-			'error' => $data[0]['errorCode'] ?? 'http_' . $answer['code'],
-			'message' => $data[0]['message'] ?? '',
-		);
+	$answer = bssf_query('SELECT Name FROM Organization LIMIT 1');
+	if (!$answer['ok'])
+		return $answer;
 
-	return array('name' => (string) ($data['records'][0]['Name'] ?? $token['url']));
+	return array('name' => (string) ($answer['data'][0]['Name'] ?? $token['url']));
 }

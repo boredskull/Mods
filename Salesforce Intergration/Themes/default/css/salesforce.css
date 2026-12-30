@@ -8,3 +8,5 @@
 .bssf_form input[type=text], .bssf_form input[type=password], .bssf_form select { max-width: 100%; box-sizing: border-box; }
 .bssf_steps { list-style: decimal; padding-left: 1.6em; }
 .bssf_steps li { margin: .4em 0; }
+#bssf_list .bssf_no { color: #c62828; font-weight: bold; }
+#bssf_list td { overflow-wrap: anywhere; }

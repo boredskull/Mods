@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -126,4 +126,33 @@ function template_bssf_connection()
 			</ol>
 		</div>
 	</form>';
+}
+
+/**
+ * What has happened.
+ */
+function template_bssf_log()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'log" method="post" class="bssf_form">
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_log'], '</h3>
+		</div>
+		<div class="windowbg">
+			<p>', sprintf($txt['bssf_calls_today'], comma_format($context['bssf_calls'])), $context['bssf_usage'] ? ' ' . sprintf($txt['bssf_calls_org'], comma_format($context['bssf_usage'][0]), comma_format($context['bssf_usage'][1])) : '', '</p>
+			<p>
+				<a class="button floatnone" href="', $context['bssf_url'], 'log', $context['bssf_only_errors'] ? '">' . $txt['bssf_log_all'] : ';errors">' . $txt['bssf_log_errors'], '</a>
+				<input type="submit" name="clear" value="', $txt['bssf_log_clear'], '" class="button floatnone you_sure">
+			</p>';
+
+	template_bssf_hidden();
+
+	echo '
+		</div>
+	</form>';
+	template_show_list('bssf_list');
 }

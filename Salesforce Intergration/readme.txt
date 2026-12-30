@@ -1,7 +1,7 @@
 [center][img]https://boredskull.net/template/header.png[/img]
 
-[size=6][b]Salesforce Integration 0.2.0[/b][/size]
-[i]A secure connection to your Salesforce org[/i][/center]
+[size=6][b]Salesforce Integration 0.3.0[/b][/size]
+[i]A connection that looks after itself[/i][/center]
 
 Salesforce Integration links your forum to a Salesforce org. This is a development version, so try it on a test forum.
 
@@ -9,16 +9,16 @@ Salesforce Integration links your forum to a Salesforce org. This is a developme
 [hr]
 [list]
 [li][b]Secure connection[/b]: uses a Salesforce external client app, with the secret stored encrypted.[/li]
+[li][b]Log and limits[/b]: records what was sent and what went wrong, and stops before using up your allowance.[/li]
 [li][b]Its own permission[/b]: let a trusted group manage it without making them full admins.[/li]
 [/list]
 
-[size=4][b]🆕 New Since 0.1.0[/b][/size]
+[size=4][b]🆕 New Since 0.2.0[/b][/size]
 [hr]
 [list]
-[li]Added a Connection page, using a Salesforce external client app and the client credentials flow.[/li]
-[li]Added a connection test that shows the org's name and whether it's live, a sandbox or a Developer Edition org.[/li]
-[li]The consumer secret and access token are stored encrypted.[/li]
-[li]Only addresses on my.salesforce.com are accepted, so the details can't be sent anywhere else.[/li]
+[li]Added the API client. It signs in again by itself when a token runs out.[/li]
+[li]Added limits on daily calls, and on how much of the org's allowance can be used.[/li]
+[li]Added a log of connections, errors and pauses, kept for 30 days.[/li]
 [/list]
 
 [size=4][b]📥 Installation[/b][/size]

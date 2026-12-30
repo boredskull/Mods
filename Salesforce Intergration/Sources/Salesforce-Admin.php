@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -26,6 +26,7 @@ function bssf_admin()
 		'overview' => 'bssf_admin_overview',
 		'settings' => 'bssf_admin_settings',
 		'connection' => 'bssf_admin_connection',
+		'log' => 'bssf_admin_log',
 	);
 	$page = isset($_REQUEST['sa'], $pages[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
 
@@ -118,6 +119,10 @@ function bssf_admin_settings()
 	$supported = bssf_supported();
 	$config_vars = array(
 		array('check', 'bssf_enabled', 'disabled' => !$supported),
+		array('title', 'bssf_limits'),
+		array('int', 'bssf_max_calls', 'min' => 0, 'subtext' => $txt['bssf_max_calls_help']),
+		array('int', 'bssf_max_usage', 'min' => 1, 'max' => 100, 'subtext' => $txt['bssf_max_usage_help'], 'postinput' => '%'),
+		array('check', 'bssf_log_calls', 'subtext' => $txt['bssf_log_calls_help']),
 	);
 
 	if (isset($_GET['save']))
@@ -148,6 +153,7 @@ function bssf_admin_connection()
 
 	isAllowedTo('admin_forum');
 	require_once($sourcedir . '/Salesforce-Connection.php');
+	require_once($sourcedir . '/Salesforce-Api.php');
 
 	$context['bssf_error'] = '';
 	if (bssf_pressed('disconnect'))
@@ -171,7 +177,7 @@ function bssf_admin_connection()
 		{
 			// SMF only forgets a null on the next page, and this one goes on to
 			// use them.
-			$set = array('bssf_domain' => $domain, 'bssf_client' => $client, 'bssf_token' => '', 'bssf_connected' => '0', 'bssf_org' => '');
+			$set = array('bssf_domain' => $domain, 'bssf_client' => $client, 'bssf_token' => '', 'bssf_connected' => '0', 'bssf_org' => '', 'bssf_pause' => '0');
 			if ($secret !== '')
 				$set['bssf_secret'] = bssf_encrypt($secret);
 			updateSettings($set);
@@ -180,8 +186,10 @@ function bssf_admin_connection()
 			if (isset($result['name']))
 			{
 				updateSettings(array('bssf_connected' => '1', 'bssf_org' => $result['name']));
+				bssf_log('connect', $result['name']);
 				bssf_done('connection', 'connect');
 			}
+			bssf_log('connect', trim($result['error'] . ' ' . $result['message']), true);
 			$context['bssf_error'] = sprintf($txt['bssf_test_failed'], htmlspecialchars(trim($result['error'] . ': ' . $result['message'], ': '), ENT_QUOTES, 'UTF-8'))
 				. (isset($txt['bssf_why_' . $result['error']]) ? '<br>' . $txt['bssf_why_' . $result['error']] : '');
 		}
@@ -195,4 +203,101 @@ function bssf_admin_connection()
 	$context['bssf_org'] = htmlspecialchars($modSettings['bssf_org'] ?? '', ENT_QUOTES, 'UTF-8');
 	$context['bssf_kind'] = bssf_domain_kind($modSettings['bssf_domain'] ?? '');
 	bssf_page('connection');
+}
+
+/**
+ * Shows the log.
+ */
+function bssf_admin_log()
+{
+	global $context, $smcFunc, $sourcedir, $txt;
+
+	require_once($sourcedir . '/Salesforce-Api.php');
+	if (bssf_pressed('clear'))
+	{
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}bssf_log',
+			array()
+		);
+		bssf_done('log', 'clear');
+	}
+	$context['bssf_only_errors'] = isset($_GET['errors']);
+	$context['bssf_calls'] = bssf_calls_today();
+	$context['bssf_usage'] = bssf_org_usage();
+
+	bssf_list($context['bssf_only_errors'] ? 'log;errors' : 'log', $txt['bssf_none_log'], '
+		FROM {db_prefix}bssf_log
+		WHERE error >= {int:least}',
+		'logged, event, error, code, detail',
+		'id_log DESC',
+		array(
+			'least' => $context['bssf_only_errors'] ? 1 : 0,
+		),
+		array(
+			'bssf_col_when' => function ($row)
+			{
+				return timeformat($row['logged']);
+			},
+			'bssf_col_event' => function ($row)
+			{
+				global $txt;
+
+				return '<span class="' . ($row['error'] ? 'bssf_no' : 'bssf_yes') . '">' . ($txt['bssf_event_' . $row['event']] ?? $row['event']) . '</span>';
+			},
+			'bssf_col_detail' => function ($row)
+			{
+				return htmlspecialchars($row['detail'], ENT_QUOTES, 'UTF-8') . ($row['code'] ? ' <span class="smalltext">(' . (int) $row['code'] . ')</span>' : '');
+			},
+		)
+	);
+	bssf_page('log');
+}
+
+/**
+ * Makes a list with pages.
+ *
+ * @param string $page The page it's on
+ * @param string $none What to say if it's empty
+ * @param string $from The query, from FROM onwards
+ * @param string $select The columns
+ * @param string $order What to sort by
+ * @param array $values The query's values
+ * @param array $columns What to show, with the function that shows it
+ */
+function bssf_list($page, $none, $from, $select, $order, $values, $columns)
+{
+	global $scripturl, $sourcedir, $txt;
+
+	require_once($sourcedir . '/Subs-List.php');
+	$list = array(
+		'id' => 'bssf_list',
+		'items_per_page' => 30,
+		'no_items_label' => $none,
+		'base_href' => $scripturl . '?action=admin;area=salesforce;sa=' . $page,
+		'get_items' => array(
+			'function' => function ($start, $limit) use ($select, $from, $order, $values)
+			{
+				return bssf_rows('
+		SELECT ' . $select . $from . '
+		ORDER BY ' . $order . '
+		LIMIT {int:start}, {int:limit}',
+					$values + array('start' => $start, 'limit' => $limit)
+				);
+			},
+		),
+		'get_count' => array(
+			'function' => function () use ($from, $values)
+			{
+				return (int) bssf_rows('
+		SELECT COUNT(*) AS items' . $from, $values)[0]['items'];
+			},
+		),
+		'columns' => array(),
+	);
+	foreach ($columns as $name => $show)
+		$list['columns'][$name] = array(
+			'header' => array('value' => $txt[$name], 'class' => 'lefttext'),
+			'data' => array('function' => $show),
+		);
+	createList($list);
 }

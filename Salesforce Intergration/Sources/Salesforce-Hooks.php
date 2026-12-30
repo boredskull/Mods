@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.2.0
+ * @version 0.3.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -38,6 +38,7 @@ function bssf_admin_areas(&$areas)
 					'overview' => array($txt['bssf_overview']),
 					'settings' => array($txt['settings']),
 					'connection' => array($txt['bssf_connection'], 'admin_forum'),
+					'log' => array($txt['bssf_log']),
 				),
 			),
 		),
@@ -106,4 +107,20 @@ function bssf_credits()
 	require_once($sourcedir . '/Salesforce.php');
 	loadLanguage('SalesforceMenu');
 	$context['credits_modifications'][] = sprintf($txt['bssf_credits'], BSSF_VERSION);
+}
+
+/**
+ * Tidies up once a day.
+ */
+function bssf_daily()
+{
+	global $smcFunc;
+
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}bssf_log
+		WHERE logged < {int:month}',
+		array(
+			'month' => time() - 2592000,
+		)
+	);
 }
