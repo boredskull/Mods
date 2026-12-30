@@ -6,13 +6,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
 $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
 $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
 $txt['bssf_members_desc'] = 'Send your members to Salesforce, and see how it went.';
+$txt['bssf_mapping_desc'] = 'Choose which forum details go in which Salesforce fields.';
 $txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
 // Status
@@ -138,3 +139,31 @@ $txt['bssf_how_found'] = 'Was there already';
 $txt['bssf_state_0'] = 'Linked';
 $txt['bssf_state_1'] = 'Refused';
 $txt['bssf_state_2'] = 'Deleted in Salesforce';
+
+// Field mapping
+$txt['bssf_map_help'] = 'Fields with a * have to be filled in. Clear a line to remove it.';
+$txt['bssf_map_field'] = 'Salesforce field';
+$txt['bssf_map_source'] = 'Comes from';
+$txt['bssf_map_text'] = 'Text, for a fixed value';
+$txt['bssf_blank'] = '(none)';
+$txt['bssf_map_reset'] = 'Go back to the usual fields';
+$txt['bssf_map_missing'] = 'Salesforce needs these too: %s';
+$txt['bssf_no_fields'] = 'Couldn\'t read the fields from Salesforce: %s';
+$txt['bssf_did_save'] = 'Saved.';
+$txt['bssf_did_reset'] = 'Back to the usual fields.';
+$txt['bssf_from_text'] = 'Fixed text';
+$txt['bssf_from_real_name'] = 'Display name';
+$txt['bssf_from_first_name'] = 'First word of the display name';
+$txt['bssf_from_last_name'] = 'Rest of the display name';
+$txt['bssf_from_member_name'] = 'Username';
+$txt['bssf_from_email'] = 'Email address';
+$txt['bssf_from_website'] = 'Website';
+$txt['bssf_from_birthdate'] = 'Date of birth';
+$txt['bssf_from_id'] = 'Member number';
+$txt['bssf_from_profile'] = 'Link to their profile';
+$txt['bssf_from_about'] = 'Forum name and profile link';
+$txt['bssf_from_posts'] = 'Post count';
+$txt['bssf_from_registered'] = 'Date registered';
+$txt['bssf_from_last_login'] = 'Last visit';
+$txt['bssf_from_group'] = 'Membergroup';
+$txt['bssf_from_field'] = 'Profile field: %s';

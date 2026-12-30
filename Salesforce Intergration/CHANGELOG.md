@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Added field mapping for contacts and leads, with the fields read from your own org.
+- Custom profile fields and fixed text can be mapped too.
+- Dates, numbers, tick boxes and text lengths are made to fit the field.
+
 ## 0.4.0
 
 - Added sending members to Salesforce as contacts or leads, 100 at a time or one by one.

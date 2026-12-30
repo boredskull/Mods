@@ -1,7 +1,7 @@
 [center][img]https://boredskull.net/template/header.png[/img]
 
-[size=6][b]Salesforce Integration 0.4.0[/b][/size]
-[i]Your members, in Salesforce[/i][/center]
+[size=6][b]Salesforce Integration 0.5.0[/b][/size]
+[i]Your members, in the right fields[/i][/center]
 
 Salesforce Integration links your forum to a Salesforce org. This is a development version, so try it on a test forum.
 
@@ -10,18 +10,17 @@ Salesforce Integration links your forum to a Salesforce org. This is a developme
 [list]
 [li][b]Secure connection[/b]: uses a Salesforce external client app, with the secret stored encrypted.[/li]
 [li][b]Members[/b]: sends them as contacts or leads, and links people who are in Salesforce already.[/li]
+[li][b]Field mapping[/b]: choose which profile details go in which Salesforce fields, custom ones included.[/li]
 [li][b]Log and limits[/b]: records what was sent and what went wrong, and stops before using up your allowance.[/li]
 [li][b]Its own permission[/b]: let a trusted group manage it without making them full admins.[/li]
 [/list]
 
-[size=4][b]🆕 New Since 0.3.0[/b][/size]
+[size=4][b]🆕 New Since 0.4.0[/b][/size]
 [hr]
 [list]
-[li]Added sending members to Salesforce as contacts or leads, 100 at a time or one by one.[/li]
-[li]Members who are in Salesforce already are matched by email address and linked, not duplicated.[/li]
-[li]Records that were already there aren't changed unless you ask for it.[/li]
-[li]Added a Members page that shows who is linked and why anyone was refused.[/li]
-[li]Moving to a different org forgets the old links.[/li]
+[li]Added field mapping for contacts and leads, with the fields read from your own org.[/li]
+[li]Custom profile fields and fixed text can be mapped too.[/li]
+[li]Dates, numbers, tick boxes and text lengths are made to fit the field.[/li]
 [/list]
 
 [size=4][b]📥 Installation[/b][/size]

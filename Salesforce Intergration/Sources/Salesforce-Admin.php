@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -27,6 +27,7 @@ function bssf_admin()
 		'settings' => 'bssf_admin_settings',
 		'connection' => 'bssf_admin_connection',
 		'members' => 'bssf_admin_members',
+		'mapping' => 'bssf_admin_mapping',
 		'log' => 'bssf_admin_log',
 	);
 	$page = isset($_REQUEST['sa'], $pages[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
@@ -342,6 +343,77 @@ function bssf_record_link($row)
 	global $modSettings;
 
 	return $row['sf_id'] === '' ? '' : '<a href="https://' . $modSettings['bssf_domain'] . '/' . $row['sf_id'] . '" target="_blank" rel="noopener">' . $row['object'] . ' ' . $row['sf_id'] . '</a>';
+}
+
+/**
+ * Chooses which forum details go in which Salesforce fields.
+ */
+function bssf_admin_mapping()
+{
+	global $context, $sourcedir, $txt;
+
+	require_once($sourcedir . '/Salesforce-Members.php');
+	$object = bssf_member_object();
+	$context['bssf_object'] = $object;
+	$context['bssf_error'] = '';
+	$context['bssf_fields'] = array();
+	$context['bssf_lines'] = array();
+
+	if ($object !== '' && bssf_pressed('reset'))
+	{
+		updateSettings(array('bssf_map_' . strtolower($object) => null));
+		bssf_done('mapping', 'reset');
+	}
+
+	if ($object !== '' && bssf_status() === 'ready')
+	{
+		$answer = bssf_fields($object);
+		if (isset($answer['fields']))
+			$context['bssf_fields'] = $answer['fields'];
+		else
+			$context['bssf_error'] = sprintf($txt['bssf_no_fields'], htmlspecialchars(trim($answer['error'] . ' ' . $answer['message']), ENT_QUOTES, 'UTF-8'));
+	}
+
+	if ($context['bssf_fields'])
+	{
+		$sources = bssf_sources();
+		$context['bssf_sources'] = $sources;
+		$context['bssf_lines'] = bssf_map($object);
+
+		if (bssf_pressed('save'))
+		{
+			$map = array();
+			foreach ((array) ($_POST['field'] ?? array()) as $number => $field)
+			{
+				$source = $_POST['source'][$number] ?? '';
+				if (!is_string($field) || !is_string($source) || !isset($context['bssf_fields'][$field]) || ($source !== 'text' && !isset($sources[$source])))
+					continue;
+				$map[$field] = array(
+					'field' => $field,
+					'source' => $source,
+					'text' => $source === 'text' ? bssf_cut($_POST['text'][$number] ?? '', 255) : '',
+					'type' => $context['bssf_fields'][$field]['type'],
+					'length' => $context['bssf_fields'][$field]['length'],
+				);
+			}
+			$context['bssf_lines'] = array_values($map);
+
+			// Salesforce refuses records without these.
+			$missing = array();
+			foreach ($context['bssf_fields'] as $name => $field)
+				if ($field['required'] && !isset($map[$name]))
+					$missing[] = htmlspecialchars($field['label'], ENT_QUOTES, 'UTF-8');
+			if ($missing)
+				$context['bssf_error'] = sprintf($txt['bssf_map_missing'], implode(', ', $missing));
+			else
+			{
+				updateSettings(array('bssf_map_' . strtolower($object) => json_encode(array_values($map))));
+				bssf_done('mapping', 'save');
+			}
+		}
+	}
+
+	bssf_page('mapping');
 }
 
 /**

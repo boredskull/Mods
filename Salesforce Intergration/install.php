@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 if (!defined('SMF'))
 	die('Install this through the Package Manager.');

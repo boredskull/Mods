@@ -6,12 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.4.0');
+define('BSSF_VERSION', '0.5.0');
 
 // The Salesforce API version. Each one is supported for at least three years.
 define('BSSF_API', 'v67.0');

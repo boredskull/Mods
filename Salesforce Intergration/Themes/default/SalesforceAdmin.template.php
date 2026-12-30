@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -36,6 +36,42 @@ function template_bssf_hidden()
 	echo '
 			<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '">
 			<input type="hidden" name="', $context['bssf-admin_token_var'], '" value="', $context['bssf-admin_token'], '">';
+}
+
+/**
+ * A drop-down list.
+ *
+ * @param string $name Its name
+ * @param array $options Names by value
+ * @param string $chosen The one that's picked
+ * @param string $blank What to call having none
+ * @param string $label What it's for, for screen readers
+ */
+function template_bssf_select($name, $options, $chosen, $blank, $label)
+{
+	echo '<select name="', $name, '" aria-label="', $label, '">
+							<option value="">', $blank, '</option>';
+	foreach ($options as $value => $text)
+		echo '
+							<option value="', htmlspecialchars($value, ENT_QUOTES, 'UTF-8'), '"', (string) $value === (string) $chosen ? ' selected' : '', '>', $text, '</option>';
+	echo '
+						</select>';
+}
+
+/**
+ * Salesforce fields for a drop-down list.
+ *
+ * @return array Labels by name
+ */
+function bssf_field_options()
+{
+	global $context;
+
+	$options = array();
+	foreach ($context['bssf_fields'] as $name => $field)
+		$options[$name] = htmlspecialchars($field['label'] . ' (' . $name . ')', ENT_QUOTES, 'UTF-8') . ($field['required'] ? ' *' : '');
+
+	return $options;
 }
 
 /**
@@ -174,6 +210,73 @@ function template_bssf_members()
 	echo '
 	</div>';
 	template_show_list('bssf_list');
+}
+
+/**
+ * Which details go in which fields.
+ */
+function template_bssf_mapping()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'mapping" method="post" class="bssf_form">
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_mapping'], $context['bssf_object'] === '' ? '' : ': ' . $txt['bssf_object_' . strtolower($context['bssf_object'])], '</h3>
+		</div>
+		<div class="windowbg">';
+
+	if (!$context['bssf_fields'])
+		echo '
+			<p>', $context['bssf_object'] === '' ? sprintf($txt['bssf_choose_object'], $context['bssf_url'] . 'settings') : $txt['bssf_not_ready'], '</p>';
+	else
+	{
+		echo '
+			<p>', $txt['bssf_map_help'], '</p>
+			<table class="table_grid bssf_map">
+				<thead>
+					<tr class="title_bar">
+						<th class="lefttext">', $txt['bssf_map_field'], '</th>
+						<th class="lefttext">', $txt['bssf_map_source'], '</th>
+						<th class="lefttext">', $txt['bssf_map_text'], '</th>
+					</tr>
+				</thead>
+				<tbody>';
+
+		// A few empty lines to add more with.
+		$options = bssf_field_options();
+		$sources = array('text' => $txt['bssf_from_text']) + array_map(function ($name)
+		{
+			return htmlspecialchars($name, ENT_QUOTES, 'UTF-8', false);
+		}, $context['bssf_sources']);
+		$lines = array_pad($context['bssf_lines'], count($context['bssf_lines']) + 5, array('field' => '', 'source' => '', 'text' => ''));
+		foreach ($lines as $number => $line)
+		{
+			echo '
+					<tr class="windowbg">
+						<td>';
+			template_bssf_select('field[' . $number . ']', $options, $line['field'], $txt['bssf_blank'], $txt['bssf_map_field']);
+			echo '</td>
+						<td>';
+			template_bssf_select('source[' . $number . ']', $sources, $line['source'], $txt['bssf_blank'], $txt['bssf_map_source']);
+			echo '</td>
+						<td><input type="text" name="text[', $number, ']" size="25" maxlength="255" value="', htmlspecialchars($line['text'], ENT_QUOTES, 'UTF-8'), '" aria-label="', $txt['bssf_map_text'], '"></td>
+					</tr>';
+		}
+
+		echo '
+				</tbody>
+			</table>
+			<input type="submit" name="reset" value="', $txt['bssf_map_reset'], '" class="button">
+			<input type="submit" name="save" value="', $txt['save'], '" class="button">';
+		template_bssf_hidden();
+	}
+
+	echo '
+		</div>
+	</form>';
 }
 
 /**

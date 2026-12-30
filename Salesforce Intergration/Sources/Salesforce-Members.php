@@ -6,12 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.4.0
+ * @version 0.5.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 require_once(__DIR__ . '/Salesforce-Api.php');
+require_once(__DIR__ . '/Salesforce-Mapping.php');
 
 /**
  * What members become in Salesforce.
@@ -68,28 +69,6 @@ function bssf_member_where(&$values)
 }
 
 /**
- * What a member looks like in Salesforce.
- *
- * @param array $row The member
- * @param string $object Contact or Lead
- * @return array The fields
- */
-function bssf_member_record($row, $object)
-{
-	global $mbname, $modSettings, $scripturl;
-
-	$record = array(
-		'LastName' => mb_substr(bssf_plain($row['real_name']), 0, 80, 'UTF-8'),
-		'Email' => $row['email_address'],
-		'Description' => bssf_plain($mbname) . ' member: ' . $scripturl . '?action=profile;u=' . $row['id_member'],
-	);
-	if ($object === 'Lead')
-		$record['Company'] = trim($modSettings['bssf_company'] ?? '') === '' ? bssf_plain($mbname) : bssf_plain($modSettings['bssf_company']);
-
-	return $record;
-}
-
-/**
  * Sends up to 200 members. Someone who's in Salesforce already, going by
  * their email address, is linked to that record.
  *
@@ -131,9 +110,11 @@ function bssf_send_members($ids)
 	if (isset($found['error']))
 		return array_fill_keys($ids, $found);
 
-	$records = array();
-	foreach ($members as $id => $row)
-		$records[$id] = bssf_member_record($row, $object);
+	$new = array_diff_key($emails, array_filter($emails, function ($email) use ($found)
+	{
+		return isset($found[$email]);
+	}));
+	$records = bssf_map_members($object, $members, $new);
 
 	$create = $update = array();
 	foreach ($records as $id => $record)
