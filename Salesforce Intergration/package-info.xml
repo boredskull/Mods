@@ -3,15 +3,17 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>boredskull:salesforce-integration</id>
 	<name>Salesforce Integration</name>
-	<version>0.6.0</version>
+	<version>0.7.0</version>
 	<type>modification</type>
 	<install for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file">LICENSE.txt</license>
 		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Api.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Cases.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Connection.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Leads.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
@@ -34,15 +36,24 @@
 		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
 		<redirect url="?action=admin;area=salesforce" timeout="2000" />
 	</install>
-	<upgrade from="0.1.0 - 0.5.0" for="2.1 - 2.1.99">
+	<upgrade from="0.1.0 - 0.6.0" for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file">LICENSE.txt</license>
 		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Api.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Cases.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Connection.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Leads.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
@@ -65,6 +76,13 @@
 		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
 		<redirect url="?action=admin;area=salesforce" timeout="2000" />
 	</upgrade>
 	<uninstall for="2.1 - 2.1.99">
@@ -81,12 +99,21 @@
 		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<code>uninstall.php</code>
 		<database>uninstall-data.php</database>
 		<remove-file name="$sourcedir/Salesforce-Admin.php" />
 		<remove-file name="$sourcedir/Salesforce-Api.php" />
+		<remove-file name="$sourcedir/Salesforce-Cases.php" />
 		<remove-file name="$sourcedir/Salesforce-Connection.php" />
 		<remove-file name="$sourcedir/Salesforce-Hooks.php" />
+		<remove-file name="$sourcedir/Salesforce-Leads.php" />
 		<remove-file name="$sourcedir/Salesforce-Mapping.php" />
 		<remove-file name="$sourcedir/Salesforce-Members.php" />
 		<remove-file name="$sourcedir/Salesforce-Queue.php" />

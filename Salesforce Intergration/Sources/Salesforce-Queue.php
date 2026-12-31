@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -22,6 +22,9 @@ function bssf_senders()
 {
 	return array(
 		'member' => array('Salesforce-Members.php', 'bssf_send_members'),
+		'case' => array('Salesforce-Cases.php', 'bssf_send_cases'),
+		'reply' => array('Salesforce-Cases.php', 'bssf_send_replies'),
+		'lead' => array('Salesforce-Leads.php', 'bssf_send_leads'),
 	);
 }
 
@@ -113,7 +116,7 @@ function bssf_run_queue()
 		while (microtime(true) - $started < 20 && bssf_status() === 'ready')
 		{
 			$items = array_column(bssf_rows('
-				SELECT local_id, mark, tries, added
+				SELECT local_id, mark, tries, added, payload
 				FROM {db_prefix}bssf_queue
 				WHERE state = {int:waiting}
 					AND kind = {string:kind}
@@ -176,7 +179,12 @@ function bssf_settle($kind, $items, $results)
 			continue;
 		}
 
-		$tries = $item['tries'] + 1;
+		// It isn't ready to go yet, so look again in an hour.
+		if (!empty($result['wait']))
+			$result = array('message' => '', 'retry' => true);
+		else
+			$item['tries']++;
+		$tries = $item['tries'];
 		$smcFunc['db_query']('', '
 			UPDATE {db_prefix}bssf_queue
 			SET tries = {int:tries}, next_try = {int:next}, state = {int:state}, error = {string:error}
@@ -185,7 +193,7 @@ function bssf_settle($kind, $items, $results)
 				AND mark = {string:mark}',
 			array(
 				'tries' => $tries,
-				'next' => time() + 300 * pow(2, min($tries, 8)),
+				'next' => time() + ($result['message'] === '' ? 3600 : 300 * pow(2, min($tries, 8))),
 				'state' => $result['retry'] && $tries < 8 ? 0 : 1,
 				'error' => bssf_cut($result['message'], 255),
 				'kind' => $kind,

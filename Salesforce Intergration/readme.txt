@@ -1,7 +1,7 @@
 [center][img]https://boredskull.net/template/header.png[/img]
 
-[size=6][b]Salesforce Integration 0.6.0[/b][/size]
-[i]Your members, kept up to date by themselves[/i][/center]
+[size=6][b]Salesforce Integration 0.7.0[/b][/size]
+[i]Members, support topics and forms, in Salesforce[/i][/center]
 
 Salesforce Integration links your forum to a Salesforce org. This is a development version, so try it on a test forum.
 
@@ -11,18 +11,20 @@ Salesforce Integration links your forum to a Salesforce org. This is a developme
 [li][b]Secure connection[/b]: uses a Salesforce external client app, with the secret stored encrypted.[/li]
 [li][b]Members[/b]: sends them as contacts or leads, links people who are in Salesforce already, and keeps their details up to date.[/li]
 [li][b]Field mapping[/b]: choose which profile details go in which Salesforce fields, custom ones included.[/li]
+[li][b]Support cases[/b]: turns topics into cases, by board or with a button, and adds replies as comments.[/li]
+[li][b]Leads[/b]: turns forms made with Topic Forms into leads.[/li]
 [li][b]Background queue[/b]: sends everything from a scheduled task and tries again if Salesforce is busy.[/li]
 [li][b]Log and limits[/b]: records what was sent and what went wrong, and stops before using up your allowance.[/li]
 [li][b]Its own permission[/b]: let a trusted group manage it without making them full admins.[/li]
 [/list]
 
-[size=4][b]🆕 New Since 0.5.0[/b][/size]
+[size=4][b]🆕 New Since 0.6.0[/b][/size]
 [hr]
 [list]
-[li]Added a queue and a scheduled task, so nobody waits for Salesforce.[/li]
-[li]New members and changed profiles are sent by themselves.[/li]
-[li]Added "Queue everyone", which replaces sending 100 at a time.[/li]
-[li]Items that fail are tried again for about a day. The Queue page shows what was given up on and why.[/li]
+[li]Added cases from topics, by board or with a button on the topic.[/li]
+[li]Added replies as case comments: all of them, or only the ones staff pick.[/li]
+[li]Added leads from forms, using Topic Forms, with each answer mapped to a lead field.[/li]
+[li]Added the "Send topics to Salesforce" permission.[/li]
 [/list]
 
 [size=4][b]📥 Installation[/b][/size]
@@ -45,6 +47,13 @@ Install through the SMF Package Manager, then go to [b]Admin > Salesforce > Sale
 [li]Switch it on in the settings.[/li]
 [li]Choose whether members are sent as contacts or leads.[/li]
 [li]Press Queue everyone on the Members page to send the members you already have.[/li]
+[li]Choose the boards whose topics become cases, and the forms that make leads.[/li]
+[/list]
+
+[size=4][b]🔗 Integrations[/b][/size]
+[hr]
+[list]
+[li][b]Topic Forms[/b]: forms become leads.[/li]
 [/list]
 
 [size=4][b]💡 Good to Know[/b][/size]

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Added cases from topics, by board or with a button on the topic.
+- Added replies as case comments: all of them, or only the ones staff pick.
+- Added leads from forms, using Topic Forms, with each answer mapped to a lead field.
+- Added the "Send topics to Salesforce" permission.
+
 ## 0.6.0
 
 - Added a queue and a scheduled task, so nobody waits for Salesforce.

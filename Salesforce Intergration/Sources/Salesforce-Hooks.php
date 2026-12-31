@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -21,7 +21,7 @@ if (!defined('SMF'))
  */
 function bssf_admin_areas(&$areas)
 {
-	global $txt;
+	global $sourcedir, $txt;
 
 	loadLanguage('SalesforceMenu');
 	$areas['bssf'] = array(
@@ -40,6 +40,7 @@ function bssf_admin_areas(&$areas)
 					'connection' => array($txt['bssf_connection'], 'admin_forum'),
 					'members' => array($txt['bssf_members']),
 					'mapping' => array($txt['bssf_mapping']),
+					'forms' => array($txt['bssf_forms'], 'enabled' => is_file($sourcedir . '/TopicForms-Shared.php')),
 					'queue' => array($txt['bssf_queue']),
 					'log' => array($txt['bssf_log']),
 				),
@@ -69,27 +70,28 @@ function bssf_load_permissions(&$groups, &$list)
 {
 	loadLanguage('SalesforceMenu');
 	$list['membergroup']['bssf_manage'] = array(false, 'maintenance');
+	$list['membergroup']['bssf_send'] = array(false, 'maintenance');
 }
 
 /**
- * Only a full admin can hand the permission out.
+ * Only a full admin can hand the permissions out.
  */
 function bssf_illegal_permissions()
 {
 	global $context;
 
 	if (!allowedTo('admin_forum'))
-		$context['illegal_permissions'][] = 'bssf_manage';
+		array_push($context['illegal_permissions'], 'bssf_manage', 'bssf_send');
 }
 
 /**
- * Guests can never have it.
+ * Guests can never have them.
  */
 function bssf_illegal_guest_permissions()
 {
 	global $context;
 
-	$context['non_guest_permissions'][] = 'bssf_manage';
+	array_push($context['non_guest_permissions'], 'bssf_manage', 'bssf_send');
 }
 
 /**
@@ -126,6 +128,20 @@ function bssf_daily()
 			'month' => time() - 2592000,
 		)
 	);
+
+	// Topics and posts that have been deleted don't need their links.
+	foreach (array('topics' => array('id_topic', array('case', 'lead')), 'messages' => array('id_msg', array('reply', 'comment'))) as $table => $what)
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}bssf_links
+			WHERE kind IN ({array_string:kinds})
+				AND local_id NOT IN (
+					SELECT ' . $what[0] . '
+					FROM {db_prefix}' . $table . '
+				)',
+			array(
+				'kinds' => $what[1],
+			)
+		);
 }
 
 /**
@@ -224,4 +240,209 @@ function bssf_profile_save($vars, $errors, $id)
 function bssf_scheduled_tasks()
 {
 	loadLanguage('SalesforceMenu');
+}
+
+/**
+ * Whether topics in a board become cases by themselves.
+ *
+ * @param int $board The board
+ * @return bool
+ */
+function bssf_case_board($board)
+{
+	global $modSettings;
+
+	return !empty($modSettings['bssf_case_boards']) && in_array((string) $board, explode(',', $modSettings['bssf_case_boards']), true);
+}
+
+/**
+ * Queues new topics.
+ *
+ * @param array $message The first post
+ * @param array $topic The topic
+ */
+function bssf_create_topic($message, $topic)
+{
+	global $context, $modSettings, $sourcedir;
+
+	if (empty($modSettings['bssf_enabled']))
+		return;
+
+	require_once($sourcedir . '/Salesforce.php');
+	if (bssf_case_board($topic['board']))
+		bssf_enqueue('case', array($topic['id']));
+
+	if (isset($context['bssf_form']) && $context['bssf_form']['board'] === (int) $topic['board'])
+		bssf_enqueue('lead', array($topic['id']), json_encode($context['bssf_form'], JSON_INVALID_UTF8_SUBSTITUTE));
+}
+
+/**
+ * Queues replies, if they all go to Salesforce.
+ *
+ * @param array $message The reply
+ * @param array $topic The topic, with no id if it's a new one
+ */
+function bssf_create_post($message, $topic)
+{
+	global $bssf_inbound, $modSettings, $sourcedir;
+
+	if (empty($modSettings['bssf_enabled']) || empty($topic['id']) || !empty($bssf_inbound) || ($modSettings['bssf_case_replies'] ?? '') !== 'all')
+		return;
+
+	require_once($sourcedir . '/Salesforce.php');
+	if (bssf_case_board($topic['board'] ?? 0) || bssf_links('case', array($topic['id'])))
+		bssf_enqueue('reply', array($message['id']));
+}
+
+/**
+ * Queues posts when a moderator approves them.
+ *
+ * @param bool $approve Whether they were approved or not
+ * @param array $msgs The posts
+ */
+function bssf_approve_posts($approve, $msgs)
+{
+	global $modSettings, $sourcedir;
+
+	if (!$approve || !$msgs || empty($modSettings['bssf_enabled']))
+		return;
+
+	require_once($sourcedir . '/Salesforce.php');
+	$items = array('case' => array(), 'reply' => array());
+	foreach (bssf_rows('
+		SELECT m.id_msg, m.id_topic, m.id_board, t.id_first_msg, l.local_id
+		FROM {db_prefix}messages AS m
+			INNER JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic)
+			LEFT JOIN {db_prefix}bssf_links AS l ON (l.kind = {string:case} AND l.local_id = m.id_topic)
+		WHERE m.id_msg IN ({array_int:msgs})',
+		array(
+			'case' => 'case',
+			'msgs' => $msgs,
+		)
+	) as $row)
+		if (bssf_case_board($row['id_board']) || $row['local_id'])
+		{
+			if ($row['id_msg'] == $row['id_first_msg'])
+				$items['case'][] = $row['id_topic'];
+			elseif (($modSettings['bssf_case_replies'] ?? '') === 'all')
+				$items['reply'][] = $row['id_msg'];
+		}
+	foreach ($items as $kind => $ids)
+		bssf_enqueue($kind, $ids);
+}
+
+/**
+ * Topic Forms: keeps the answers until the topic has been made.
+ *
+ * @param array $answers The answers, by field
+ * @param array $form The form
+ * @param int $board The board
+ */
+function bssf_form_answers($answers, $form, $board)
+{
+	global $context, $modSettings;
+
+	$forms = json_decode($modSettings['bssf_lead_forms'] ?? '', true);
+	if (empty($modSettings['bssf_enabled']) || !isset($forms[$board]))
+		return;
+
+	$context['bssf_form'] = array('board' => (int) $board, 'answers' => array());
+	foreach ($form['fields'] as $field)
+		$context['bssf_form']['answers'][$field['key']] = array('label' => $field['label'], 'value' => $answers[$field['key']] ?? '');
+}
+
+/**
+ * Adds the page behind the buttons.
+ *
+ * @param array $actions The forum's actions
+ */
+function bssf_actions(&$actions)
+{
+	$actions['bssfcase'] = array('Salesforce-Cases.php', 'bssf_send_topic');
+}
+
+/**
+ * Adds a button to topics, or shows which case they are.
+ *
+ * @param array $buttons The moderation buttons
+ */
+function bssf_topic_button(&$buttons)
+{
+	global $context, $modSettings, $scripturl, $sourcedir, $txt;
+
+	if (empty($modSettings['bssf_enabled']) || empty($modSettings['bssf_connected']) || !allowedTo('bssf_send'))
+		return;
+
+	require_once($sourcedir . '/Salesforce.php');
+	loadLanguage('SalesforceMenu');
+	$topic = (int) $context['current_topic'];
+	$link = bssf_links('case', array($topic))[$topic] ?? null;
+
+	if (!empty($link['sf_id']))
+	{
+		$txt['bssf_case_button'] = sprintf($txt['bssf_case_is'], $link['label']);
+		$buttons['salesforce'] = array('text' => 'bssf_case_button', 'url' => 'https://' . $modSettings['bssf_domain'] . '/' . $link['sf_id'], 'custom' => 'target="_blank" rel="noopener"');
+	}
+	elseif (bssf_rows('
+		SELECT local_id
+		FROM {db_prefix}bssf_queue
+		WHERE kind = {string:case}
+			AND local_id = {int:topic}
+			AND state = {int:waiting}',
+		array(
+			'case' => 'case',
+			'topic' => $topic,
+			'waiting' => 0,
+		)
+	))
+		$buttons['salesforce'] = array('text' => 'bssf_case_waiting', 'url' => $scripturl . '?topic=' . $topic . '.0');
+	else
+		$buttons['salesforce'] = array('text' => 'bssf_case_send', 'url' => $scripturl . '?action=bssfcase;topic=' . $topic . '.0;' . $context['session_var'] . '=' . $context['session_id']);
+}
+
+/**
+ * Adds a button to replies, for picking the ones that go on the case.
+ *
+ * @param array $output The post
+ */
+function bssf_reply_button(&$output)
+{
+	global $context, $modSettings, $scripturl, $sourcedir, $txt;
+	static $sent = null;
+
+	if ($sent === false)
+		return;
+
+	if ($sent === null)
+	{
+		$sent = false;
+		if (empty($modSettings['bssf_enabled']) || ($modSettings['bssf_case_replies'] ?? '') !== 'chosen' || !allowedTo('bssf_send'))
+			return;
+
+		require_once($sourcedir . '/Salesforce.php');
+		if (empty(bssf_links('case', array($context['current_topic']))[(int) $context['current_topic']]['sf_id']))
+			return;
+
+		loadLanguage('SalesforceMenu');
+		$sent = array();
+		foreach (array('bssf_links', 'bssf_queue') as $table)
+			$sent += array_column(bssf_rows('
+				SELECT x.local_id
+				FROM {db_prefix}' . $table . ' AS x
+					INNER JOIN {db_prefix}messages AS m ON (m.id_msg = x.local_id AND m.id_topic = {int:topic})
+				WHERE x.kind IN ({array_string:kinds})',
+				array(
+					'topic' => (int) $context['current_topic'],
+					'kinds' => array('reply', 'comment'),
+				)
+			), 'local_id', 'local_id');
+	}
+
+	if ($output['id'] != $context['topic_first_message'] && !isset($sent[$output['id']]) && isset($output['quickbuttons']['more']))
+		$output['quickbuttons']['more']['bssf_reply'] = array(
+			'label' => $txt['bssf_reply_send'],
+			'href' => $scripturl . '?action=bssfcase;topic=' . $context['current_topic'] . '.0;msg=' . $output['id'] . ';' . $context['session_var'] . '=' . $context['session_id'],
+			'icon' => 'replies',
+			'show' => true,
+		);
 }

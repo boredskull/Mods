@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -308,6 +308,55 @@ function template_bssf_queue()
 		</div>
 	</form>';
 	template_show_list('bssf_list');
+}
+
+/**
+ * Which forms make leads.
+ */
+function template_bssf_forms()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'forms" method="post" class="bssf_form">';
+
+	if (!$context['bssf_fields'])
+		echo '
+		<div class="windowbg">', $context['bssf_forms'] ? $txt['bssf_not_ready'] : $txt['bssf_no_forms'], '</div>';
+	else
+	{
+		$options = bssf_field_options();
+		foreach ($context['bssf_forms'] as $board => $form)
+		{
+			echo '
+		<div class="cat_bar">
+			<h3 class="catbg">', $form['name'], '</h3>
+		</div>
+		<div class="windowbg">
+			<label><input type="checkbox" name="on[', $board, ']" value="1"', isset($context['bssf_chosen'][$board]) ? ' checked' : '', '> ', $txt['bssf_form_on'], '</label>
+			<dl class="settings">';
+			foreach ($form['fields'] as $key => $label)
+			{
+				$label = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+				echo '
+				<dt>', $label, '</dt>
+				<dd>';
+				template_bssf_select('to[' . $board . '][' . htmlspecialchars($key, ENT_QUOTES, 'UTF-8') . ']', $options, $context['bssf_chosen'][$board][$key]['field'] ?? '', $txt['bssf_form_description'], $label);
+				echo '</dd>';
+			}
+			echo '
+			</dl>
+		</div>';
+		}
+		echo '
+		<input type="submit" name="save" value="', $txt['save'], '" class="button">';
+		template_bssf_hidden();
+	}
+
+	echo '
+	</form>';
 }
 
 /**

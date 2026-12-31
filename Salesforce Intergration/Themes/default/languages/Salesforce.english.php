@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
@@ -14,6 +14,7 @@ $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
 $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
 $txt['bssf_members_desc'] = 'Send your members to Salesforce, and see how it went.';
 $txt['bssf_mapping_desc'] = 'Choose which forum details go in which Salesforce fields.';
+$txt['bssf_forms_desc'] = 'Turn forms filled in with Topic Forms into Salesforce leads.';
 $txt['bssf_queue_desc'] = 'What is waiting to be sent, and what could not be.';
 $txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
@@ -106,6 +107,8 @@ $txt['bssf_event_error'] = 'Error';
 $txt['bssf_event_pause'] = 'Paused';
 $txt['bssf_event_created'] = 'Member created';
 $txt['bssf_event_linked'] = 'Member linked';
+$txt['bssf_event_case'] = 'Case created';
+$txt['bssf_event_lead'] = 'Lead created';
 
 // Members
 $txt['bssf_member_object'] = 'Send members as';
@@ -185,3 +188,24 @@ $txt['bssf_col_tries'] = 'Tries';
 $txt['bssf_waiting'] = 'Waiting';
 $txt['bssf_failed'] = 'Failed';
 $txt['bssf_kind_member'] = 'Member %d';
+$txt['bssf_kind_case'] = 'Topic %d';
+$txt['bssf_kind_reply'] = 'Reply %d';
+$txt['bssf_kind_lead'] = 'Form in topic %d';
+
+// Cases
+$txt['bssf_cases'] = 'Cases';
+$txt['bssf_case_boards'] = 'Boards whose new topics become cases';
+$txt['bssf_case_replies'] = 'Replies to add as case comments';
+$txt['bssf_replies_none'] = 'None';
+$txt['bssf_replies_chosen'] = 'Ones that staff pick';
+$txt['bssf_replies_all'] = 'All of them';
+$txt['bssf_case_origin'] = 'Case origin';
+$txt['bssf_case_origin_help'] = 'Empty uses Web.';
+
+// Leads from forms
+$txt['bssf_leads'] = 'Leads from forms';
+$txt['bssf_lead_source'] = 'Lead source';
+$txt['bssf_lead_source_help'] = 'Empty uses Web. Choose the forms on the Lead forms page.';
+$txt['bssf_no_forms'] = 'Topic Forms has no forms switched on.';
+$txt['bssf_form_on'] = 'Make a lead when this form is filled in';
+$txt['bssf_form_description'] = '(description only)';

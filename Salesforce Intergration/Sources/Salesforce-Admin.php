@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -28,6 +28,7 @@ function bssf_admin()
 		'connection' => 'bssf_admin_connection',
 		'members' => 'bssf_admin_members',
 		'mapping' => 'bssf_admin_mapping',
+		'forms' => 'bssf_admin_forms',
 		'queue' => 'bssf_admin_queue',
 		'log' => 'bssf_admin_log',
 	);
@@ -117,6 +118,7 @@ function bssf_admin_settings()
 	global $context, $scripturl, $sourcedir, $txt;
 
 	require_once($sourcedir . '/ManageServer.php');
+	loadLanguage('ManageSettings');
 
 	// Without what it needs, it can be switched off but not on.
 	$supported = bssf_supported();
@@ -138,6 +140,12 @@ function bssf_admin_settings()
 		array('select', 'bssf_member_groups', $groups, 'multiple' => true, 'size' => min(8, count($groups)), 'subtext' => $txt['bssf_member_groups_help']),
 		array('check', 'bssf_overwrite', 'subtext' => $txt['bssf_overwrite_help']),
 		array('text', 'bssf_company', 40, 'subtext' => $txt['bssf_company_help']),
+		array('title', 'bssf_cases'),
+		array('boards', 'bssf_case_boards'),
+		array('select', 'bssf_case_replies', array('none' => $txt['bssf_replies_none'], 'chosen' => $txt['bssf_replies_chosen'], 'all' => $txt['bssf_replies_all'])),
+		array('text', 'bssf_case_origin', 20, 'subtext' => $txt['bssf_case_origin_help']),
+		array('title', 'bssf_leads'),
+		array('text', 'bssf_lead_source', 20, 'subtext' => $txt['bssf_lead_source_help']),
 		array('title', 'bssf_limits'),
 		array('int', 'bssf_max_calls', 'min' => 0, 'subtext' => $txt['bssf_max_calls_help']),
 		array('int', 'bssf_max_usage', 'min' => 1, 'max' => 100, 'subtext' => $txt['bssf_max_usage_help'], 'postinput' => '%'),
@@ -486,6 +494,9 @@ function bssf_admin_queue()
 
 				$links = array(
 					'member' => '?action=profile;u=',
+					'case' => '?topic=',
+					'lead' => '?topic=',
+					'reply' => '?msg=',
 				);
 				$name = $row['real_name'] ?? sprintf($txt['bssf_kind_' . $row['kind']] ?? '%d', $row['local_id']);
 
@@ -508,6 +519,72 @@ function bssf_admin_queue()
 		)
 	);
 	bssf_page('queue');
+}
+
+/**
+ * Topic Forms: chooses which forms make leads and where the answers go.
+ */
+function bssf_admin_forms()
+{
+	global $context, $sourcedir, $txt;
+
+	if (!is_file($sourcedir . '/TopicForms-Shared.php'))
+		redirectexit('action=admin;area=salesforce');
+
+	require_once($sourcedir . '/Salesforce-Leads.php');
+	$context['bssf_error'] = '';
+	$context['bssf_fields'] = array();
+	$context['bssf_forms'] = array();
+	$context['bssf_chosen'] = bssf_lead_forms();
+
+	foreach (bssf_rows('
+		SELECT f.id_board, f.title, f.fields_json, b.name
+		FROM {db_prefix}bstf_forms AS f
+			INNER JOIN {db_prefix}boards AS b ON (b.id_board = f.id_board)
+		WHERE f.enabled = {int:on}
+		ORDER BY b.board_order',
+		array(
+			'on' => 1,
+		)
+	) as $row)
+	{
+		$fields = json_decode($row['fields_json'], true);
+		$context['bssf_forms'][(int) $row['id_board']] = array(
+			'name' => $row['name'] . ($row['title'] === '' ? '' : ': ' . htmlspecialchars(bssf_plain($row['title']), ENT_QUOTES, 'UTF-8')),
+			'fields' => is_array($fields) ? array_column($fields, 'label', 'key') : array(),
+		);
+	}
+
+	if (bssf_status() === 'ready' && $context['bssf_forms'])
+	{
+		$answer = bssf_fields('Lead');
+		if (isset($answer['fields']))
+			$context['bssf_fields'] = $answer['fields'];
+		else
+			$context['bssf_error'] = sprintf($txt['bssf_no_fields'], htmlspecialchars(trim($answer['error'] . ' ' . $answer['message']), ENT_QUOTES, 'UTF-8'));
+	}
+
+	if ($context['bssf_fields'] && bssf_pressed('save'))
+	{
+		$chosen = array();
+		foreach ($context['bssf_forms'] as $board => $form)
+		{
+			if (empty($_POST['on'][$board]))
+				continue;
+
+			$chosen[$board] = array();
+			foreach ($form['fields'] as $key => $label)
+			{
+				$field = $_POST['to'][$board][$key] ?? '';
+				if (is_string($field) && isset($context['bssf_fields'][$field]))
+					$chosen[$board][$key] = array('field' => $field, 'type' => $context['bssf_fields'][$field]['type'], 'length' => $context['bssf_fields'][$field]['length']);
+			}
+		}
+		updateSettings(array('bssf_lead_forms' => $chosen ? json_encode($chosen, JSON_FORCE_OBJECT) : null));
+		bssf_done('forms', 'save');
+	}
+
+	bssf_page('forms');
 }
 
 /**

@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.6.0
+ * @version 0.7.0
  */
 if (!defined('SMF'))
 	die('Install this through the Package Manager.');
@@ -78,6 +78,28 @@ $smcFunc['db_create_table']('{db_prefix}bssf_queue',
 	array(),
 	'ignore'
 );
+
+// Columns that came later.
+$bssf_columns = array(
+	array('bssf_queue', array('name' => 'payload', 'type' => 'text')),
+	array('bssf_links', array('name' => 'label', 'type' => 'varchar', 'size' => 40, 'default' => '')),
+	array('bssf_links', array('name' => 'status', 'type' => 'varchar', 'size' => 80, 'default' => '')),
+);
+foreach ($bssf_columns as $bssf_column)
+{
+	$smcFunc['db_add_column']('{db_prefix}' . $bssf_column[0], $bssf_column[1], array(), 'ignore');
+
+	// PostgreSQL leaves them empty in rows that are already there.
+	if (isset($bssf_column[1]['default']))
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}' . $bssf_column[0] . '
+			SET ' . $bssf_column[1]['name'] . ' = {' . ($bssf_column[1]['type'] === 'int' ? 'int' : 'string') . ':value}
+			WHERE ' . $bssf_column[1]['name'] . ' IS NULL',
+			array(
+				'value' => $bssf_column[1]['default'],
+			)
+		);
+}
 
 $bssf_new = array();
 foreach (array(
