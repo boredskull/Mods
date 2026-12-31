@@ -1,7 +1,7 @@
 [center][img]https://boredskull.net/template/header.png[/img]
 
-[size=6][b]Salesforce Integration 0.5.0[/b][/size]
-[i]Your members, in the right fields[/i][/center]
+[size=6][b]Salesforce Integration 0.6.0[/b][/size]
+[i]Your members, kept up to date by themselves[/i][/center]
 
 Salesforce Integration links your forum to a Salesforce org. This is a development version, so try it on a test forum.
 
@@ -9,18 +9,20 @@ Salesforce Integration links your forum to a Salesforce org. This is a developme
 [hr]
 [list]
 [li][b]Secure connection[/b]: uses a Salesforce external client app, with the secret stored encrypted.[/li]
-[li][b]Members[/b]: sends them as contacts or leads, and links people who are in Salesforce already.[/li]
+[li][b]Members[/b]: sends them as contacts or leads, links people who are in Salesforce already, and keeps their details up to date.[/li]
 [li][b]Field mapping[/b]: choose which profile details go in which Salesforce fields, custom ones included.[/li]
+[li][b]Background queue[/b]: sends everything from a scheduled task and tries again if Salesforce is busy.[/li]
 [li][b]Log and limits[/b]: records what was sent and what went wrong, and stops before using up your allowance.[/li]
 [li][b]Its own permission[/b]: let a trusted group manage it without making them full admins.[/li]
 [/list]
 
-[size=4][b]🆕 New Since 0.4.0[/b][/size]
+[size=4][b]🆕 New Since 0.5.0[/b][/size]
 [hr]
 [list]
-[li]Added field mapping for contacts and leads, with the fields read from your own org.[/li]
-[li]Custom profile fields and fixed text can be mapped too.[/li]
-[li]Dates, numbers, tick boxes and text lengths are made to fit the field.[/li]
+[li]Added a queue and a scheduled task, so nobody waits for Salesforce.[/li]
+[li]New members and changed profiles are sent by themselves.[/li]
+[li]Added "Queue everyone", which replaces sending 100 at a time.[/li]
+[li]Items that fail are tried again for about a day. The Queue page shows what was given up on and why.[/li]
 [/list]
 
 [size=4][b]📥 Installation[/b][/size]
@@ -42,6 +44,7 @@ Install through the SMF Package Manager, then go to [b]Admin > Salesforce > Sale
 [li]Try it with a sandbox or a Developer Edition org first.[/li]
 [li]Switch it on in the settings.[/li]
 [li]Choose whether members are sent as contacts or leads.[/li]
+[li]Press Queue everyone on the Members page to send the members you already have.[/li]
 [/list]
 
 [size=4][b]💡 Good to Know[/b][/size]
@@ -50,6 +53,7 @@ Install through the SMF Package Manager, then go to [b]Admin > Salesforce > Sale
 [li]Members are matched by email address. If several records share one, the oldest is used.[/li]
 [li]Someone deleted in Salesforce stays deleted. The forum won't make them again.[/li]
 [li]Changing the My Domain address to another org forgets what was linked in the old one.[/li]
+[li]It works through SMF scheduled tasks, so a very quiet forum may need a real cron job.[/li]
 [li]Your Salesforce edition has to include API access.[/li]
 [li]This is an independent mod. It isn't made or endorsed by Salesforce.[/li]
 [/list]

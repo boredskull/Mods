@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.5.0
+ * @version 0.6.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
@@ -14,6 +14,7 @@ $txt['bssf_settings_desc'] = 'Choose how your forum works with Salesforce.';
 $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
 $txt['bssf_members_desc'] = 'Send your members to Salesforce, and see how it went.';
 $txt['bssf_mapping_desc'] = 'Choose which forum details go in which Salesforce fields.';
+$txt['bssf_queue_desc'] = 'What is waiting to be sent, and what could not be.';
 $txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
 // Status
@@ -122,13 +123,13 @@ $txt['bssf_not_ready'] = 'This needs the integration to be switched on and conne
 $txt['bssf_member_counts'] = '%1$s of %2$s members are linked';
 $txt['bssf_send_one'] = 'Send one member:';
 $txt['bssf_send'] = 'Send';
-$txt['bssf_send_more'] = 'Send the next 100';
-$txt['bssf_send_more_help'] = 'Members who are in Salesforce already are matched by email address.';
+$txt['bssf_send_all'] = 'Queue everyone';
+$txt['bssf_send_all_help'] = 'They go in the background. Members who are in Salesforce already are matched by email address.';
 $txt['bssf_no_member'] = 'No member has that name.';
 $txt['bssf_not_eligible'] = 'That member can\'t be sent. They may not be activated, may be banned, or may not be in a chosen group.';
 $txt['bssf_send_failed'] = 'Salesforce refused: %s';
 $txt['bssf_did_send_one'] = 'Sent.';
-$txt['bssf_did_send_more'] = 'Sent. Anyone Salesforce refused is listed first.';
+$txt['bssf_did_send_all'] = 'Everyone who can be sent is in the queue.';
 $txt['bssf_none_members'] = 'Nobody has been sent yet.';
 $txt['bssf_col_member'] = 'Member';
 $txt['bssf_col_record'] = 'Salesforce record';
@@ -167,3 +168,20 @@ $txt['bssf_from_registered'] = 'Date registered';
 $txt['bssf_from_last_login'] = 'Last visit';
 $txt['bssf_from_group'] = 'Membergroup';
 $txt['bssf_from_field'] = 'Profile field: %s';
+
+// Queue
+$txt['bssf_queue_counts'] = '%1$s waiting, %2$s failed';
+$txt['bssf_queue_help'] = 'A scheduled task sends them every five minutes. Anything that fails is tried again for about a day, unless Salesforce says it never will work.';
+$txt['bssf_run'] = 'Send now';
+$txt['bssf_retry'] = 'Try the failed ones again';
+$txt['bssf_clear_failed'] = 'Remove the failed ones';
+$txt['bssf_did_run'] = 'Done. Anything still listed has to wait or was refused.';
+$txt['bssf_did_busy'] = 'The scheduled task is sending them now. Try again in a minute.';
+$txt['bssf_did_retry'] = 'They will be tried again.';
+$txt['bssf_none_queue'] = 'Nothing is waiting.';
+$txt['bssf_col_item'] = 'Item';
+$txt['bssf_col_added'] = 'Added';
+$txt['bssf_col_tries'] = 'Tries';
+$txt['bssf_waiting'] = 'Waiting';
+$txt['bssf_failed'] = 'Failed';
+$txt['bssf_kind_member'] = 'Member %d';

@@ -6,12 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.5.0
+ * @version 0.6.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.5.0');
+define('BSSF_VERSION', '0.6.0');
 
 // The Salesforce API version. Each one is supported for at least three years.
 define('BSSF_API', 'v67.0');
@@ -193,4 +193,27 @@ function bssf_save_link($kind, $id, $set, $exists)
 			'link_id' => (int) $id,
 		)
 	);
+}
+
+/**
+ * Puts items in the queue. Something that's waiting already is only sent once.
+ *
+ * @param string $kind 'member' and so on
+ * @param array $ids The forum's ids
+ */
+function bssf_enqueue($kind, $ids)
+{
+	global $smcFunc;
+
+	$rows = array();
+	foreach (array_unique(array_map('intval', (array) $ids)) as $id)
+		if ($id > 0)
+			$rows[] = array($kind, $id, time(), 0, 0, 0, bin2hex(random_bytes(8)), '');
+
+	foreach (array_chunk($rows, 200) as $some)
+		$smcFunc['db_insert']('replace', '{db_prefix}bssf_queue',
+			array('kind' => 'string-10', 'local_id' => 'int', 'added' => 'int', 'next_try' => 'int', 'tries' => 'int', 'state' => 'int', 'mark' => 'string-16', 'error' => 'string-255'),
+			$some,
+			array('kind', 'local_id')
+		);
 }

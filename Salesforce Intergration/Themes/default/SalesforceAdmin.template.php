@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.5.0
+ * @version 0.6.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -198,8 +198,8 @@ function template_bssf_members()
 				<input type="submit" name="send_one" value="', $txt['bssf_send'], '" class="button floatnone">
 			</p>
 			<p>
-				<input type="submit" name="send_more" value="', $txt['bssf_send_more'], '" class="button floatnone">
-				<span class="smalltext">', $txt['bssf_send_more_help'], '</span>
+				<input type="submit" name="send_all" value="', $txt['bssf_send_all'], '" class="button floatnone">
+				<span class="smalltext">', $txt['bssf_send_all_help'], '</span>
 			</p>';
 			template_bssf_hidden();
 			echo '
@@ -277,6 +277,37 @@ function template_bssf_mapping()
 	echo '
 		</div>
 	</form>';
+}
+
+/**
+ * What's waiting to be sent.
+ */
+function template_bssf_queue()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'queue" method="post" class="bssf_form">
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_queue'], '</h3>
+		</div>
+		<div class="windowbg">
+			<p class="bssf_state">', sprintf($txt['bssf_queue_counts'], comma_format($context['bssf_queue']['waiting']), comma_format($context['bssf_queue']['failed'])), '</p>
+			<p>', $txt['bssf_queue_help'], '</p>
+			<p>', $context['bssf_ready'] && $context['bssf_queue']['waiting'] ? '
+				<input type="submit" name="run" value="' . $txt['bssf_run'] . '" class="button floatnone">' : '', $context['bssf_queue']['failed'] ? '
+				<input type="submit" name="retry" value="' . $txt['bssf_retry'] . '" class="button floatnone">
+				<input type="submit" name="clear" value="' . $txt['bssf_clear_failed'] . '" class="button floatnone you_sure">' : '', '
+			</p>';
+
+	template_bssf_hidden();
+
+	echo '
+		</div>
+	</form>';
+	template_show_list('bssf_list');
 }
 
 /**

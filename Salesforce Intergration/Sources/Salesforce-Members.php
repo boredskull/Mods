@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.5.0
+ * @version 0.6.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -217,23 +217,60 @@ function bssf_member_counts()
 }
 
 /**
- * The next members who haven't been sent.
- *
- * @param int $limit How many
- * @return array Their ids
+ * Queues members who have joined since the last look. SMF doesn't tell mods
+ * about every one, such as those an admin adds.
  */
-function bssf_next_members($limit)
+function bssf_find_members()
 {
-	$values = array('kind' => 'member', 'object' => bssf_member_object(), 'limit' => $limit);
+	global $modSettings;
 
-	return array_map('intval', array_column(bssf_rows('
-		SELECT mem.id_member
-		FROM {db_prefix}members AS mem
-			LEFT JOIN {db_prefix}bssf_links AS l ON (l.kind = {string:kind} AND l.local_id = mem.id_member AND l.object = {string:object})
-		WHERE l.local_id IS NULL
-			AND ' . bssf_member_where($values) . '
-		ORDER BY mem.id_member
+	if (bssf_member_object() === '')
+		return;
+
+	if (!isset($modSettings['bssf_last_member']))
+	{
+		list ($row) = bssf_rows('
+			SELECT MAX(id_member) AS newest
+			FROM {db_prefix}members'
+		);
+		updateSettings(array('bssf_last_member' => $row['newest']));
+		return;
+	}
+
+	$ids = array_map('intval', array_column(bssf_rows('
+		SELECT id_member
+		FROM {db_prefix}members
+		WHERE id_member > {int:last}
+		ORDER BY id_member
 		LIMIT {int:limit}',
-		$values
+		array(
+			'last' => (int) $modSettings['bssf_last_member'],
+			'limit' => 500,
+		)
 	), 'id_member'));
+	if ($ids)
+	{
+		bssf_enqueue('member', $ids);
+		updateSettings(array('bssf_last_member' => (string) max($ids)));
+	}
+}
+
+/**
+ * Queues every member who can be sent and isn't waiting already.
+ */
+function bssf_queue_everyone()
+{
+	global $smcFunc;
+
+	$values = array('kind' => 'member', 'mark' => 'all', 'now' => time(), 'blank' => '');
+	$smcFunc['db_query']('', '
+		INSERT INTO {db_prefix}bssf_queue
+			(kind, local_id, added, next_try, tries, state, mark, error)
+		SELECT {string:kind}, mem.id_member, {int:now}, 0, 0, 0, {string:mark}, {string:blank}
+		FROM {db_prefix}members AS mem
+			LEFT JOIN {db_prefix}bssf_queue AS q ON (q.kind = {string:kind} AND q.local_id = mem.id_member)
+		WHERE q.local_id IS NULL
+			AND ' . bssf_member_where($values),
+		$values
+	);
 }

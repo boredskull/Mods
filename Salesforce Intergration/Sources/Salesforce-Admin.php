@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.5.0
+ * @version 0.6.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -28,6 +28,7 @@ function bssf_admin()
 		'connection' => 'bssf_admin_connection',
 		'members' => 'bssf_admin_members',
 		'mapping' => 'bssf_admin_mapping',
+		'queue' => 'bssf_admin_queue',
 		'log' => 'bssf_admin_log',
 	);
 	$page = isset($_REQUEST['sa'], $pages[$_REQUEST['sa']]) ? $_REQUEST['sa'] : 'overview';
@@ -286,10 +287,10 @@ function bssf_admin_members()
 				$context['bssf_error'] = sprintf($txt['bssf_send_failed'], htmlspecialchars($result['message'], ENT_QUOTES, 'UTF-8'));
 		}
 	}
-	if ($ready && bssf_pressed('send_more'))
+	if ($ready && bssf_pressed('send_all'))
 	{
-		bssf_send_members(bssf_next_members(100));
-		bssf_done('members', 'send_more');
+		bssf_queue_everyone();
+		bssf_done('members', 'send_all');
 	}
 
 	$context['bssf_ready'] = $ready;
@@ -414,6 +415,99 @@ function bssf_admin_mapping()
 	}
 
 	bssf_page('mapping');
+}
+
+/**
+ * Shows what's waiting and what was given up on.
+ */
+function bssf_admin_queue()
+{
+	global $context, $smcFunc, $sourcedir, $txt;
+
+	require_once($sourcedir . '/Salesforce-Queue.php');
+	if (bssf_pressed('run'))
+	{
+		$did = 'busy';
+		if (bssf_status() === 'ready' && bssf_lock())
+		{
+			try
+			{
+				bssf_run_queue();
+			}
+			finally
+			{
+				bssf_unlock();
+			}
+			$did = 'run';
+		}
+		bssf_done('queue', $did);
+	}
+	if (bssf_pressed('retry'))
+	{
+		$smcFunc['db_query']('', '
+			UPDATE {db_prefix}bssf_queue
+			SET state = {int:waiting}, tries = {int:some}, next_try = {int:now}
+			WHERE state = {int:failed}',
+			array(
+				'waiting' => 0,
+				'some' => 1,
+				'now' => 0,
+				'failed' => 1,
+			)
+		);
+		bssf_done('queue', 'retry');
+	}
+	if (bssf_pressed('clear'))
+	{
+		$smcFunc['db_query']('', '
+			DELETE FROM {db_prefix}bssf_queue
+			WHERE state = {int:failed}',
+			array(
+				'failed' => 1,
+			)
+		);
+		bssf_done('queue', 'clear');
+	}
+
+	$context['bssf_queue'] = bssf_queue_counts();
+	$context['bssf_ready'] = bssf_status() === 'ready';
+	bssf_list('queue', $txt['bssf_none_queue'], '
+		FROM {db_prefix}bssf_queue AS q
+			LEFT JOIN {db_prefix}members AS mem ON (q.kind = {string:member} AND mem.id_member = q.local_id)',
+		'q.*, mem.real_name',
+		'q.state DESC, q.next_try, q.added, q.local_id',
+		array(
+			'member' => 'member',
+		),
+		array(
+			'bssf_col_item' => function ($row)
+			{
+				global $scripturl, $txt;
+
+				$links = array(
+					'member' => '?action=profile;u=',
+				);
+				$name = $row['real_name'] ?? sprintf($txt['bssf_kind_' . $row['kind']] ?? '%d', $row['local_id']);
+
+				return isset($links[$row['kind']]) ? '<a href="' . $scripturl . $links[$row['kind']] . $row['local_id'] . '">' . $name . '</a>' : $name;
+			},
+			'bssf_col_added' => function ($row)
+			{
+				return timeformat($row['added']);
+			},
+			'bssf_col_tries' => function ($row)
+			{
+				return (int) $row['tries'];
+			},
+			'bssf_col_state' => function ($row)
+			{
+				global $txt;
+
+				return $txt[$row['state'] ? 'bssf_failed' : 'bssf_waiting'] . ($row['error'] === '' ? '' : '<br><span class="smalltext">' . htmlspecialchars($row['error'], ENT_QUOTES, 'UTF-8') . '</span>');
+			},
+		)
+	);
+	bssf_page('queue');
 }
 
 /**

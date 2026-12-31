@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Added a queue and a scheduled task, so nobody waits for Salesforce.
+- New members and changed profiles are sent by themselves.
+- Added "Queue everyone", which replaces sending 100 at a time.
+- Items that fail are tried again for about a day. The Queue page shows what was given up on and why.
+
 ## 0.5.0
 
 - Added field mapping for contacts and leads, with the fields read from your own org.
