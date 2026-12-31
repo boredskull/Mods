@@ -1,53 +1,156 @@
 <?xml version="1.0"?>
 <!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
-	<id>boredskull:simple-crm-pro</id>
-	<name>Simple CRM Pro</name>
-	<version>0.1.0</version>
+	<id>boredskull:salesforce-integration</id>
+	<name>Salesforce Integration</name>
+	<version>0.9.0</version>
 	<type>modification</type>
 	<install for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file">LICENSE.txt</license>
-		<require-file name="Sources/SimpleCRM-Admin.php" destination="$sourcedir" />
-		<require-file name="Sources/SimpleCRM-Contacts.php" destination="$sourcedir" />
-		<require-file name="Sources/SimpleCRM-Hooks.php" destination="$sourcedir" />
-		<require-file name="Sources/SimpleCRM-Pages.php" destination="$sourcedir" />
-		<require-file name="Sources/SimpleCRM.php" destination="$sourcedir" />
-		<require-file name="Themes/default/SimpleCRM.template.php" destination="$themedir" />
-		<require-file name="Themes/default/css/simplecrm.css" destination="$themedir/css" />
-		<require-file name="Themes/default/languages/SimpleCRM.english.php" destination="$languagedir" />
-		<require-file name="Themes/default/languages/SimpleCRMMenu.english.php" destination="$languagedir" />
+		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Api.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Cases.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Connection.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Leads.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Privacy.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-SignIn.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Updates.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce.php" destination="$sourcedir" />
+		<require-file name="salesforce-signin.php" destination="$boarddir" />
+		<require-file name="Themes/default/Salesforce.template.php" destination="$themedir" />
+		<require-file name="Themes/default/SalesforceAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/salesforce.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/Salesforce.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SalesforceMenu.english.php" destination="$languagedir" />
 		<database>install.php</database>
-		<hook hook="integrate_actions" function="bscr_actions" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_menu_buttons" function="bscr_menu_buttons" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_admin_areas" function="bscr_admin_areas" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_load_permissions" function="bscr_load_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_load_illegal_permissions" function="bscr_illegal_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="bscr_illegal_guest_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_helpadmin" function="bscr_helpadmin" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_credits" function="bscr_credits" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<hook hook="integrate_delete_members" function="bscr_delete_members" file="$sourcedir/SimpleCRM-Hooks.php" />
-		<redirect url="?action=admin;area=simplecrm" timeout="2000" />
+		<hook hook="integrate_admin_areas" function="bssf_admin_areas" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bssf_menu_buttons" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bssf_load_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_permissions" function="bssf_illegal_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bssf_illegal_guest_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_helpadmin" function="bssf_helpadmin" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_credits" function="bssf_credits" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_daily_maintenance" function="bssf_daily" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_delete_members" function="bssf_delete_members" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_activate" function="bssf_activate" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_profile_areas" function="bssf_profile_areas" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bsar_triggers" function="bssf_triggers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_skull_store_order_paid" function="bssf_order_paid" file="$sourcedir/Salesforce-Hooks.php" />
+		<redirect url="?action=admin;area=salesforce" timeout="2000" />
 	</install>
+	<upgrade from="0.1.0 - 0.8.0" for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Api.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Cases.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Connection.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Ecosystem.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Leads.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Privacy.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-SignIn.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Updates.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce.php" destination="$sourcedir" />
+		<require-file name="salesforce-signin.php" destination="$boarddir" />
+		<require-file name="Themes/default/Salesforce.template.php" destination="$themedir" />
+		<require-file name="Themes/default/SalesforceAdmin.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/salesforce.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/Salesforce.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SalesforceMenu.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_admin_areas" function="bssf_admin_areas" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bssf_menu_buttons" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bssf_load_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_permissions" function="bssf_illegal_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bssf_illegal_guest_permissions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_helpadmin" function="bssf_helpadmin" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_credits" function="bssf_credits" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_daily_maintenance" function="bssf_daily" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_delete_members" function="bssf_delete_members" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_activate" function="bssf_activate" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_profile_areas" function="bssf_profile_areas" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_bsar_triggers" function="bssf_triggers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_skull_store_order_paid" function="bssf_order_paid" file="$sourcedir/Salesforce-Hooks.php" />
+		<redirect url="?action=admin;area=salesforce" timeout="2000" />
+	</upgrade>
 	<uninstall for="2.1 - 2.1.99">
-		<hook hook="integrate_actions" function="bscr_actions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_menu_buttons" function="bscr_menu_buttons" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_admin_areas" function="bscr_admin_areas" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_load_permissions" function="bscr_load_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_load_illegal_permissions" function="bscr_illegal_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_load_illegal_guest_permissions" function="bscr_illegal_guest_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_helpadmin" function="bscr_helpadmin" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_credits" function="bscr_credits" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
-		<hook hook="integrate_delete_members" function="bscr_delete_members" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bssf_admin_areas" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="bssf_menu_buttons" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="bssf_load_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_permissions" function="bssf_illegal_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bssf_illegal_guest_permissions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_helpadmin" function="bssf_helpadmin" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_credits" function="bssf_credits" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_daily_maintenance" function="bssf_daily" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="bssf_delete_members" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_activate" function="bssf_activate" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_change_member_data" function="bssf_change_member" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_profile_save" function="bssf_profile_save" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_manage_scheduled_tasks" function="bssf_scheduled_tasks" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_actions" function="bssf_actions" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_create_topic" function="bssf_create_topic" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_after_create_post" function="bssf_create_post" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_after_approve_posts" function="bssf_approve_posts" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_profile_areas" function="bssf_profile_areas" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_bsar_triggers" function="bssf_triggers" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_skull_store_order_paid" function="bssf_order_paid" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<code>uninstall.php</code>
 		<database>uninstall-data.php</database>
-		<remove-file name="$sourcedir/SimpleCRM-Admin.php" />
-		<remove-file name="$sourcedir/SimpleCRM-Contacts.php" />
-		<remove-file name="$sourcedir/SimpleCRM-Hooks.php" />
-		<remove-file name="$sourcedir/SimpleCRM-Pages.php" />
-		<remove-file name="$sourcedir/SimpleCRM.php" />
-		<remove-file name="$themedir/SimpleCRM.template.php" />
-		<remove-file name="$themedir/css/simplecrm.css" />
-		<remove-file name="$languagedir/SimpleCRM.english.php" />
-		<remove-file name="$languagedir/SimpleCRMMenu.english.php" />
+		<remove-file name="$sourcedir/Salesforce-Admin.php" />
+		<remove-file name="$sourcedir/Salesforce-Api.php" />
+		<remove-file name="$sourcedir/Salesforce-Cases.php" />
+		<remove-file name="$sourcedir/Salesforce-Connection.php" />
+		<remove-file name="$sourcedir/Salesforce-Ecosystem.php" />
+		<remove-file name="$sourcedir/Salesforce-Hooks.php" />
+		<remove-file name="$sourcedir/Salesforce-Leads.php" />
+		<remove-file name="$sourcedir/Salesforce-Mapping.php" />
+		<remove-file name="$sourcedir/Salesforce-Members.php" />
+		<remove-file name="$sourcedir/Salesforce-Privacy.php" />
+		<remove-file name="$sourcedir/Salesforce-Queue.php" />
+		<remove-file name="$sourcedir/Salesforce-SignIn.php" />
+		<remove-file name="$sourcedir/Salesforce-Updates.php" />
+		<remove-file name="$sourcedir/Salesforce.php" />
+		<remove-file name="$boarddir/salesforce-signin.php" />
+		<remove-file name="$themedir/Salesforce.template.php" />
+		<remove-file name="$themedir/SalesforceAdmin.template.php" />
+		<remove-file name="$themedir/css/salesforce.css" />
+		<remove-file name="$languagedir/Salesforce.english.php" />
+		<remove-file name="$languagedir/SalesforceMenu.english.php" />
 	</uninstall>
 </package-info>

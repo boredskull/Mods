@@ -1,0 +1,21 @@
+#bssf_status .bssf_state { font-size: 1.3em; font-weight: bold; margin: 0 0 .3em; }
+#bssf_status .button { display: inline-block; margin: .8em 0 0; }
+#bssf_server dd { font-weight: bold; }
+#bssf_server .bssf_yes::before { content: "\2714\00a0"; color: #2e7d32; }
+#bssf_server .bssf_no::before { content: "\2716\00a0"; color: #c62828; }
+.bssf_form .bssf_state { font-size: 1.2em; font-weight: bold; margin: 0 0 .3em; }
+.bssf_form .button.floatnone { display: inline-block; }
+.bssf_form input[type=text], .bssf_form input[type=password], .bssf_form select { max-width: 100%; box-sizing: border-box; }
+.bssf_steps { list-style: decimal; padding-left: 1.6em; }
+.bssf_steps li { margin: .4em 0; }
+#bssf_list .bssf_no { color: #c62828; font-weight: bold; }
+#bssf_list td { overflow-wrap: anywhere; }
+.bssf_map { margin: .6em 0; }
+.bssf_map select, .bssf_map input[type=text] { width: 100%; }
+@media (max-width: 720px) {
+	.bssf_map thead { display: none; }
+	.bssf_map tr, .bssf_map td { display: block; }
+	.bssf_map td { padding: .2em .5em; }
+}
+.bssf_picks { list-style: none; padding: 0; margin: .6em 0; }
+.bssf_picks li { margin: .3em 0; }
