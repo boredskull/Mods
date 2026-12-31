@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>boredskull:simple-crm-pro</id>
+	<name>Simple CRM Pro</name>
+	<version>0.1.0</version>
+	<type>modification</type>
+	<install for="2.1 - 2.1.99">
+		<readme type="file" parsebbc="true">readme.txt</readme>
+		<license type="file">LICENSE.txt</license>
+		<require-file name="Sources/SimpleCRM-Admin.php" destination="$sourcedir" />
+		<require-file name="Sources/SimpleCRM-Contacts.php" destination="$sourcedir" />
+		<require-file name="Sources/SimpleCRM-Hooks.php" destination="$sourcedir" />
+		<require-file name="Sources/SimpleCRM-Pages.php" destination="$sourcedir" />
+		<require-file name="Sources/SimpleCRM.php" destination="$sourcedir" />
+		<require-file name="Themes/default/SimpleCRM.template.php" destination="$themedir" />
+		<require-file name="Themes/default/css/simplecrm.css" destination="$themedir/css" />
+		<require-file name="Themes/default/languages/SimpleCRM.english.php" destination="$languagedir" />
+		<require-file name="Themes/default/languages/SimpleCRMMenu.english.php" destination="$languagedir" />
+		<database>install.php</database>
+		<hook hook="integrate_actions" function="bscr_actions" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_menu_buttons" function="bscr_menu_buttons" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_admin_areas" function="bscr_admin_areas" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_load_permissions" function="bscr_load_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_load_illegal_permissions" function="bscr_illegal_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bscr_illegal_guest_permissions" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_helpadmin" function="bscr_helpadmin" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_credits" function="bscr_credits" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<hook hook="integrate_delete_members" function="bscr_delete_members" file="$sourcedir/SimpleCRM-Hooks.php" />
+		<redirect url="?action=admin;area=simplecrm" timeout="2000" />
+	</install>
+	<uninstall for="2.1 - 2.1.99">
+		<hook hook="integrate_actions" function="bscr_actions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_menu_buttons" function="bscr_menu_buttons" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_admin_areas" function="bscr_admin_areas" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_permissions" function="bscr_load_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_permissions" function="bscr_illegal_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_illegal_guest_permissions" function="bscr_illegal_guest_permissions" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_helpadmin" function="bscr_helpadmin" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_credits" function="bscr_credits" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<hook hook="integrate_delete_members" function="bscr_delete_members" file="$sourcedir/SimpleCRM-Hooks.php" reverse="true" />
+		<database>uninstall-data.php</database>
+		<remove-file name="$sourcedir/SimpleCRM-Admin.php" />
+		<remove-file name="$sourcedir/SimpleCRM-Contacts.php" />
+		<remove-file name="$sourcedir/SimpleCRM-Hooks.php" />
+		<remove-file name="$sourcedir/SimpleCRM-Pages.php" />
+		<remove-file name="$sourcedir/SimpleCRM.php" />
+		<remove-file name="$themedir/SimpleCRM.template.php" />
+		<remove-file name="$themedir/css/simplecrm.css" />
+		<remove-file name="$languagedir/SimpleCRM.english.php" />
+		<remove-file name="$languagedir/SimpleCRMMenu.english.php" />
+	</uninstall>
+</package-info>

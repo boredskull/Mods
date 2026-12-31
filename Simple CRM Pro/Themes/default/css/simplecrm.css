@@ -1,0 +1,25 @@
+#bscr .bscr_tabs { display: flex; flex-wrap: wrap; gap: .3em; margin: 0 0 .8em; }
+#bscr .bscr_tabs a { padding: .35em .8em; border-radius: 4px; }
+#bscr .bscr_tabs a:hover, #bscr .bscr_tabs a:focus { background: rgba(127, 127, 127, .18); text-decoration: none; }
+#bscr .bscr_tabs a.active { background: #557ea0; color: #fff; }
+#bscr .bscr_heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5em; margin: .4em 0 .8em; }
+#bscr .bscr_heading h2 { font-size: 1.4em; margin: 0; overflow-wrap: anywhere; }
+#bscr .button { float: none; display: inline-block; margin: 0 .2em .2em 0; }
+#bscr .bscr_actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3em; margin: .6em 0; }
+#bscr input[type=text], #bscr input[type=email], #bscr input[type=number], #bscr select, #bscr textarea { max-width: 100%; box-sizing: border-box; }
+#bscr dl.settings input[type=text], #bscr dl.settings input[type=email], #bscr textarea { width: 100%; }
+#bscr .bscr_filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7em; }
+#bscr .bscr_filter label span { display: block; font-size: .85em; }
+#bscr .bscr_table { margin: 0 0 .8em; }
+#bscr .bscr_table th { text-align: left; }
+#bscr .bscr_table td { overflow-wrap: anywhere; }
+#bscr .bscr_facts { display: grid; grid-template-columns: minmax(7em, auto) 1fr; gap: .3em .8em; }
+#bscr .bscr_facts dt { font-weight: bold; }
+#bscr .bscr_facts dd { margin: 0; overflow-wrap: anywhere; }
+#bscr .bscr_hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 720px) {
+	#bscr .bscr_table thead { display: none; }
+	#bscr .bscr_table tr, #bscr .bscr_table td { display: block; }
+	#bscr .bscr_table td { padding: .2em .4em; border: 0; }
+	#bscr .bscr_table td[data-label]:not([data-label=""]):not(:empty)::before { content: attr(data-label) ": "; font-size: .85em; opacity: .75; }
+}
