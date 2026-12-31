@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -69,9 +69,10 @@ function bssf_map($object)
  * The fields the forum is allowed to fill in, straight from Salesforce.
  *
  * @param string $object Contact or Lead
+ * @param bool $all Include the ones that can only be read
  * @return array fields by name, or error and message
  */
-function bssf_fields($object)
+function bssf_fields($object, $all = false)
 {
 	$answer = bssf_call('GET', 'sobjects/' . $object . '/describe');
 	if (!$answer['ok'])
@@ -80,7 +81,7 @@ function bssf_fields($object)
 	$fields = array();
 	foreach ($answer['data']['fields'] ?? array() as $field)
 	{
-		if ((empty($field['createable']) || empty($field['updateable'])) || in_array($field['type'], array('reference', 'base64', 'address', 'location', 'encryptedstring'), true))
+		if ((!$all && (empty($field['createable']) || empty($field['updateable']))) || in_array($field['type'], array('reference', 'base64', 'address', 'location', 'encryptedstring'), true))
 			continue;
 
 		$fields[$field['name']] = array(
@@ -90,6 +91,12 @@ function bssf_fields($object)
 			'required' => empty($field['nillable']) && empty($field['defaultedOnCreate']),
 		);
 	}
+
+	// A few things about the account are worth having too.
+	if ($all && $object === 'Contact')
+		foreach (array('Name', 'Type', 'Industry', 'AccountNumber') as $name)
+			$fields['Account.' . $name] = array('label' => 'Account: ' . $name, 'type' => 'string', 'length' => 255, 'required' => false);
+	unset($fields['Id']);
 	uasort($fields, function ($a, $b)
 	{
 		return strcasecmp($a['label'], $b['label']);

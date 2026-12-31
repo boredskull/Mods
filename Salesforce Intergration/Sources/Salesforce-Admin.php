@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -29,6 +29,7 @@ function bssf_admin()
 		'members' => 'bssf_admin_members',
 		'mapping' => 'bssf_admin_mapping',
 		'forms' => 'bssf_admin_forms',
+		'people' => 'bssf_admin_people',
 		'queue' => 'bssf_admin_queue',
 		'log' => 'bssf_admin_log',
 	);
@@ -144,6 +145,11 @@ function bssf_admin_settings()
 		array('boards', 'bssf_case_boards'),
 		array('select', 'bssf_case_replies', array('none' => $txt['bssf_replies_none'], 'chosen' => $txt['bssf_replies_chosen'], 'all' => $txt['bssf_replies_all'])),
 		array('text', 'bssf_case_origin', 20, 'subtext' => $txt['bssf_case_origin_help']),
+		array('check', 'bssf_post_comments', 'subtext' => $txt['bssf_post_comments_help']),
+		array('check', 'bssf_post_status'),
+		array('check', 'bssf_lock_closed', 'subtext' => $txt['bssf_lock_closed_help']),
+		array('text', 'bssf_poster', 30, 'subtext' => $txt['bssf_poster_help']),
+		array('int', 'bssf_case_minutes', 'min' => 5, 'max' => 1440, 'postinput' => $txt['bssf_minutes']),
 		array('title', 'bssf_leads'),
 		array('text', 'bssf_lead_source', 20, 'subtext' => $txt['bssf_lead_source_help']),
 		array('title', 'bssf_limits'),
@@ -249,6 +255,24 @@ function bssf_admin_connection()
 function bssf_forget_links()
 {
 	global $smcFunc;
+	global $sourcedir;
+
+	require_once($sourcedir . '/Salesforce-Updates.php');
+	foreach (bssf_rows('
+		SELECT local_id, extra
+		FROM {db_prefix}bssf_links
+		WHERE kind = {string:kind}
+			AND extra != {string:blank}',
+		array(
+			'kind' => 'member',
+			'blank' => '',
+		)
+	) as $row)
+		bssf_change_groups((int) $row['local_id'], array(), array_map('intval', explode(',', $row['extra'])));
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}bssf_details',
+		array()
+	);
 
 	$smcFunc['db_query']('', '
 		DELETE FROM {db_prefix}bssf_links',
@@ -585,6 +609,79 @@ function bssf_admin_forms()
 	}
 
 	bssf_page('forms');
+}
+
+/**
+ * Chooses what comes back for members: details for profiles, and groups.
+ */
+function bssf_admin_people()
+{
+	global $context, $modSettings, $sourcedir, $txt;
+
+	isAllowedTo('admin_forum');
+	require_once($sourcedir . '/Salesforce-Members.php');
+	require_once($sourcedir . '/Salesforce-Updates.php');
+	$object = bssf_member_object();
+	$context['bssf_object'] = $object;
+	$context['bssf_error'] = '';
+	$context['bssf_groups'] = bssf_safe_groups();
+	$context['bssf_group_field'] = $modSettings['bssf_group_field'] ?? 'Type';
+	$context['bssf_rules'] = json_decode($modSettings['bssf_group_rules'] ?? '', true) ?: array();
+	$context['bssf_shown'] = array_column(bssf_profile_fields($object), 'field');
+	$context['bssf_fields'] = array();
+
+	if (bssf_pressed('save_groups'))
+	{
+		$field = trim((string) ($_POST['group_field'] ?? ''));
+		$rules = array();
+		foreach ((array) ($_POST['value'] ?? array()) as $number => $value)
+		{
+			$group = (int) ($_POST['group'][$number] ?? 0);
+			if (is_string($value) && trim($value) !== '' && isset($context['bssf_groups'][$group]))
+				$rules[] = array('value' => bssf_cut($value, 100), 'group' => $group);
+		}
+		if (!preg_match('~^[A-Za-z][A-Za-z0-9_]{0,79}$~', $field))
+			$context['bssf_error'] = $txt['bssf_bad_field'];
+		else
+		{
+			updateSettings(array('bssf_group_field' => $field, 'bssf_group_rules' => $rules ? json_encode($rules) : null, 'bssf_next_people' => null));
+			bssf_done('people', 'save');
+		}
+	}
+
+	if ($object !== '' && bssf_status() === 'ready')
+	{
+		$answer = bssf_fields($object, true);
+		if (isset($answer['fields']))
+			$context['bssf_fields'] = $answer['fields'];
+		else
+			$context['bssf_error'] = sprintf($txt['bssf_no_fields'], htmlspecialchars(trim($answer['error'] . ' ' . $answer['message']), ENT_QUOTES, 'UTF-8'));
+	}
+	if ($context['bssf_fields'] && bssf_pressed('save_details'))
+	{
+		$fields = array();
+		foreach ((array) ($_POST['show'] ?? array()) as $field)
+			if (is_string($field) && isset($context['bssf_fields'][$field]))
+				$fields[$field] = array('field' => $field, 'label' => $context['bssf_fields'][$field]['label'], 'type' => $context['bssf_fields'][$field]['type']);
+		updateSettings(array('bssf_profile_fields' => $fields ? json_encode(array('object' => $object, 'fields' => array_values($fields))) : null, 'bssf_next_people' => null));
+		bssf_done('people', 'save');
+	}
+
+	$context['bssf_unchecked'] = bssf_unchecked_emails();
+	bssf_page('people');
+}
+
+/**
+ * Whether groups are given out by email address on a forum that doesn't check
+ * them. Someone could sign up with a customer's address.
+ *
+ * @return bool
+ */
+function bssf_unchecked_emails()
+{
+	global $modSettings;
+
+	return !empty($modSettings['bssf_group_rules']) && ((int) ($modSettings['registration_method'] ?? 0) !== 1 || empty($modSettings['send_validation_onChange']));
 }
 
 /**

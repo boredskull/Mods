@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('Install this through the Package Manager.');
@@ -84,6 +84,8 @@ $bssf_columns = array(
 	array('bssf_queue', array('name' => 'payload', 'type' => 'text')),
 	array('bssf_links', array('name' => 'label', 'type' => 'varchar', 'size' => 40, 'default' => '')),
 	array('bssf_links', array('name' => 'status', 'type' => 'varchar', 'size' => 80, 'default' => '')),
+	array('bssf_links', array('name' => 'checked', 'type' => 'int', 'unsigned' => true, 'default' => 0)),
+	array('bssf_links', array('name' => 'extra', 'type' => 'varchar', 'size' => 255, 'default' => '')),
 );
 foreach ($bssf_columns as $bssf_column)
 {
@@ -101,10 +103,24 @@ foreach ($bssf_columns as $bssf_column)
 		);
 }
 
+$smcFunc['db_create_table']('{db_prefix}bssf_details',
+	array(
+		$bssf_int('id_member'),
+		array('name' => 'details', 'type' => 'text', 'not_null' => true),
+		$bssf_int('updated'),
+	),
+	array(
+		array('type' => 'primary', 'columns' => array('id_member')),
+	),
+	array(),
+	'ignore'
+);
+
 $bssf_new = array();
 foreach (array(
 	'bssf_max_calls' => '2000',
 	'bssf_max_usage' => '80',
+	'bssf_case_minutes' => '15',
 ) as $bssf_name => $bssf_value)
 	if (!isset($modSettings[$bssf_name]))
 		$bssf_new[$bssf_name] = $bssf_value;

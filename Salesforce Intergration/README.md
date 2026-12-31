@@ -2,7 +2,7 @@
 
 Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licence.
 
-**In development.** This is version 0.7.0.
+**In development.** This is version 0.8.0.
 
 ## What it does
 
@@ -11,6 +11,8 @@ Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licenc
 - **Field mapping**: choose which profile details go in which Salesforce fields, custom ones included.
 - **Support cases**: turns topics into cases, by board or with a button, and adds replies as comments.
 - **Leads**: turns forms made with Topic Forms into leads.
+- **Updates back**: brings case statuses and public comments back to the topic.
+- **Profiles and groups**: shows chosen Salesforce details on profiles, and gives out membergroups by account.
 - **Background queue**: sends everything from a scheduled task and tries again if Salesforce is busy.
 - **Log and limits**: records what was sent and what went wrong, and stops before using up your allowance.
 - **Its own permission**: let a trusted group manage it without making them full admins.
@@ -24,7 +26,7 @@ Links an SMF 2.1 forum to Salesforce. Hooks only, no core file edits, ISC licenc
 - [x] **0.5.0** Field mapping
 - [x] **0.6.0** Background queue and bulk sync
 - [x] **0.7.0** Topics to cases, chosen replies, and leads from forms
-- [ ] **0.8.0** Case updates back to the forum, profile details and membergroups
+- [x] **0.8.0** Case updates back to the forum, profile details and membergroups
 - [ ] **0.9.0** Sign in with Salesforce, member choice, and links with other BoredSkull mods
 - [ ] **1.0.0** Dashboard and first full release
 

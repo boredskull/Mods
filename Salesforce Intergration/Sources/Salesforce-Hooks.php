@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -41,6 +41,7 @@ function bssf_admin_areas(&$areas)
 					'members' => array($txt['bssf_members']),
 					'mapping' => array($txt['bssf_mapping']),
 					'forms' => array($txt['bssf_forms'], 'enabled' => is_file($sourcedir . '/TopicForms-Shared.php')),
+					'people' => array($txt['bssf_people'], 'admin_forum'),
 					'queue' => array($txt['bssf_queue']),
 					'log' => array($txt['bssf_log']),
 				),
@@ -71,6 +72,7 @@ function bssf_load_permissions(&$groups, &$list)
 	loadLanguage('SalesforceMenu');
 	$list['membergroup']['bssf_manage'] = array(false, 'maintenance');
 	$list['membergroup']['bssf_send'] = array(false, 'maintenance');
+	$list['membergroup']['bssf_view'] = array(true, 'profile');
 }
 
 /**
@@ -81,7 +83,7 @@ function bssf_illegal_permissions()
 	global $context;
 
 	if (!allowedTo('admin_forum'))
-		array_push($context['illegal_permissions'], 'bssf_manage', 'bssf_send');
+		array_push($context['illegal_permissions'], 'bssf_manage', 'bssf_send', 'bssf_view_own', 'bssf_view_any');
 }
 
 /**
@@ -91,7 +93,7 @@ function bssf_illegal_guest_permissions()
 {
 	global $context;
 
-	array_push($context['non_guest_permissions'], 'bssf_manage', 'bssf_send');
+	array_push($context['non_guest_permissions'], 'bssf_manage', 'bssf_send', 'bssf_view_own', 'bssf_view_any');
 }
 
 /**
@@ -163,6 +165,13 @@ function bssf_delete_members($users)
 				'members' => $users,
 			)
 		);
+	$smcFunc['db_query']('', '
+		DELETE FROM {db_prefix}bssf_details
+		WHERE id_member IN ({array_int:members})',
+		array(
+			'members' => $users,
+		)
+	);
 }
 
 /**
@@ -380,7 +389,7 @@ function bssf_topic_button(&$buttons)
 
 	if (!empty($link['sf_id']))
 	{
-		$txt['bssf_case_button'] = sprintf($txt['bssf_case_is'], $link['label']);
+		$txt['bssf_case_button'] = sprintf($txt['bssf_case_is'], $link['label']) . ($link['status'] === '' ? '' : ' (' . htmlspecialchars($link['status'], ENT_QUOTES, 'UTF-8') . ')');
 		$buttons['salesforce'] = array('text' => 'bssf_case_button', 'url' => 'https://' . $modSettings['bssf_domain'] . '/' . $link['sf_id'], 'custom' => 'target="_blank" rel="noopener"');
 	}
 	elseif (bssf_rows('
@@ -445,4 +454,24 @@ function bssf_reply_button(&$output)
 			'icon' => 'replies',
 			'show' => true,
 		);
+}
+
+/**
+ * Shows Salesforce details on profiles, to whoever is allowed to see them.
+ *
+ * @param int $id The member
+ * @param string $area The part of the profile
+ */
+function bssf_profile_details($id, $area)
+{
+	global $modSettings, $sourcedir, $user_info;
+
+	if ($area !== 'summary' || empty($modSettings['bssf_enabled']) || empty($modSettings['bssf_profile_fields']))
+		return;
+
+	if (allowedTo('bssf_view_any') || ((int) $id === (int) $user_info['id'] && allowedTo('bssf_view_own')))
+	{
+		require_once($sourcedir . '/Salesforce-Updates.php');
+		bssf_show_details((int) $id);
+	}
 }

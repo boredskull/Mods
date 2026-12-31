@@ -3,7 +3,7 @@
 <package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
 	<id>boredskull:salesforce-integration</id>
 	<name>Salesforce Integration</name>
-	<version>0.7.0</version>
+	<version>0.8.0</version>
 	<type>modification</type>
 	<install for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
@@ -17,6 +17,7 @@
 		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Updates.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce.php" destination="$sourcedir" />
 		<require-file name="Themes/default/SalesforceAdmin.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/salesforce.css" destination="$themedir/css" />
@@ -43,9 +44,10 @@
 		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" />
 		<redirect url="?action=admin;area=salesforce" timeout="2000" />
 	</install>
-	<upgrade from="0.1.0 - 0.6.0" for="2.1 - 2.1.99">
+	<upgrade from="0.1.0 - 0.7.0" for="2.1 - 2.1.99">
 		<readme type="file" parsebbc="true">readme.txt</readme>
 		<license type="file">LICENSE.txt</license>
 		<require-file name="Sources/Salesforce-Admin.php" destination="$sourcedir" />
@@ -57,6 +59,7 @@
 		<require-file name="Sources/Salesforce-Mapping.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Members.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce-Queue.php" destination="$sourcedir" />
+		<require-file name="Sources/Salesforce-Updates.php" destination="$sourcedir" />
 		<require-file name="Sources/Salesforce.php" destination="$sourcedir" />
 		<require-file name="Themes/default/SalesforceAdmin.template.php" destination="$themedir" />
 		<require-file name="Themes/default/css/salesforce.css" destination="$themedir/css" />
@@ -83,6 +86,7 @@
 		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" />
 		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" />
 		<redirect url="?action=admin;area=salesforce" timeout="2000" />
 	</upgrade>
 	<uninstall for="2.1 - 2.1.99">
@@ -106,6 +110,7 @@
 		<hook hook="integrate_mod_buttons" function="bssf_topic_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<hook hook="integrate_prepare_display_context" function="bssf_reply_button" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<hook hook="integrate_bstf_before_post" function="bssf_form_answers" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
+		<hook hook="integrate_load_custom_profile_fields" function="bssf_profile_details" file="$sourcedir/Salesforce-Hooks.php" reverse="true" />
 		<code>uninstall.php</code>
 		<database>uninstall-data.php</database>
 		<remove-file name="$sourcedir/Salesforce-Admin.php" />
@@ -117,6 +122,7 @@
 		<remove-file name="$sourcedir/Salesforce-Mapping.php" />
 		<remove-file name="$sourcedir/Salesforce-Members.php" />
 		<remove-file name="$sourcedir/Salesforce-Queue.php" />
+		<remove-file name="$sourcedir/Salesforce-Updates.php" />
 		<remove-file name="$sourcedir/Salesforce.php" />
 		<remove-file name="$themedir/SalesforceAdmin.template.php" />
 		<remove-file name="$themedir/css/salesforce.css" />

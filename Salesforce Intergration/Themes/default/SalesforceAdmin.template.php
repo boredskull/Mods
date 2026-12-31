@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -356,6 +356,75 @@ function template_bssf_forms()
 	}
 
 	echo '
+	</form>';
+}
+
+/**
+ * What comes back for members.
+ */
+function template_bssf_people()
+{
+	global $context, $txt;
+
+	template_bssf_notice();
+
+	echo '
+	<form action="', $context['bssf_url'], 'people" method="post" class="bssf_form">
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_details'], '</h3>
+		</div>
+		<div class="windowbg">
+			<p>', $txt['bssf_details_help'], '</p>';
+
+	if ($context['bssf_fields'])
+	{
+		echo '
+			<ol class="bssf_picks">';
+		$options = bssf_field_options();
+		foreach (array_pad($context['bssf_shown'], count($context['bssf_shown']) + 4, '') as $field)
+		{
+			echo '
+				<li>';
+			template_bssf_select('show[]', $options, $field, $txt['bssf_blank'], $txt['bssf_map_field']);
+			echo '</li>';
+		}
+		echo '
+			</ol>
+			<input type="submit" name="save_details" value="', $txt['save'], '" class="button">';
+	}
+	else
+		echo '
+			<p>', $context['bssf_object'] === '' ? sprintf($txt['bssf_choose_object'], $context['bssf_url'] . 'settings') : $txt['bssf_not_ready'], '</p>';
+
+	echo '
+		</div>
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_groups'], '</h3>
+		</div>
+		<div class="windowbg">', $context['bssf_unchecked'] ? '
+			<div class="noticebox">' . $txt['bssf_unchecked'] . '</div>' : '', '
+			<p>', $txt['bssf_groups_help'], '</p>
+			<p>
+				<label for="group_field">', $txt['bssf_group_field'], '</label>
+				<input type="text" id="group_field" name="group_field" size="25" value="', htmlspecialchars($context['bssf_group_field'], ENT_QUOTES, 'UTF-8'), '">
+			</p>
+			<ol class="bssf_picks">';
+	foreach (array_pad($context['bssf_rules'], count($context['bssf_rules']) + 3, array('value' => '', 'group' => 0)) as $number => $rule)
+	{
+		echo '
+				<li>
+					<input type="text" name="value[', $number, ']" size="25" maxlength="100" value="', htmlspecialchars($rule['value'], ENT_QUOTES, 'UTF-8'), '" aria-label="', $txt['bssf_group_value'], '">
+					&rarr; ';
+		template_bssf_select('group[' . $number . ']', $context['bssf_groups'], $rule['group'], $txt['bssf_blank'], $txt['bssf_groups']);
+		echo '
+				</li>';
+	}
+	echo '
+			</ol>
+			<input type="submit" name="save_groups" value="', $txt['save'], '" class="button">';
+	template_bssf_hidden();
+	echo '
+		</div>
 	</form>';
 }
 

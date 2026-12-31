@@ -17,3 +17,5 @@
 	.bssf_map tr, .bssf_map td { display: block; }
 	.bssf_map td { padding: .2em .5em; }
 }
+.bssf_picks { list-style: none; padding: 0; margin: .6em 0; }
+.bssf_picks li { margin: .3em 0; }

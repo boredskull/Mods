@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
@@ -15,6 +15,7 @@ $txt['bssf_connection_desc'] = 'Connect your forum to a Salesforce org.';
 $txt['bssf_members_desc'] = 'Send your members to Salesforce, and see how it went.';
 $txt['bssf_mapping_desc'] = 'Choose which forum details go in which Salesforce fields.';
 $txt['bssf_forms_desc'] = 'Turn forms filled in with Topic Forms into Salesforce leads.';
+$txt['bssf_people_desc'] = 'Show Salesforce details on profiles, and give out membergroups by account.';
 $txt['bssf_queue_desc'] = 'What is waiting to be sent, and what could not be.';
 $txt['bssf_log_desc'] = 'What has happened, for the last 30 days.';
 
@@ -109,6 +110,8 @@ $txt['bssf_event_created'] = 'Member created';
 $txt['bssf_event_linked'] = 'Member linked';
 $txt['bssf_event_case'] = 'Case created';
 $txt['bssf_event_lead'] = 'Lead created';
+$txt['bssf_event_status'] = 'Case status';
+$txt['bssf_event_groups'] = 'Membergroups';
 
 // Members
 $txt['bssf_member_object'] = 'Send members as';
@@ -209,3 +212,24 @@ $txt['bssf_lead_source_help'] = 'Empty uses Web. Choose the forms on the Lead fo
 $txt['bssf_no_forms'] = 'Topic Forms has no forms switched on.';
 $txt['bssf_form_on'] = 'Make a lead when this form is filled in';
 $txt['bssf_form_description'] = '(description only)';
+
+// Updates from Salesforce
+$txt['bssf_post_comments'] = 'Post case comments as replies';
+$txt['bssf_post_comments_help'] = 'Only comments marked Public in Salesforce.';
+$txt['bssf_post_status'] = 'Post a reply when the status changes';
+$txt['bssf_lock_closed'] = 'Lock the topic when the case closes';
+$txt['bssf_lock_closed_help'] = 'It is unlocked if the case is opened again.';
+$txt['bssf_poster'] = 'Post them as';
+$txt['bssf_poster_help'] = 'A member\'s username, or any name to post as a guest. Empty uses Support.';
+$txt['bssf_poster_default'] = 'Support';
+$txt['bssf_case_minutes'] = 'Check cases every';
+$txt['bssf_minutes'] = 'minutes';
+$txt['bssf_status_reply'] = 'This case is now: %s';
+$txt['bssf_details'] = 'Details on profiles';
+$txt['bssf_details_help'] = 'Pick what to show on the profiles of linked members. Who can see it is up to the "See Salesforce details" permission. The forum keeps a copy, updated about once an hour.';
+$txt['bssf_groups'] = 'Membergroups by account';
+$txt['bssf_groups_help'] = 'Gives linked contacts a membergroup because of their Salesforce account, and takes it back when it no longer applies. It only takes back groups that it gave. Groups with admin or moderating permissions aren\'t offered.';
+$txt['bssf_group_field'] = 'Account field:';
+$txt['bssf_group_value'] = 'Value';
+$txt['bssf_bad_field'] = 'That isn\'t a field\'s API name.';
+$txt['bssf_unchecked'] = '<strong>Your forum doesn\'t check every email address.</strong> Members are matched by email, so someone could register with a customer\'s address and get their group. Use email activation for new members, and make members confirm a changed address.';

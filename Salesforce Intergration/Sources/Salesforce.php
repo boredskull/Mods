@@ -6,12 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.7.0
+ * @version 0.8.0
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.7.0');
+define('BSSF_VERSION', '0.8.0');
 
 // The Salesforce API version. Each one is supported for at least three years.
 define('BSSF_API', 'v67.0');
@@ -168,6 +168,7 @@ function bssf_save_link($kind, $id, $set, $exists)
 
 	$types = array('object' => 'string-80', 'sf_id' => 'string-18', 'made' => 'int', 'synced' => 'int', 'state' => 'int', 'error' => 'string-255', 'hash' => 'string-40'
 		, 'label' => 'string-40', 'status' => 'string-80'
+		, 'checked' => 'int', 'extra' => 'string-255'
 	);
 	$set = array_intersect_key($set, $types);
 

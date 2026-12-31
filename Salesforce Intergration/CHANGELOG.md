@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Case statuses come back to the forum, and can lock the topic or post a reply.
+- Public case comments can be posted as replies.
+- Added Salesforce details on member profiles, with their own permission.
+- Added membergroups given out by Salesforce account.
+
 ## 0.7.0
 
 - Added cases from topics, by board or with a button on the topic.
