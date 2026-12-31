@@ -19,3 +19,7 @@
 }
 .bssf_picks { list-style: none; padding: 0; margin: .6em 0; }
 .bssf_picks li { margin: .3em 0; }
+#bssf_tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: .8em; list-style: none; padding: 0; margin: 0 0 .8em; }
+#bssf_tiles li { padding: .7em; border: 1px solid rgba(127, 127, 127, .35); border-radius: 6px; }
+#bssf_tiles strong { display: block; font-size: 1.8em; line-height: 1.2; }
+#bssf_tiles span { display: block; min-height: 1.4em; }

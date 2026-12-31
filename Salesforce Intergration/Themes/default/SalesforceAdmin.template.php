@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -83,6 +83,10 @@ function template_bssf_overview()
 
 	$status = $context['bssf_status'];
 
+	foreach ($context['bssf_problems'] as $problem)
+		echo '
+	<div class="noticebox">', $txt['bssf_problem_' . $problem], '</div>';
+
 	echo '
 	<div class="cat_bar">
 		<h3 class="catbg">', $txt['bssf_status'], '</h3>
@@ -92,6 +96,35 @@ function template_bssf_overview()
 		<p>', $txt['bssf_status_' . $status . '_help'], '</p>', $status === 'off' ? '
 		<a class="button floatnone" href="' . $scripturl . '?action=admin;area=salesforce;sa=settings">' . $txt['settings'] . '</a>' : '', $status === 'waiting' && allowedTo('admin_forum') ? '
 		<a class="button floatnone" href="' . $scripturl . '?action=admin;area=salesforce;sa=connection">' . $txt['bssf_connection'] . '</a>' : '', '
+	</div>
+	<div class="cat_bar">
+		<h3 class="catbg">', $txt['bssf_dashboard'], '</h3>
+	</div>
+	<div class="windowbg">
+		<ul id="bssf_tiles">';
+
+	$counts = $context['bssf_counts'];
+	$tiles = array(
+		'members' => array(comma_format($counts['member']), sprintf($txt['bssf_of'], comma_format($context['bssf_total'])), 'members'),
+		'cases' => array(comma_format($counts['case'] + $counts['ticket']), sprintf($txt['bssf_open'], comma_format($counts['case'] - $counts['closed'])), ''),
+		'leads' => array(comma_format($counts['lead']), '', ''),
+		'orders' => array(comma_format($counts['order']), '', ''),
+		'comments' => array(comma_format($counts['comments']), '', ''),
+		'queue' => array(comma_format($context['bssf_queue']['waiting']), sprintf($txt['bssf_gave_up'], comma_format($context['bssf_queue']['failed'])), 'queue'),
+		'calls' => array(comma_format($context['bssf_calls']), $context['bssf_usage'] ? sprintf($txt['bssf_org_used'], comma_format($context['bssf_usage'][0]), comma_format($context['bssf_usage'][1])) : '', 'log'),
+	);
+	foreach ($tiles as $name => $tile)
+		if ($tile[0] !== '0' || in_array($name, array('members', 'cases', 'queue', 'calls'), true))
+			echo '
+			<li>
+				<strong>', $tile[0], '</strong>
+				', $tile[2] === '' ? $txt['bssf_tile_' . $name] : '<a href="' . $context['bssf_url'] . $tile[2] . '">' . $txt['bssf_tile_' . $name] . '</a>', '
+				<span class="smalltext">', $tile[1], '</span>
+			</li>';
+
+	echo '
+		</ul>
+		<p class="smalltext">', $context['bssf_last_run'] ? sprintf($txt['bssf_last_run'], timeformat($context['bssf_last_run'])) : $txt['bssf_never_run'], '</p>
 	</div>
 	<div class="cat_bar">
 		<h3 class="catbg">', $txt['bssf_server'], '</h3>
@@ -151,6 +184,32 @@ function template_bssf_connection()
 	template_bssf_hidden();
 
 	echo '
+		</div>
+		<div class="cat_bar">
+			<h3 class="catbg">', $txt['bssf_sso_title'], '</h3>
+		</div>
+		<div class="windowbg">
+			<p>', $txt['bssf_sso_desc'], '</p>
+			<dl class="settings">
+				<dt><label for="bssf_sso">', $txt['bssf_sso'], '</label></dt>
+				<dd><input type="checkbox" id="bssf_sso" name="bssf_sso" value="1"', $context['bssf_sso'] ? ' checked' : '', '></dd>
+				<dt>
+					<label for="bssf_sso_join">', $txt['bssf_sso_join'], '</label>
+					<br><span class="smalltext">', $txt['bssf_sso_join_help'], '</span>
+				</dt>
+				<dd><input type="checkbox" id="bssf_sso_join" name="bssf_sso_join" value="1"', $context['bssf_sso_join'] ? ' checked' : '', '></dd>
+				<dt>
+					<label for="bssf_sso_site">', $txt['bssf_sso_site'], '</label>
+					<br><span class="smalltext">', $txt['bssf_sso_site_help'], '</span>
+				</dt>
+				<dd><input type="text" id="bssf_sso_site" name="bssf_sso_site" size="45" value="', $context['bssf_sso_site'], '" placeholder="mycompany.my.site.com/customers"></dd>
+				<dt>
+					<label for="bssf_callback">', $txt['bssf_callback'], '</label>
+					<br><span class="smalltext">', $txt['bssf_callback_help'], '</span>
+				</dt>
+				<dd><input type="text" id="bssf_callback" size="45" value="', $context['bssf_callback'], '" readonly onclick="this.select();"></dd>
+			</dl>
+			<input type="submit" name="save_sso" value="', $txt['save'], '" class="button">
 		</div>
 		<div class="cat_bar">
 			<h3 class="catbg">', $txt['bssf_steps'], '</h3>

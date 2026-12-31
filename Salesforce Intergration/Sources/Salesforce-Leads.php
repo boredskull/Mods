@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -53,6 +53,7 @@ function bssf_send_leads($ids, $items)
 			'recycle' => empty($modSettings['recycle_enable']) ? 0 : (int) $modSettings['recycle_board'],
 		)
 	);
+	$allowed = bssf_may_share(array_column($rows, 'id_member'));
 	$forms = bssf_lead_forms();
 
 	$create = $made = array();
@@ -60,7 +61,7 @@ function bssf_send_leads($ids, $items)
 	{
 		$id = (int) $row['id_topic'];
 		$form = json_decode((string) $items[$id]['payload'], true);
-		if (!empty($links[$id]['sf_id']) || !is_array($form))
+		if (!empty($links[$id]['sf_id']) || !is_array($form) || !isset($allowed[(int) $row['id_member']]))
 			continue;
 
 		// A moderator hasn't looked at it yet.

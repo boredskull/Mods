@@ -6,12 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 require_once(__DIR__ . '/Salesforce-Api.php');
+require_once(__DIR__ . '/Salesforce-Privacy.php');
 
 /**
  * Turns a post into plain text.
@@ -117,8 +118,9 @@ function bssf_make_cases($kind, $ids, $items, $cases)
 
 	$results = array_fill_keys($ids, array('ok' => true));
 	$links = bssf_links($kind, $ids);
+	$allowed = bssf_may_share(array_column($cases, 'member'));
 	foreach ($cases as $id => $case)
-		if (!empty($links[$id]['sf_id']))
+		if (!empty($links[$id]['sf_id']) || !isset($allowed[$case['member']]))
 			unset($cases[$id]);
 	if (!$cases)
 		return $results;
@@ -220,12 +222,13 @@ function bssf_send_replies($ids)
 			'blank' => '',
 		)
 	);
+	$allowed = bssf_may_share(array_column($rows, 'id_member'));
 
 	$create = array();
 	foreach ($rows as $row)
 	{
 		$id = (int) $row['id_msg'];
-		if (!empty($links[$id]['sf_id']))
+		if (!empty($links[$id]['sf_id']) || !isset($allowed[(int) $row['id_member']]))
 			continue;
 
 		// Comments hold 4,000 bytes, not letters.

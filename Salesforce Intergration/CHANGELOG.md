@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0 RC1
+
+- Added a dashboard to the Overview page, with warnings about anything that needs a look.
+- Runs with nothing to send now use one query for the queue instead of one for each kind of item.
+- First release candidate for the full release.
+
+## 0.9.0
+
+- Added signing in with Salesforce, for existing and new members.
+- Added a page in each member's profile showing what's shared, with a way to stop it.
+- Added deleting a member's record from Salesforce when they leave or say no.
+- Added cases from Tickets Pro, opportunities from Skull Store, clubs for field mapping, and two Automation Rules triggers.
+- Added hooks for other mods.
+
 ## 0.8.0
 
 - Case statuses come back to the forum, and can lock the topic or post a reply.

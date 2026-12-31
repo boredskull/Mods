@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -153,25 +153,10 @@ function bssf_daily()
  */
 function bssf_delete_members($users)
 {
-	global $smcFunc;
+	global $sourcedir;
 
-	foreach (array('bssf_links', 'bssf_queue') as $table)
-		$smcFunc['db_query']('', '
-			DELETE FROM {db_prefix}' . $table . '
-			WHERE kind = {string:kind}
-				AND local_id IN ({array_int:members})',
-			array(
-				'kind' => 'member',
-				'members' => $users,
-			)
-		);
-	$smcFunc['db_query']('', '
-		DELETE FROM {db_prefix}bssf_details
-		WHERE id_member IN ({array_int:members})',
-		array(
-			'members' => $users,
-		)
-	);
+	require_once($sourcedir . '/Salesforce-Privacy.php');
+	bssf_forget_members($users, true);
 }
 
 /**
@@ -368,6 +353,15 @@ function bssf_form_answers($answers, $form, $board)
 function bssf_actions(&$actions)
 {
 	$actions['bssfcase'] = array('Salesforce-Cases.php', 'bssf_send_topic');
+
+	// Signing in uses the login action, so it works on private forums too.
+	if (isset($_GET['action']) && $_GET['action'] === 'login')
+	{
+		if (isset($_GET['bssf']))
+			$actions['login'] = array('Salesforce-SignIn.php', 'bssf_login_action');
+		else
+			bssf_login_button();
+	}
 }
 
 /**
@@ -474,4 +468,71 @@ function bssf_profile_details($id, $area)
 		require_once($sourcedir . '/Salesforce-Updates.php');
 		bssf_show_details((int) $id);
 	}
+}
+
+/**
+ * Adds a sign-in button to the login page and popup.
+ */
+function bssf_login_button()
+{
+	global $context, $scripturl, $sourcedir, $txt, $user_info;
+
+	require_once($sourcedir . '/Salesforce-SignIn.php');
+	if (!$user_info['is_guest'] || !bssf_sso_on())
+		return;
+
+	loadLanguage('SalesforceMenu');
+	$context['description'] = '<a class="button floatnone" href="' . $scripturl . '?action=login;bssf=go">' . $txt['bssf_sso_button'] . '</a>';
+}
+
+/**
+ * Adds the page where members choose what's shared, and link their account.
+ *
+ * @param array $areas The profile menu
+ */
+function bssf_profile_areas(&$areas)
+{
+	global $modSettings, $txt;
+
+	if (empty($modSettings['bssf_enabled']))
+		return;
+
+	loadLanguage('SalesforceMenu');
+	$areas['edit_profile']['areas']['salesforce'] = array(
+		'label' => $txt['bssf_menu'],
+		'file' => 'Salesforce-Privacy.php',
+		'function' => 'bssf_profile',
+		'icon' => 'members',
+		'permission' => array(
+			'own' => array('is_not_guest'),
+			'any' => array(),
+		),
+	);
+}
+
+/**
+ * Automation Rules: adds triggers that rules can use.
+ *
+ * @param array $types The triggers
+ */
+function bssf_triggers(&$types)
+{
+	global $txt;
+
+	loadLanguage('SalesforceMenu');
+	foreach (array('bssf_member_linked', 'bssf_case_closed') as $trigger)
+		$types[$trigger] = $txt['bssf_trigger_' . $trigger];
+}
+
+/**
+ * Skull Store: an order has been paid for.
+ *
+ * @param array $order The order
+ */
+function bssf_order_paid($order)
+{
+	global $sourcedir;
+
+	require_once($sourcedir . '/Salesforce-Ecosystem.php');
+	bssf_store_order_paid($order);
 }

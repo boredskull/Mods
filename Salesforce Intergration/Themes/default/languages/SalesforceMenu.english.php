@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 
 $txt['bssf_menu'] = 'Salesforce';
@@ -24,6 +24,9 @@ $txt['bssf_case_send'] = 'Send to Salesforce';
 $txt['bssf_case_waiting'] = 'Going to Salesforce';
 $txt['bssf_case_is'] = 'Case %s';
 $txt['bssf_reply_send'] = 'Add to Salesforce case';
+$txt['bssf_sso_button'] = 'Sign in with Salesforce';
+$txt['bssf_trigger_bssf_member_linked'] = 'Salesforce: member linked';
+$txt['bssf_trigger_bssf_case_closed'] = 'Salesforce: case closed';
 
 $txt['permissionname_bssf_manage'] = 'Manage Salesforce Integration';
 $txt['permissionhelp_bssf_manage'] = 'Lets this group open the Salesforce section of the admin area and change its settings. Only a full admin can give this permission.';

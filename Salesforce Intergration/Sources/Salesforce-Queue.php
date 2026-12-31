@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -21,10 +21,13 @@ require_once(__DIR__ . '/Salesforce-Api.php');
 function bssf_senders()
 {
 	return array(
+		'erase' => array('Salesforce-Privacy.php', 'bssf_send_erasures'),
 		'member' => array('Salesforce-Members.php', 'bssf_send_members'),
 		'case' => array('Salesforce-Cases.php', 'bssf_send_cases'),
 		'reply' => array('Salesforce-Cases.php', 'bssf_send_replies'),
 		'lead' => array('Salesforce-Leads.php', 'bssf_send_leads'),
+		'ticket' => array('Salesforce-Ecosystem.php', 'bssf_send_tickets'),
+		'order' => array('Salesforce-Ecosystem.php', 'bssf_send_orders'),
 	);
 }
 
@@ -88,9 +91,12 @@ function bssf_task()
 	{
 		require_once(__DIR__ . '/Salesforce-Members.php');
 		bssf_find_members();
+		require_once(__DIR__ . '/Salesforce-Ecosystem.php');
+		bssf_find_tickets();
 		bssf_run_queue();
 		require_once(__DIR__ . '/Salesforce-Updates.php');
 		bssf_check_updates();
+		updateSettings(array('bssf_last_run' => (string) time()));
 	}
 	catch (Throwable $e)
 	{
@@ -111,7 +117,19 @@ function bssf_run_queue()
 	$started = microtime(true);
 	$dealt = 0;
 
-	foreach (bssf_senders() as $kind => $sender)
+	// Most runs find nothing to do, so one query settles it.
+	$waiting = array_column(bssf_rows('
+		SELECT DISTINCT kind
+		FROM {db_prefix}bssf_queue
+		WHERE state = {int:waiting}
+			AND next_try <= {int:now}',
+		array(
+			'waiting' => 0,
+			'now' => time(),
+		)
+	), 'kind', 'kind');
+
+	foreach (array_intersect_key(bssf_senders(), $waiting) as $kind => $sender)
 	{
 		require_once(__DIR__ . '/' . $sender[0]);
 

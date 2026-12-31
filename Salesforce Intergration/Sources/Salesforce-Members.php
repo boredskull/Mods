@@ -6,13 +6,14 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 require_once(__DIR__ . '/Salesforce-Api.php');
 require_once(__DIR__ . '/Salesforce-Mapping.php');
+require_once(__DIR__ . '/Salesforce-Privacy.php');
 
 /**
  * What members become in Salesforce.
@@ -64,6 +65,8 @@ function bssf_member_where(&$values)
 		$where .= '
 				AND (' . implode(' OR ', $in) . ')';
 	}
+
+	$where .= bssf_consent_where($values);
 
 	return $where;
 }
@@ -134,6 +137,7 @@ function bssf_send_members($ids)
 			bssf_save_link('member', $id, array('object' => $object, 'sf_id' => $sf_id, 'made' => 0, 'synced' => time(), 'state' => 0, 'error' => '', 'hash' => ''), isset($links[$id]));
 			$links[$id] = array('sf_id' => $sf_id, 'made' => 0, 'hash' => '', 'object' => $object);
 			bssf_log('linked', bssf_plain($members[$id]['real_name']) . ' to ' . $object . ' ' . $sf_id);
+			bssf_emit('bssf_member_linked', $id . ':' . $sf_id, array('member' => $id));
 		}
 
 		// A record the forum didn't make is only changed if an admin says so.
@@ -155,6 +159,7 @@ function bssf_send_members($ids)
 				if ($method === 'POST')
 				{
 					bssf_log('created', bssf_plain($members[$id]['real_name']) . ' as ' . $object . ' ' . $saved['id']);
+					bssf_emit('bssf_member_linked', $id . ':' . $saved['id'], array('member' => $id));
 				}
 				continue;
 			}

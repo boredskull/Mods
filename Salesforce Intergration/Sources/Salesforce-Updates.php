@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -175,6 +175,10 @@ function bssf_case_changed($case, $record, $now)
 				'was' => $closed ? 0 : 1,
 			)
 		);
+
+	call_integration_hook('integrate_bssf_case_status', array($topic, $status, $closed, $case['status']));
+	if ($closed && !$was_closed)
+		bssf_emit('bssf_case_closed', $topic . ':' . $now, array('member' => (int) $case['id_member_started'], 'topic' => $topic, 'board' => (int) $case['id_board']));
 }
 
 /**

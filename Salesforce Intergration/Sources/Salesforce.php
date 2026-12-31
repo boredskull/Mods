@@ -6,12 +6,12 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
-define('BSSF_VERSION', '0.8.0');
+define('BSSF_VERSION', '1.0.0 RC1');
 
 // The Salesforce API version. Each one is supported for at least three years.
 define('BSSF_API', 'v67.0');
@@ -219,4 +219,32 @@ function bssf_enqueue($kind, $ids, $payload = '')
 			$some,
 			array('kind', 'local_id')
 		);
+}
+
+/**
+ * Whether one of the mods this works with is installed.
+ *
+ * @param string $name 'clubs', 'tickets' or 'store'
+ * @return bool
+ */
+function bssf_has_mod($name)
+{
+	global $sourcedir;
+
+	$files = array('clubs' => 'Clubs.php', 'tickets' => 'SMFTickets-Core.php', 'store' => 'SkullStoreCore.php');
+
+	return is_file($sourcedir . '/' . $files[$name]);
+}
+
+/**
+ * Tells Automation Rules that something happened, if it's installed.
+ *
+ * @param string $trigger The trigger's id
+ * @param string $key Something that's only true of this event
+ * @param array $payload The member, topic and so on
+ */
+function bssf_emit($trigger, $key, $payload)
+{
+	if (function_exists('BSAR_emit'))
+		BSAR_emit($trigger, $trigger . ':' . $key, $payload);
 }

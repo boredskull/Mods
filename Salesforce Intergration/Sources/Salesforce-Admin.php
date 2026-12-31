@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
@@ -43,7 +43,7 @@ function bssf_admin()
 	);
 
 	loadTemplate('SalesforceAdmin');
-	loadCSSFile('salesforce.css', array('default_theme' => true, 'minimize' => false, 'seed' => BSSF_VERSION), 'bssf');
+	loadCSSFile('salesforce.css', array('default_theme' => true, 'minimize' => false, 'seed' => rawurlencode(BSSF_VERSION)), 'bssf');
 	$pages[$page]();
 }
 
@@ -104,9 +104,63 @@ function bssf_page($page)
 function bssf_admin_overview()
 {
 	global $context;
+	global $modSettings, $sourcedir;
 
 	$context['bssf_status'] = bssf_status();
 	$context['bssf_requirements'] = bssf_requirements();
+
+	require_once($sourcedir . '/Salesforce-Queue.php');
+	require_once($sourcedir . '/Salesforce-Members.php');
+
+	// One query for every kind of link, however many there are.
+	$counts = array('member' => 0, 'case' => 0, 'closed' => 0, 'ticket' => 0, 'lead' => 0, 'order' => 0, 'comments' => 0);
+	foreach (bssf_rows('
+		SELECT kind, CASE WHEN extra = {string:closed} THEN 1 ELSE 0 END AS is_closed, COUNT(*) AS items
+		FROM {db_prefix}bssf_links
+		WHERE state = {int:fine}
+			AND sf_id != {string:blank}
+		GROUP BY kind, CASE WHEN extra = {string:closed} THEN 1 ELSE 0 END',
+		array(
+			'closed' => 'closed',
+			'fine' => 0,
+			'blank' => '',
+		)
+	) as $row)
+	{
+		$kind = in_array($row['kind'], array('reply', 'comment'), true) ? 'comments' : $row['kind'];
+		if (isset($counts[$kind]))
+			$counts[$kind] += (int) $row['items'];
+		if ($row['is_closed'])
+			$counts['closed'] += (int) $row['items'];
+	}
+	$context['bssf_counts'] = $counts;
+	$context['bssf_queue'] = bssf_queue_counts();
+	$context['bssf_calls'] = bssf_calls_today();
+	$context['bssf_usage'] = bssf_org_usage();
+	$context['bssf_last_run'] = (int) ($modSettings['bssf_last_run'] ?? 0);
+	$context['bssf_total'] = bssf_member_object() === '' ? 0 : bssf_member_counts()['total'];
+
+	// What an admin might want to look into.
+	$context['bssf_problems'] = array();
+	if ($context['bssf_status'] === 'ready')
+	{
+		$task = bssf_rows('
+			SELECT disabled
+			FROM {db_prefix}scheduled_tasks
+			WHERE task = {string:task}',
+			array(
+				'task' => 'bssf_sync',
+			)
+		);
+		if (!$task || $task[0]['disabled'])
+			$context['bssf_problems'][] = 'task';
+		elseif ($context['bssf_last_run'] && $context['bssf_last_run'] < time() - 7200)
+			$context['bssf_problems'][] = 'late';
+	}
+	if ($context['bssf_queue']['failed'])
+		$context['bssf_problems'][] = 'failed';
+	if (bssf_unchecked_emails())
+		$context['bssf_problems'][] = 'emails';
 
 	bssf_page('overview');
 }
@@ -152,11 +206,26 @@ function bssf_admin_settings()
 		array('int', 'bssf_case_minutes', 'min' => 5, 'max' => 1440, 'postinput' => $txt['bssf_minutes']),
 		array('title', 'bssf_leads'),
 		array('text', 'bssf_lead_source', 20, 'subtext' => $txt['bssf_lead_source_help']),
+		array('title', 'bssf_privacy'),
+		array('check', 'bssf_consent', 'subtext' => $txt['bssf_consent_help']),
+		array('check', 'bssf_erase', 'subtext' => $txt['bssf_erase_help']),
 		array('title', 'bssf_limits'),
 		array('int', 'bssf_max_calls', 'min' => 0, 'subtext' => $txt['bssf_max_calls_help']),
 		array('int', 'bssf_max_usage', 'min' => 1, 'max' => 100, 'subtext' => $txt['bssf_max_usage_help'], 'postinput' => '%'),
 		array('check', 'bssf_log_calls', 'subtext' => $txt['bssf_log_calls_help']),
 	);
+
+	// These only show up if there's something for them to work with.
+	$extra = array();
+	if (bssf_has_mod('tickets'))
+		$extra[] = array('check', 'bssf_tickets', 'subtext' => $txt['bssf_tickets_help']);
+	if (bssf_has_mod('store'))
+	{
+		$extra[] = array('check', 'bssf_orders', 'subtext' => $txt['bssf_orders_help']);
+		$extra[] = array('text', 'bssf_order_stage', 20, 'subtext' => $txt['bssf_order_stage_help']);
+	}
+	if ($extra)
+		$config_vars = array_merge($config_vars, array(array('title', 'bssf_other_mods')), $extra);
 
 	if (isset($_GET['save']))
 	{
@@ -190,16 +259,34 @@ function bssf_admin_settings()
 function bssf_admin_connection()
 {
 	global $context, $modSettings, $sourcedir, $txt;
+	global $boardurl;
 
 	isAllowedTo('admin_forum');
 	require_once($sourcedir . '/Salesforce-Connection.php');
 	require_once($sourcedir . '/Salesforce-Api.php');
+	require_once($sourcedir . '/Salesforce-SignIn.php');
 
 	$context['bssf_error'] = '';
 	if (bssf_pressed('disconnect'))
 	{
 		updateSettings(array_fill_keys(array('bssf_client', 'bssf_secret', 'bssf_token', 'bssf_connected', 'bssf_org'), null));
 		bssf_done('connection', 'disconnect');
+	}
+
+	if (bssf_pressed('save_sso'))
+	{
+		$site = trim((string) ($_POST['bssf_sso_site'] ?? ''));
+		if ($site !== '' && bssf_clean_site($site) === '')
+			$context['bssf_error'] = $txt['bssf_bad_site'];
+		else
+		{
+			updateSettings(array(
+				'bssf_sso' => empty($_POST['bssf_sso']) ? '0' : '1',
+				'bssf_sso_join' => empty($_POST['bssf_sso_join']) ? '0' : '1',
+				'bssf_sso_site' => bssf_clean_site($site),
+			));
+			bssf_done('connection', 'save');
+		}
 	}
 
 	if (bssf_pressed('connect') && bssf_supported())
@@ -246,6 +333,10 @@ function bssf_admin_connection()
 	$context['bssf_connected'] = !empty($modSettings['bssf_connected']);
 	$context['bssf_org'] = htmlspecialchars($modSettings['bssf_org'] ?? '', ENT_QUOTES, 'UTF-8');
 	$context['bssf_kind'] = bssf_domain_kind($modSettings['bssf_domain'] ?? '');
+	$context['bssf_callback'] = $boardurl . '/salesforce-signin.php';
+	$context['bssf_sso_site'] = htmlspecialchars($modSettings['bssf_sso_site'] ?? '', ENT_QUOTES, 'UTF-8');
+	$context['bssf_sso'] = !empty($modSettings['bssf_sso']);
+	$context['bssf_sso_join'] = !empty($modSettings['bssf_sso_join']);
 	bssf_page('connection');
 }
 
@@ -521,6 +612,7 @@ function bssf_admin_queue()
 					'case' => '?topic=',
 					'lead' => '?topic=',
 					'reply' => '?msg=',
+					'ticket' => '?action=tickets;sa=view;id=',
 				);
 				$name = $row['real_name'] ?? sprintf($txt['bssf_kind_' . $row['kind']] ?? '%d', $row['local_id']);
 

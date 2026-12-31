@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('Install this through the Package Manager.');
@@ -108,6 +108,19 @@ $smcFunc['db_create_table']('{db_prefix}bssf_details',
 		$bssf_int('id_member'),
 		array('name' => 'details', 'type' => 'text', 'not_null' => true),
 		$bssf_int('updated'),
+	),
+	array(
+		array('type' => 'primary', 'columns' => array('id_member')),
+	),
+	array(),
+	'ignore'
+);
+
+$smcFunc['db_create_table']('{db_prefix}bssf_consent',
+	array(
+		$bssf_int('id_member'),
+		$bssf_int('agreed', 'tinyint'),
+		$bssf_int('changed'),
 	),
 	array(
 		array('type' => 'primary', 'columns' => array('id_member')),

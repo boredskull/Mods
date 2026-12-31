@@ -6,7 +6,7 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 
 $txt['bssf_overview_desc'] = 'Where the connection between your forum and Salesforce stands.';
@@ -31,6 +31,26 @@ $txt['bssf_status_ready'] = 'Connected';
 $txt['bssf_status_ready_help'] = 'The connection works.';
 $txt['bssf_status_paused'] = 'Paused';
 $txt['bssf_status_paused_help'] = 'A limit on Salesforce calls was reached. It starts again by itself, and the log says why it stopped.';
+
+// Dashboard
+$txt['bssf_dashboard'] = 'At a glance';
+$txt['bssf_tile_members'] = 'Members linked';
+$txt['bssf_of'] = 'of %s';
+$txt['bssf_tile_cases'] = 'Cases';
+$txt['bssf_open'] = '%s open topics';
+$txt['bssf_tile_leads'] = 'Leads';
+$txt['bssf_tile_orders'] = 'Orders';
+$txt['bssf_tile_comments'] = 'Replies shared';
+$txt['bssf_tile_queue'] = 'Waiting';
+$txt['bssf_gave_up'] = '%s failed';
+$txt['bssf_tile_calls'] = 'Calls today';
+$txt['bssf_org_used'] = '%1$s of %2$s used by the org';
+$txt['bssf_last_run'] = 'Last run: %s';
+$txt['bssf_never_run'] = 'The scheduled task hasn\'t run yet.';
+$txt['bssf_problem_task'] = 'The Salesforce Integration task is switched off in Scheduled Tasks, so nothing is being sent.';
+$txt['bssf_problem_late'] = 'The scheduled task hasn\'t run for over two hours. Quiet forums may need a real cron job.';
+$txt['bssf_problem_failed'] = 'Some items could not be sent. The Queue page shows why.';
+$txt['bssf_problem_emails'] = 'Membergroups are given out by Salesforce account, but this forum doesn\'t check every email address. See the Profiles and groups page.';
 
 // What the server needs
 $txt['bssf_server'] = 'Server check';
@@ -83,6 +103,37 @@ $txt['bssf_steps_list'] = array(
 	'Copy the consumer key and secret here, with your My Domain address from Setup > My Domain.',
 );
 
+// Signing in with Salesforce
+$txt['bssf_sso_title'] = 'Sign in with Salesforce';
+$txt['bssf_sso_desc'] = 'Lets people sign in to the forum with a Salesforce user: your staff, or customers with an Experience Cloud login.';
+$txt['bssf_sso'] = 'Show the button on the login page';
+$txt['bssf_sso_join'] = 'Let new people make an account this way';
+$txt['bssf_sso_join_help'] = 'They still accept your agreement, and your registration settings still apply.';
+$txt['bssf_sso_site'] = 'Experience Cloud address';
+$txt['bssf_sso_site_help'] = 'Only if your customers sign in there. It has to end in .my.site.com. Leave it empty to use your My Domain.';
+$txt['bssf_callback'] = 'Callback URL';
+$txt['bssf_callback_help'] = 'Add this to the app in Salesforce, along with the scopes openid, email and profile.';
+$txt['bssf_bad_site'] = 'That isn\'t an Experience Cloud address. It should be on .my.site.com.';
+$txt['bssf_sso_failed'] = 'Signing in with Salesforce didn\'t work. Please try again.';
+$txt['bssf_sso_cancelled'] = 'Signing in was cancelled.';
+$txt['bssf_sso_cookies'] = 'Your browser has to accept cookies to sign in.';
+$txt['bssf_sso_taken'] = 'That Salesforce user is already linked to another member.';
+$txt['bssf_sso_exists'] = 'There is already a forum account with that email address. Sign in to it with your password first, then link Salesforce in your profile.';
+$txt['bssf_sso_closed'] = 'That Salesforce user isn\'t linked to a forum account. If you have one, sign in to it first, then link Salesforce in your profile.';
+$txt['bssf_sso_unverified'] = 'Salesforce hasn\'t checked that user\'s email address, so an account can\'t be made with it.';
+$txt['bssf_sso_inactive'] = 'That forum account isn\'t active.';
+$txt['bssf_sso_is_linked'] = 'Your forum account is linked, so you can use the Sign in with Salesforce button.';
+$txt['bssf_sso_not_linked'] = 'Link a Salesforce user to sign in with it from now on.';
+$txt['bssf_sso_link'] = 'Link Salesforce';
+$txt['bssf_sso_unlink'] = 'Unlink';
+$txt['bssf_join'] = 'Create account';
+$txt['bssf_join_help'] = 'Choose a username to finish. You can set a password later from the login page.';
+$txt['bssf_join_agree'] = 'I accept the <a href="%s" target="_blank" rel="noopener">registration agreement</a>.';
+$txt['bssf_join_policy'] = 'I accept the <a href="%s" target="_blank" rel="noopener">privacy policy</a>.';
+$txt['bssf_join_age'] = 'I am at least %d years old.';
+$txt['bssf_join_tick'] = 'Please tick every box to carry on.';
+$txt['bssf_join_approval'] = 'Your account has been made. An admin has to approve it before you can sign in.';
+
 // Limits and log
 $txt['bssf_limits'] = 'Limits';
 $txt['bssf_max_calls'] = 'Most calls a day';
@@ -112,6 +163,9 @@ $txt['bssf_event_case'] = 'Case created';
 $txt['bssf_event_lead'] = 'Lead created';
 $txt['bssf_event_status'] = 'Case status';
 $txt['bssf_event_groups'] = 'Membergroups';
+$txt['bssf_event_order'] = 'Order sent';
+$txt['bssf_event_erased'] = 'Deleted from Salesforce';
+$txt['bssf_event_sso'] = 'Sign in with Salesforce';
 
 // Members
 $txt['bssf_member_object'] = 'Send members as';
@@ -132,7 +186,7 @@ $txt['bssf_send'] = 'Send';
 $txt['bssf_send_all'] = 'Queue everyone';
 $txt['bssf_send_all_help'] = 'They go in the background. Members who are in Salesforce already are matched by email address.';
 $txt['bssf_no_member'] = 'No member has that name.';
-$txt['bssf_not_eligible'] = 'That member can\'t be sent. They may not be activated, may be banned, or may not be in a chosen group.';
+$txt['bssf_not_eligible'] = 'That member can\'t be sent. They may not be activated, may be banned, may not be in a chosen group, or may not have agreed to it.';
 $txt['bssf_send_failed'] = 'Salesforce refused: %s';
 $txt['bssf_did_send_one'] = 'Sent.';
 $txt['bssf_did_send_all'] = 'Everyone who can be sent is in the queue.';
@@ -174,6 +228,7 @@ $txt['bssf_from_registered'] = 'Date registered';
 $txt['bssf_from_last_login'] = 'Last visit';
 $txt['bssf_from_group'] = 'Membergroup';
 $txt['bssf_from_field'] = 'Profile field: %s';
+$txt['bssf_from_clubs'] = 'Clubs they\'re in';
 
 // Queue
 $txt['bssf_queue_counts'] = '%1$s waiting, %2$s failed';
@@ -194,6 +249,9 @@ $txt['bssf_kind_member'] = 'Member %d';
 $txt['bssf_kind_case'] = 'Topic %d';
 $txt['bssf_kind_reply'] = 'Reply %d';
 $txt['bssf_kind_lead'] = 'Form in topic %d';
+$txt['bssf_kind_ticket'] = 'Ticket %d';
+$txt['bssf_kind_order'] = 'Order %d';
+$txt['bssf_kind_erase'] = 'Delete the record of member %d';
 
 // Cases
 $txt['bssf_cases'] = 'Cases';
@@ -233,3 +291,30 @@ $txt['bssf_group_field'] = 'Account field:';
 $txt['bssf_group_value'] = 'Value';
 $txt['bssf_bad_field'] = 'That isn\'t a field\'s API name.';
 $txt['bssf_unchecked'] = '<strong>Your forum doesn\'t check every email address.</strong> Members are matched by email, so someone could register with a customer\'s address and get their group. Use email activation for new members, and make members confirm a changed address.';
+
+// Privacy
+$txt['bssf_privacy'] = 'Privacy';
+$txt['bssf_consent'] = 'Only share members who have agreed';
+$txt['bssf_consent_help'] = 'Members choose in their profile. Off shares everyone who hasn\'t said no there.';
+$txt['bssf_erase'] = 'Delete records from Salesforce';
+$txt['bssf_erase_help'] = 'When a member says no or their account is deleted, delete the contact or lead the forum made. Records that were there already are only unlinked. Cases and orders stay.';
+$txt['bssf_profile'] = 'Salesforce';
+$txt['bssf_sharing'] = 'Sharing with Salesforce';
+$txt['bssf_sharing_help'] = 'This forum uses Salesforce to keep track of its members and answer questions. This is what can be shared about you:';
+$txt['bssf_shares_posts'] = 'Topics you start in support boards, and replies to them';
+$txt['bssf_shares_forms'] = 'Forms you fill in when you start a topic';
+$txt['bssf_shares_tickets'] = 'Support tickets you open';
+$txt['bssf_shares_orders'] = 'Orders you pay for in the store';
+$txt['bssf_sharing_on'] = 'Your details can be shared.';
+$txt['bssf_sharing_off'] = 'Your details aren\'t shared.';
+$txt['bssf_sharing_stop'] = 'Stop sharing';
+$txt['bssf_sharing_start'] = 'Allow sharing';
+
+// Other BoredSkull mods
+$txt['bssf_other_mods'] = 'Other mods';
+$txt['bssf_tickets'] = 'Make cases from Tickets Pro tickets';
+$txt['bssf_tickets_help'] = 'New tickets only. Replies and staff notes are not sent.';
+$txt['bssf_orders'] = 'Make opportunities from Skull Store orders';
+$txt['bssf_orders_help'] = 'When an order is paid for.';
+$txt['bssf_order_stage'] = 'Opportunity stage';
+$txt['bssf_order_stage_help'] = 'Empty uses Closed Won.';

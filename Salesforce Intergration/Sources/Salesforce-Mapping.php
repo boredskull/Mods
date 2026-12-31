@@ -6,12 +6,13 @@
  * @author BoredSkull https://boredskull.net
  * @copyright 2026 BoredSkull
  * @license ISC
- * @version 0.8.0
+ * @version 1.0.0 RC1
  */
 if (!defined('SMF'))
 	die('No direct access...');
 
 require_once(__DIR__ . '/Salesforce-Api.php');
+require_once(__DIR__ . '/Salesforce-Ecosystem.php');
 
 /**
  * What the forum knows about a member that can be sent.
@@ -25,6 +26,8 @@ function bssf_sources()
 	$sources = array();
 	foreach (array('real_name', 'first_name', 'last_name', 'member_name', 'email', 'website', 'birthdate', 'id', 'profile', 'about', 'posts', 'registered', 'last_login', 'group') as $name)
 		$sources[$name] = $txt['bssf_from_' . $name];
+	if (bssf_has_mod('clubs'))
+		$sources['clubs'] = $txt['bssf_from_clubs'];
 
 	foreach (bssf_rows('
 		SELECT col_name, field_name
@@ -36,6 +39,9 @@ function bssf_sources()
 		)
 	) as $row)
 		$sources['field:' . $row['col_name']] = sprintf($txt['bssf_from_field'], tokenTxtReplace($row['field_name']));
+
+	// Other mods can add their own.
+	call_integration_hook('integrate_bssf_sources', array(&$sources));
 
 	return $sources;
 }
@@ -201,6 +207,13 @@ function bssf_source_values($members, $wanted)
 			)
 		) as $row)
 			$values[(int) $row['id_member']]['field:' . $row['variable']] = tokenTxtReplace(bssf_plain($row['value']));
+
+	if (in_array('clubs', $wanted, true) && bssf_has_mod('clubs'))
+		foreach (bssf_member_clubs(array_keys($members)) as $id => $clubs)
+			$values[$id]['clubs'] = implode('; ', $clubs);
+
+	// Other mods fill in the ones they added.
+	call_integration_hook('integrate_bssf_source_values', array(&$values, $wanted));
 
 	return $values;
 }
