@@ -92,7 +92,7 @@ Versions below are taken from the individual package manifests in this repositor
 | [Who's Replying](Whos%20Replying/) | 2.1.0 | [README](Whos%20Replying/README.md) |
 | [Wiki Posts](Wiki%20Posts/) | 1.2.0 | [README](Wiki%20Posts/README.md) |
 | [YouTube Video Card](YT%20Video%20Card/) | 1.2.1 | [README](YT%20Video%20Card/readme.txt) |
-| [Yuletide](Yuletide/) | 1.0.3 | [README](Yuletide/readme.txt) |
+| [Yuletide](Yuletide/) **(Retired)** | 1.0.3 | [README](Yuletide/readme.txt) — succeeded by Holidays Pro |
 
 ## Licences and contributing
 
